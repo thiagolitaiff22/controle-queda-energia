@@ -2678,7 +2678,7 @@ a.rep-st.ok{text-decoration:none}
     var e = norm(end);
     return state.prosp.find(function(p){ return (p.palavrasEndereco || []).some(function(k){ return k && e.indexOf(norm(k)) >= 0; }); });
   }
-  function precisaConvite(r){ return isFuture(r) && !r.avisado && (sit(r) === 'sem_contato' || String(r.contato || '').replace(/\D/g, '').length < 10); } // sem telefone ou marcado sem contato: recebe convite impresso
+  function precisaConvite(r){ return isFuture(r) && !r.avisado; } // todo cliente com audiência marcada que ainda não foi avisado recebe convite impresso
   function passTel(r, f){ if (!f || f === 'todos') return true; if (f === 'novo') return !!(r.contato && r.telefoneAdicionadoEm); if (f === 'prosp') return pelaProsp(r); if (f === 'via') return !!clienteVia(r); if (f === 'sem') return !temContato(r) && !pelaProsp(r); return temTelefone(r); }
   // quem cuida do aviso da audiência: o escolhido no cadastro ou, se ninguém, o próprio prospectador
   function respAviso(r){ return r.avisoRespId && prospById(r.avisoRespId) ? r.avisoRespId : r.responsavelId; }
@@ -3298,7 +3298,7 @@ a.rep-st.ok{text-decoration:none}
         '<span><i class="dot warn"></i><b class="tnum">' + falta + '</b> a avisar</span>' +
         '<span><i class="dot crit"></i><b class="tnum">' + sc + '</b> sem contato</span>' +
       '</div>' +
-      (conv.length ? '<button type="button" class="btn conv-btn" id="btn-conv" title="Gera o PDF de convites (8 por folha) para os clientes com audiência marcada, ainda não avisados, sem telefone ou marcados como sem contato"><svg class="i"><use href="#i-file"/></svg>Gerar convites (' + conv.length + ')</button>' : '');
+      (conv.length ? '<button type="button" class="btn conv-btn" id="btn-conv" title="Gera o PDF de convites (8 por folha) para todos os clientes desta lista com audiência marcada que ainda não foram avisados"><svg class="i"><use href="#i-file"/></svg>Gerar convites (' + conv.length + ')</button>' : '');
     state.convList = conv;
     var wa = gruposWhats(list);
     state.whatsGrupos = wa;
@@ -6588,7 +6588,7 @@ a.rep-st.ok{text-decoration:none}
   }
   async function openConv(btn){
     var lista = state.convList || [];
-    if (!lista.length){ toast('Ninguém sem telefone ou sem contato com audiência marcada nesta lista.'); return; }
+    if (!lista.length){ toast('Todos desta lista com audiência marcada já foram avisados.'); return; }
     btn.disabled = true;
     try {
       var J = await loadJsPDF();
