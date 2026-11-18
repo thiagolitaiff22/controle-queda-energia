@@ -3301,7 +3301,8 @@ a.rep-st.ok{text-decoration:none}
         '<span><i class="dot warn"></i><b class="tnum">' + falta + '</b> a avisar</span>' +
         '<span><i class="dot crit"></i><b class="tnum">' + sc + '</b> sem contato</span>' +
       '</div>' +
-      (conv.length ? '<button type="button" class="btn conv-btn" id="btn-conv" title="Gera o PDF de convites (8 por folha) para todos os clientes desta lista com audiência marcada que ainda não foram avisados"><svg class="i"><use href="#i-file"/></svg>Gerar convites (' + conv.length + ')</button>' : '');
+      (conv.length ? '<button type="button" class="btn conv-btn" id="btn-conv" title="Gera o PDF de convites (8 por folha) para todos os clientes desta lista com audiência marcada que ainda não foram avisados"><svg class="i"><use href="#i-file"/></svg>Gerar convites (' + conv.length + ')</button>' : '') +
+      (conv.length ? '<button type="button" class="btn conv-btn" id="btn-avxls" title="Planilha Excel com quem falta avisar: separada por bairro ou comunidade e, em outra aba, em ordem alfabética"><svg class="i"><use href="#i-file"/></svg>Planilha de quem falta avisar (' + conv.length + ')</button>' : '');
     state.convList = conv;
     var wa = gruposWhats(list);
     state.whatsGrupos = wa;
@@ -6589,6 +6590,102 @@ a.rep-st.ok{text-decoration:none}
     a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
   }
+
+  /* ---------- planilha de quem falta avisar: por bairro/comunidade e em ordem alfabética ---------- */
+  var BAIRROS = [
+    ['Comunidade São Sebastião do Curumitá', /curumita/],
+    ['Comunidade São Sebastião (zona rural)', /^(cm|comunidade) sao sebastiao,/],
+    ['Estrada Marajaí (Trapiche)', /trapixe|trapiche/],
+    ['Comunidade Marajá', /maraj|marazai|manaiara|muranaja|marapata|rua guarany|ipixuna|ipuxina|irixuna|rua tupa/],
+    ['São Sebastião do Baú (Estrada do Baú)', /\bbau\b|\bjau\b/],
+    ['Comunidade Nogueira (Estrada Nogueira)', /nogueira/],
+    ['Comunidade Laranjal', /laranjal/],
+    ['Comunidade da Perseverança (São João)', /perseveranca/],
+    ['Comunidade Santo Amaro', /santo amaro/],
+    ['Comunidade Porto Nazaré', /nazare, \d|porto nazare|ramal fort nazare/],
+    ['Comunidade São Jorge', /sao jorge/],
+    ['Comunidade Santa Terezinha', /santa terezinha/],
+    ['Comunidade Santa Luzia do Caturi', /caturi/],
+    ['Comunidade São Francisco do Araiá', /araia/],
+    ['Comunidade do Furo', /furo/],
+    ['Aldeia Ponta da Castanha', /castanha/],
+    ['Comunidade Indígena Meria', /meria/],
+    ['Comunidade Indígena Marai', /indigena marai/],
+    ['Bairro Santa Luzia', /santa luzia|raimundo lavor/],
+    ['Bairro São Lázaro', /lazaro/],
+    ['Bairro São Francisco', /sao francisco|sao joaquim/],
+    ['Bairro Orcine Litaiff', /orcine litaiff/],
+    ['Bairro Nossa Senhora de Fátima', /fatima, \d|senhora de fatima/],
+    ['Bairro Centro', /centro|padre leao|pe leao/]
+  ];
+  function bairroDe(end){
+    var e = norm(end).trim();
+    if (!e) return 'Sem endereço';
+    for (var i = 0; i < BAIRROS.length; i++) if (BAIRROS[i][1].test(e)) return BAIRROS[i][0];
+    return 'Outros endereços';
+  }
+  async function planilhaAvisar(btn){
+    var lista = (state.convList || []).slice();
+    if (!lista.length){ toast('Todos desta lista com audiência marcada já foram avisados.'); return; }
+    btn.disabled = true;
+    try {
+      var X = await loadExcel();
+      var porNome = function(a, c){ return String(a.nome || '').localeCompare(String(c.nome || ''), 'pt'); };
+      var grupos = {};
+      lista.forEach(function(r){ var g = bairroDe(r.endereco); (grupos[g] = grupos[g] || []).push(r); });
+      var fimOrdem = function(g){ return g === 'Outros endereços' ? 1 : g === 'Sem endereço' ? 2 : 0; };
+      var ordem = Object.keys(grupos).sort(function(a, c){ return fimOrdem(a) - fimOrdem(c) || a.localeCompare(c, 'pt'); });
+      var audTxt = function(r){ return r.audData ? fmtDate(r.audData) + (r.audHora ? ' ' + r.audHora : '') : ''; };
+      var tel = function(r){ return temTelefone(r) ? r.contato : ''; };
+      var FONTE = 'Calibri', ESCURO = 'FF111827', CINZA = 'FF6B7280', LINHA = 'FFE5E7EB';
+      var fina = { style: 'thin', color: { argb: LINHA } }, borda = { top: fina, bottom: fina, left: fina, right: fina };
+      var wb = new X.Workbook(); wb.creator = 'Rodrigues Litaiff Advogados';
+      var hoje = fmtDate(iso(new Date()));
+      function folha(nome, colunas, larguras, subtitulo){
+        var ws = wb.addWorksheet(nome, {
+          views: [{ state: 'frozen', ySplit: 4, showGridLines: false }],
+          pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '4:4', margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.6, header: 0.2, footer: 0.25 } },
+          headerFooter: { oddFooter: '&L&8Rodrigues Litaiff Advogados&C&8Clientes a avisar&R&8Página &P de &N' }
+        });
+        ws.columns = larguras.map(function(w){ return { width: w }; });
+        var ult = String.fromCharCode(64 + colunas.length);
+        ws.mergeCells('A1:' + ult + '1'); ws.getCell('A1').value = 'Clientes que faltam avisar da audiência';
+        ws.getCell('A1').font = { name: FONTE, size: 16, bold: true, color: { argb: ESCURO } }; ws.getRow(1).height = 26;
+        ws.mergeCells('A2:' + ult + '2'); ws.getCell('A2').value = subtitulo;
+        ws.getCell('A2').font = { name: FONTE, size: 10, color: { argb: CINZA } };
+        ws.getRow(3).height = 6;
+        var cab = ws.getRow(4); cab.values = colunas; cab.height = 22;
+        cab.eachCell(function(c){ c.font = { name: FONTE, size: 11, bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: ESCURO } }; c.alignment = { vertical: 'middle', indent: 1 }; c.border = borda; });
+        return ws;
+      }
+      function linha(ws, valores, zebra){
+        var l = ws.addRow(valores); l.height = 20;
+        l.eachCell({ includeEmpty: true }, function(c, k){
+          c.font = { name: FONTE, size: 11, color: { argb: k === 1 ? CINZA : ESCURO } };
+          c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: zebra ? 'FFF7F8FA' : 'FFFFFFFF' } };
+          c.border = borda; c.alignment = { vertical: 'middle', indent: 1, wrapText: false };
+        });
+      }
+      var sub = lista.length + ' clientes com audiência marcada e ainda não avisados · ' + ordem.length + ' bairros/comunidades · gerado em ' + hoje;
+      // aba 1: por bairro / comunidade (nomes em ordem alfabética dentro de cada um)
+      var w1 = folha('Por bairro', ['Nº', 'Nome', 'Celular', 'Audiência', 'Processo', 'Endereço', 'Prospectador'], [6, 42, 17, 17, 28, 60, 26], sub);
+      ordem.forEach(function(g){
+        var t = w1.addRow([g + '  (' + grupos[g].length + ')']); t.height = 22;
+        w1.mergeCells('A' + t.number + ':G' + t.number);
+        var c = t.getCell(1); c.font = { name: FONTE, size: 12, bold: true, color: { argb: ESCURO } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE5E7EB' } }; c.alignment = { vertical: 'middle', indent: 1 };
+        grupos[g].sort(porNome).forEach(function(r, i){ linha(w1, [i + 1, r.nome || '', tel(r), audTxt(r), r.processo || '', r.endereco || '', prospName(r.responsavelId) || ''], i % 2); });
+      });
+      // aba 2: todos em ordem alfabética, com o bairro ao lado
+      var w2 = folha('Ordem alfabética', ['Nº', 'Nome', 'Bairro / comunidade', 'Celular', 'Audiência', 'Processo', 'Endereço'], [6, 42, 36, 17, 17, 28, 60], sub);
+      lista.sort(porNome).forEach(function(r, i){ linha(w2, [i + 1, r.nome || '', bairroDe(r.endereco), tel(r), audTxt(r), r.processo || '', r.endereco || ''], i % 2); });
+      w2.autoFilter = 'A4:G4';
+      var buf = await wb.xlsx.writeBuffer();
+      baixarArquivo('Clientes a avisar ' + iso(new Date()) + '.xlsx', new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      toast('Planilha gerada: ' + lista.length + ' clientes em ' + ordem.length + ' bairros/comunidades');
+    } catch(err){ toast('Não foi possível gerar a planilha: ' + (err && err.message || err)); }
+    finally { btn.disabled = false; }
+  }
   async function openConv(btn){
     var lista = state.convList || [];
     if (!lista.length){ toast('Todos desta lista com audiência marcada já foram avisados.'); return; }
@@ -6603,7 +6700,7 @@ a.rep-st.ok{text-decoration:none}
       toast('Não foi possível gerar o PDF. Tente de novo.');
     } finally { btn.disabled = false; }
   }
-  $('list-sum').addEventListener('click', function(e){ var b = e.target.closest('#btn-conv'); if (b) openConv(b); var w = e.target.closest('#btn-whats'); if (w) openWhats(); });
+  $('list-sum').addEventListener('click', function(e){ var b = e.target.closest('#btn-conv'); if (b) openConv(b); var x = e.target.closest('#btn-avxls'); if (x) planilhaAvisar(x); var w = e.target.closest('#btn-whats'); if (w) openWhats(); });
 
   /* ---------- lembrete por WhatsApp (LiderHub) ---------- */
   var WA_MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
