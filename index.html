@@ -1853,6 +1853,9 @@ a.rep-st.ok{text-decoration:none}
 .pn-lv:hover td{background:var(--hover)}
 .pn-lv.on td{background:var(--soft)}
 .pn-lv-tab{min-width:900px}
+
+#nv-faixa{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 18px;border-radius:12px;background:#111;color:#fff;border:1px solid #333;box-shadow:0 12px 30px -10px rgba(0,0,0,.6);font-size:14px;font-weight:500}
+#nv-faixa button{border:0;border-radius:8px;padding:8px 14px;background:#fff;color:#111;font:inherit;font-weight:700;cursor:pointer}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -7256,6 +7259,24 @@ a.rep-st.ok{text-decoration:none}
     try { var r = await SB.from('equipe').delete().eq('email', eEditing); if (r.error) throw r.error; dlgE.close(); toast('Funcionário excluído. Ele não consegue mais entrar.'); }
     catch(err){ toast(eqErr(err)); }
   });
+
+  /* ---------- versão nova do sistema: aparece a faixa "Atualizar" ---------- */
+  (function(){
+    var assinatura = null;
+    function hash(t){ var h = 0; for (var k = 0; k < t.length; k++) h = (h * 31 + t.charCodeAt(k)) | 0; return h; }
+    function ler(){ return fetch(location.pathname + '?nv=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.ok ? r.text() : null; }).then(function(t){ return t ? hash(t) : null; }).catch(function(){ return null; }); }
+    function avisar(){
+      if (document.getElementById('nv-faixa')) return;
+      var d = document.createElement('div'); d.id = 'nv-faixa'; d.setAttribute('role', 'status');
+      d.innerHTML = '<span>Saiu uma versão nova do sistema.</span><button type="button">Atualizar agora</button>';
+      d.querySelector('button').addEventListener('click', function(){ location.reload(); });
+      document.body.appendChild(d);
+    }
+    ler().then(function(h){ assinatura = h; });
+    function conferir(){ if (assinatura === null) return ler().then(function(h){ assinatura = h; }); ler().then(function(h){ if (h !== null && h !== assinatura) avisar(); }); }
+    setInterval(conferir, 3 * 60 * 1000);
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden) conferir(); });
+  })();
 })();
 </script>
 
