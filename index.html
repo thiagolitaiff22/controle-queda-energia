@@ -1932,7 +1932,7 @@ a.rep-st.ok{text-decoration:none}
       <button class="tab" role="tab" id="tab-painel" aria-selected="false" type="button" title="Painel"><svg class="i"><use href="#i-grid"/></svg><span>Painel</span></button>
       <button class="tab" role="tab" id="tab-cad" aria-selected="false" type="button" title="Cadastro"><svg class="i"><use href="#i-plus"/></svg><span>Cadastro</span></button>
       <button class="tab" role="tab" id="tab-novo" aria-selected="false" type="button" title="Novo cliente"><svg class="i"><use href="#i-users"/></svg><span>Novo cliente</span></button>
-      <button class="tab" role="tab" id="tab-clientes" aria-selected="true" type="button" title="Controle"><svg class="i"><use href="#i-users"/></svg><span>Controle</span></button>
+      <button class="tab" role="tab" id="tab-clientes" hidden aria-selected="true" type="button" title="Controle"><svg class="i"><use href="#i-users"/></svg><span>Controle</span></button>
       <button class="tab" role="tab" id="tab-ct" aria-selected="false" type="button" title="Contestações"><svg class="i"><use href="#i-scale"/></svg><span>Contestações</span></button>
       <button class="tab" role="tab" id="tab-aud" aria-selected="false" type="button" title="Audiências"><svg class="i"><use href="#i-cal"/></svg><span>Audiências</span></button>
       <p class="nav-lbl">Gestão</p>
@@ -2034,6 +2034,7 @@ a.rep-st.ok{text-decoration:none}
       </section>
 
       <section id="view-clientes" class="vw-dash" style="display:flex;flex-direction:column;gap:18px">
+        <div class="res-rap aud-sub" role="tablist" aria-label="Parte de Audiências"><button type="button" data-aus="pauta" aria-pressed="false">Pauta</button><button type="button" data-aus="av" aria-pressed="false">Avisos</button><button type="button" data-aus="ct" aria-pressed="false">Contestações</button><button type="button" data-aus="res" aria-pressed="false">Resultados</button></div>
         <div class="sec-rot">Resumo por status</div>
         <div class="cl-cards">
         <div class="stats">
@@ -2143,7 +2144,7 @@ a.rep-st.ok{text-decoration:none}
       </section>
 
       <section id="view-ct" class="vw-dash" hidden style="display:flex;flex-direction:column;gap:14px">
-        <div class="res-rap aud-sub" role="tablist" aria-label="Parte de Audiências"><button type="button" data-aus="pauta" aria-pressed="false">Pauta</button><button type="button" data-aus="ct" aria-pressed="false">Contestações</button><button type="button" data-aus="res" aria-pressed="false">Resultados</button></div>
+        <div class="res-rap aud-sub" role="tablist" aria-label="Parte de Audiências"><button type="button" data-aus="pauta" aria-pressed="false">Pauta</button><button type="button" data-aus="av" aria-pressed="false">Avisos</button><button type="button" data-aus="ct" aria-pressed="false">Contestações</button><button type="button" data-aus="res" aria-pressed="false">Resultados</button></div>
         <div hidden><button type="button" id="ct-aud-ant"></button><button type="button" id="ct-aud-prox"></button><span id="ct-aud-info"></span><button type="button" id="ct-geral"></button></div>
         <div class="sec-rot">Resumo por resultado</div>
         <div class="stats five ct-stats" id="ct-stats"></div>
@@ -2210,7 +2211,7 @@ a.rep-st.ok{text-decoration:none}
         </form>
       </section>
       <section id="view-aud" class="vw-dash" hidden style="display:flex;flex-direction:column;gap:18px">
-        <div class="res-rap aud-sub" role="tablist" aria-label="Parte de Audiências"><button type="button" data-aus="pauta" aria-pressed="false">Pauta</button><button type="button" data-aus="ct" aria-pressed="false">Contestações</button><button type="button" data-aus="res" aria-pressed="false">Resultados</button></div>
+        <div class="res-rap aud-sub" role="tablist" aria-label="Parte de Audiências"><button type="button" data-aus="pauta" aria-pressed="false">Pauta</button><button type="button" data-aus="av" aria-pressed="false">Avisos</button><button type="button" data-aus="ct" aria-pressed="false">Contestações</button><button type="button" data-aus="res" aria-pressed="false">Resultados</button></div>
         <div class="fbar">
           <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="au-q" type="search" placeholder="Buscar cliente por nome ou CPF"></div>
           <button type="button" class="tb-btn" id="au-pj" title="Abre o PROJUDI, lê as audiências marcadas e lança as datas no BI"><svg class="i"><use href="#i-scale"/></svg>Buscar pauta no PROJUDI</button>
@@ -2677,7 +2678,7 @@ a.rep-st.ok{text-decoration:none}
     var e = norm(end);
     return state.prosp.find(function(p){ return (p.palavrasEndereco || []).some(function(k){ return k && e.indexOf(norm(k)) >= 0; }); });
   }
-  function precisaConvite(r){ return isFuture(r) && !r.avisado && sit(r) === 'sem_contato'; } // only clients nobody can reach; missing phones are a registration task, not a convite
+  function precisaConvite(r){ return isFuture(r) && !r.avisado && (sit(r) === 'sem_contato' || String(r.contato || '').replace(/\D/g, '').length < 10); } // sem telefone ou marcado sem contato: recebe convite impresso
   function passTel(r, f){ if (!f || f === 'todos') return true; if (f === 'novo') return !!(r.contato && r.telefoneAdicionadoEm); if (f === 'prosp') return pelaProsp(r); if (f === 'via') return !!clienteVia(r); if (f === 'sem') return !temContato(r) && !pelaProsp(r); return temTelefone(r); }
   // quem cuida do aviso da audiência: o escolhido no cadastro ou, se ninguém, o próprio prospectador
   function respAviso(r){ return r.avisoRespId && prospById(r.avisoRespId) ? r.avisoRespId : r.responsavelId; }
@@ -3297,7 +3298,7 @@ a.rep-st.ok{text-decoration:none}
         '<span><i class="dot warn"></i><b class="tnum">' + falta + '</b> a avisar</span>' +
         '<span><i class="dot crit"></i><b class="tnum">' + sc + '</b> sem contato</span>' +
       '</div>' +
-      (conv.length ? '<button type="button" class="btn conv-btn" id="btn-conv" title="Gera o PDF de convites (8 por folha) só para os clientes marcados como sem contato, com audiência marcada e ainda não avisados"><svg class="i"><use href="#i-file"/></svg>Gerar convites (' + conv.length + ')</button>' : '');
+      (conv.length ? '<button type="button" class="btn conv-btn" id="btn-conv" title="Gera o PDF de convites (8 por folha) para os clientes com audiência marcada, ainda não avisados, sem telefone ou marcados como sem contato"><svg class="i"><use href="#i-file"/></svg>Gerar convites (' + conv.length + ')</button>' : '');
     state.convList = conv;
     var wa = gruposWhats(list);
     state.whatsGrupos = wa;
@@ -5439,7 +5440,7 @@ a.rep-st.ok{text-decoration:none}
   /* ---------- Audiências: Pauta (PROJUDI) · Contestações · Resultados ---------- */
   var audModo = 'pauta', pautaAberta = {};
   function pintarAudModo(){
-    var v = state.view === 't' ? 'ct' : audModo;
+    var v = state.view === 't' ? 'ct' : state.view === 'c' ? 'av' : audModo;
     Array.prototype.forEach.call(document.querySelectorAll('.aud-sub [data-aus]'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.aus === v)); });
     var pauta = state.view === 'h' && audModo === 'pauta';
     if ($('au-pj')) $('au-pj').hidden = !pauta;
@@ -5450,6 +5451,7 @@ a.rep-st.ok{text-decoration:none}
     g.addEventListener('click', function(e){
       var b = e.target.closest('[data-aus]'); if (!b) return;
       if (b.dataset.aus === 'ct'){ showTab('t'); return; }
+      if (b.dataset.aus === 'av'){ showTab('c'); return; }
       audModo = b.dataset.aus; showTab('h'); renderAud();
     });
   });
@@ -6092,7 +6094,7 @@ a.rep-st.ok{text-decoration:none}
     g: ['Painel', 'Visão geral da Queda de Energia por leva (cada leva é um mutirão de audiências): resultados, renovação e todos os clientes'],
     d: ['Cadastro', 'Clientes em cadastro, ainda sem protocolo · Ações contra a Âmbar Energia, Alvarães/AM'],
     n: ['Novo cliente', 'Cadastro direto no sistema, sem fotos: só os dados do cliente'],
-    c: ['Controle', 'Processos protocolados: avisos e audiências até a audiência acontecer'],
+    c: ['Audiências', 'Avisos: quem já foi avisado da audiência, quem falta e convites para quem não tem telefone'],
     a: ['Audiências', 'Pauta por dia, avisos e convites'],
     l: ['Clientes', 'Todos os clientes e a etapa de cada processo'],
     p: ['Pós-audiência', 'Resultados, conclusos, embargos e pagamentos'],
@@ -6109,7 +6111,7 @@ a.rep-st.ok{text-decoration:none}
     if (TITULOS[which]){ $('pg-tit').textContent = TITULOS[which][0]; $('pg-sub').textContent = TITULOS[which][1]; }
     $('btn-novo').hidden = which === 'e' || which === 'i';
     Object.keys(VIEWS).forEach(function(k){ $(VIEWS[k][0]).setAttribute('aria-selected', k === which ? 'true' : 'false'); $(VIEWS[k][1]).hidden = k !== which; });
-    if (which === 't') $('tab-aud').setAttribute('aria-selected', 'true');
+    if (which === 't' || which === 'c') $('tab-aud').setAttribute('aria-selected', 'true');
     pintarAudModo();
     if (which === 'g') renderPainel();
     try { sessionStorage.setItem('qe-view', which); } catch(e){}
@@ -6586,7 +6588,7 @@ a.rep-st.ok{text-decoration:none}
   }
   async function openConv(btn){
     var lista = state.convList || [];
-    if (!lista.length){ toast('Ninguém sem contato com audiência marcada nesta lista.'); return; }
+    if (!lista.length){ toast('Ninguém sem telefone ou sem contato com audiência marcada nesta lista.'); return; }
     btn.disabled = true;
     try {
       var J = await loadJsPDF();
