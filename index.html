@@ -1971,7 +1971,7 @@ a.rep-st.ok{text-decoration:none}
       <section id="view-lista" hidden style="display:flex;flex-direction:column;gap:14px">
         <div class="card etapas" id="cl-etapas"></div>
         <div class="card filterbar"><div class="fb-top">
-          <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="cl-q" type="search" placeholder="Buscar por nome ou CPF"></div>
+          <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="cl-q" type="search" placeholder="Buscar por nome, CPF ou endereço"></div>
           <span class="fb-count tnum" id="cl-count"></span>
         </div></div>
         <div class="card list" id="cl-list"></div>
@@ -2015,7 +2015,7 @@ a.rep-st.ok{text-decoration:none}
         </div>
         <div class="card pn-card">
           <div class="pn-top"><div><b>Todos os clientes</b><small id="pn-cli-sub"></small></div>
-            <div class="pn-filtros"><div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="pn-q" type="search" placeholder="Buscar por nome, CPF ou processo"></div><select id="pn-f" class="tb-sel" aria-label="Situação"></select><button type="button" class="tb-btn" id="pn-xlsx"><svg class="i"><use href="#i-file"/></svg>Baixar planilha</button></div></div>
+            <div class="pn-filtros"><div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="pn-q" type="search" placeholder="Buscar por nome, CPF, processo ou endereço"></div><select id="pn-f" class="tb-sel" aria-label="Situação"></select><button type="button" class="tb-btn" id="pn-xlsx"><svg class="i"><use href="#i-file"/></svg>Baixar planilha</button></div></div>
           <div class="pn-tab-wrap"><table class="ct-tbl pn-tab"><thead id="pn-cli-head"></thead><tbody id="pn-cli-body"></tbody></table></div>
           <button type="button" class="btn pn-mais" id="pn-mais" hidden></button>
         </div>
@@ -2025,7 +2025,7 @@ a.rep-st.ok{text-decoration:none}
         <div class="sec-rot">Resumo do cadastro</div>
         <div class="stats cad-stats" id="cad-stats"></div>
         <div class="fbar">
-          <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="cad-q" type="search" autocomplete="off" placeholder="Buscar cliente por nome ou CPF"></div>
+          <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="cad-q" type="search" autocomplete="off" placeholder="Buscar por nome, CPF ou endereço"></div>
           <select id="cad-sit" class="tb-sel" aria-label="Situação do cadastro"></select>
           <button type="button" class="tb-btn cad-novo" id="cad-novo"><svg class="i"><use href="#i-plus"/></svg>Novo cliente</button>
           <span class="tb-fim fb-count tnum" id="cad-count"></span>
@@ -2078,7 +2078,7 @@ a.rep-st.ok{text-decoration:none}
         </div>
         <div id="hist-box" hidden>
           <div class="fbar">
-            <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="hist-q" type="search" autocomplete="off" placeholder="Buscar cliente por nome, CPF ou processo"></div>
+            <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="hist-q" type="search" autocomplete="off" placeholder="Buscar por nome, CPF, processo ou endereço"></div>
             <select id="hist-ses" class="tb-sel" aria-label="Audiência"></select>
             <span class="fb-fim tb-fim"><span class="fb-count tnum" id="hist-count"></span></span>
           </div>
@@ -2086,7 +2086,7 @@ a.rep-st.ok{text-decoration:none}
           <p class="foot-note">Clientes que já tiveram a audiência, do mais recente para o mais antigo. O resultado é lançado em <b>Contestações</b>.</p>
         </div>
         <div class="fbar" id="ctl-fbar">
-          <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="bc-q" type="search" autocomplete="off" placeholder="Buscar cliente por nome ou CPF"></div>
+          <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="bc-q" type="search" autocomplete="off" placeholder="Buscar por nome, CPF ou endereço"></div>
           <select id="cl-aud-sel" class="tb-sel" aria-label="Audiência"></select>
           <select id="fb-sit" class="tb-sel" aria-label="Situação do aviso"></select>
           <button type="button" class="tb-btn" id="btn-pj" title="Buscar no PROJUDI as audiências marcadas e lançar no BI"><svg class="i"><use href="#i-scale"/></svg>Pauta do PROJUDI</button>
@@ -2155,7 +2155,7 @@ a.rep-st.ok{text-decoration:none}
         <details class="card ct-bars-box" id="ct-bars-det" hidden><summary class="ct-bars-head"><b>Gráfico das teses</b><span id="ct-bars-info"></span></summary><div class="ct-bars" id="ct-chips" role="group" aria-label="Filtrar por tese"></div></details>
         <div class="ct-resf" id="ct-resf" role="group" aria-label="Filtrar por resultado"></div>
         <div class="fbar">
-          <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="ct-q" type="search" placeholder="Buscar cliente por nome ou CPF"></div>
+          <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="ct-q" type="search" placeholder="Buscar por nome, CPF ou endereço"></div>
           <select id="ct-aud-sel" class="tb-sel" aria-label="Audiência"></select>
           <select id="ct-tese-sel" class="tb-sel ct-tese-sel" aria-label="Tese"></select>
           <select id="ct-res-sel" class="tb-sel" aria-label="Resultado"></select>
@@ -2170,7 +2170,7 @@ a.rep-st.ok{text-decoration:none}
       <section id="view-fin" class="vw-dash" hidden style="display:flex;flex-direction:column;gap:18px">
         <div class="res-rap fin-sub" role="tablist" aria-label="Parte do financeiro"><button type="button" data-fin="receita" aria-pressed="true">Receita</button><button type="button" data-fin="prosp" aria-pressed="false">Prospectadores</button><button type="button" data-fin="resultado" aria-pressed="false">Resultado</button><button type="button" data-fin="anual" aria-pressed="false">Faturamento anual</button></div>
         <div class="fbar">
-          <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="fin-q" type="search" placeholder="Buscar cliente por nome ou CPF"></div>
+          <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="fin-q" type="search" placeholder="Buscar por nome, CPF ou endereço"></div>
           <select id="fin-aud-sel" class="tb-sel" aria-label="Audiência"></select>
           <select id="fin-pag-sel" class="tb-sel" aria-label="Pagamento"></select>
           <select id="fin-ano-sel" class="tb-sel" aria-label="Ano" hidden></select>
@@ -2216,7 +2216,7 @@ a.rep-st.ok{text-decoration:none}
       <section id="view-aud" class="vw-dash" hidden style="display:flex;flex-direction:column;gap:18px">
         <div class="res-rap aud-sub" role="tablist" aria-label="Parte de Audiências"><button type="button" data-aus="pauta" aria-pressed="false">Pauta</button><button type="button" data-aus="av" aria-pressed="false">Avisos</button><button type="button" data-aus="ct" aria-pressed="false">Contestações</button><button type="button" data-aus="res" aria-pressed="false">Resultados</button></div>
         <div class="fbar">
-          <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="au-q" type="search" placeholder="Buscar cliente por nome ou CPF"></div>
+          <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="au-q" type="search" placeholder="Buscar por nome, CPF ou endereço"></div>
           <button type="button" class="tb-btn" id="au-pj" title="Abre o PROJUDI, lê as audiências marcadas e lança as datas no BI"><svg class="i"><use href="#i-scale"/></svg>Buscar pauta no PROJUDI</button>
           <button type="button" class="tb-btn" id="au-rel" title="Planilha com todos os clientes de todas as audiências (marcadas e realizadas) e o resumo de cada audiência"><svg class="i"><use href="#i-file"/></svg>Relatório completo</button>
           <span class="tb-fim" id="au-count"></span>
@@ -2227,7 +2227,7 @@ a.rep-st.ok{text-decoration:none}
       </section>
       <section id="view-ret" class="vw-dash" hidden style="display:flex;flex-direction:column;gap:18px">
         <div class="fbar">
-          <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="r-q" type="search" placeholder="Buscar cliente por nome ou CPF"></div>
+          <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="r-q" type="search" placeholder="Buscar por nome, CPF ou endereço"></div>
           <select id="r-f" class="tb-sel" aria-label="Situação do retorno">
             <option value="">Todos os clientes</option>
             <option value="arquivado">Arquivados (pagos)</option>
@@ -2638,7 +2638,9 @@ a.rep-st.ok{text-decoration:none}
   // text used for searching: lower case, no accents
   function semAcento(t){ return String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
   // searches look only at the name (accents/case ignored) and the CPF (digits)
-  function buscaCliente(r, q){ if (!q) return true; var qd = digits(q); return semAcento(r.nome).indexOf(semAcento(q).trim()) >= 0 || (qd.length >= 3 && digits(r.cpf).indexOf(qd) >= 0); }
+  /* busca também pelo endereço e pelo bairro/comunidade (ex.: "santa luzia") */
+  function bateEndereco(r, q){ q = norm(q).trim(); if (q.length < 3 || /^[ds.-/]+$/.test(q)) return false; return norm(r.endereco).indexOf(q) >= 0 || (r.endereco ? norm(bairroDe(r.endereco)).indexOf(q) >= 0 : false); }
+  function buscaCliente(r, q){ if (!q) return true; var qd = digits(q); return semAcento(r.nome).indexOf(semAcento(q).trim()) >= 0 || (qd.length >= 3 && digits(r.cpf).indexOf(qd) >= 0) || bateEndereco(r, q); }
   function textMatch(r, q){ return buscaCliente(r, q); }
 
   /* ---------- helpers ---------- */
@@ -3340,7 +3342,7 @@ a.rep-st.ok{text-decoration:none}
       if (histSes && r.audData + ' ' + (r.audHora || '') !== histSes) return false;
       if (!q) return true;
       var nome = String(r.nome || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-      return nome.indexOf(q) >= 0 || (qd.length >= 3 && (String(r.cpf || '').replace(/\D/g, '').indexOf(qd) >= 0 || String(r.processo || '').replace(/\D/g, '').indexOf(qd) >= 0));
+      return nome.indexOf(q) >= 0 || (qd.length >= 3 && (String(r.cpf || '').replace(/\D/g, '').indexOf(qd) >= 0 || String(r.processo || '').replace(/\D/g, '').indexOf(qd) >= 0)) || bateEndereco(r, histQ);
     }).sort(function(a, b){ return (b.audData + (b.audHora || '')).localeCompare(a.audData + (a.audHora || '')) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
     $('hist-count').textContent = lista.length + (lista.length === 1 ? ' cliente' : ' clientes');
     var RES = { procedente: ['Procedente', 'ok'], faltou: ['Faltou', 'crit'], conclusos: ['Conclusos', 'warn'], improcedente: ['Improcedente', 'crit'] };
@@ -5039,7 +5041,7 @@ a.rep-st.ok{text-decoration:none}
     $('au-pauta').innerHTML = '';
     var S = sessoesConcluidas(), ks = Object.keys(S).sort().reverse();
     var q = auQ.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(), qd = auQ.replace(/\D/g, '');
-    var bate = function(r){ if (!q) return true; var n = String(r.nome || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); return n.indexOf(q) >= 0 || (qd.length >= 3 && String(r.cpf || '').replace(/\D/g, '').indexOf(qd) >= 0); };
+    var bate = function(r){ if (!q) return true; var n = String(r.nome || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); return n.indexOf(q) >= 0 || (qd.length >= 3 && String(r.cpf || '').replace(/\D/g, '').indexOf(qd) >= 0) || bateEndereco(r, auQ); };
     if (q) ks = ks.filter(function(k){ return S[k].some(bate); });
     var DL = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
     var tot = 0; ks.forEach(function(k){ tot += S[k].length; });
@@ -5386,7 +5388,7 @@ a.rep-st.ok{text-decoration:none}
     return pnLista.filter(function(r){
       if (pnF !== '' && String(pnSitDe(r)) !== pnF) return false;
       if (pnRes && resAud(r) !== pnRes) return false;
-      return !q || norm(r.nome).indexOf(q) >= 0 || (qd.length >= 3 && (digits(r.cpf).indexOf(qd) >= 0 || digits(r.processo).indexOf(qd) >= 0));
+      return !q || norm(r.nome).indexOf(q) >= 0 || (qd.length >= 3 && (digits(r.cpf).indexOf(qd) >= 0 || digits(r.processo).indexOf(qd) >= 0)) || bateEndereco(r, q);
     }).sort(function(a, b){ return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
   }
   function renderPainelClientes(){
@@ -5465,7 +5467,7 @@ a.rep-st.ok{text-decoration:none}
     var DL = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
     var MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
     var q = norm(auQ), qd = digits(auQ);
-    var bate = function(r){ return !q || norm(r.nome).indexOf(q) >= 0 || (qd.length >= 3 && (digits(r.cpf).indexOf(qd) >= 0 || digits(r.processo).indexOf(qd) >= 0)); };
+    var bate = function(r){ return !q || norm(r.nome).indexOf(q) >= 0 || (qd.length >= 3 && (digits(r.cpf).indexOf(qd) >= 0 || digits(r.processo).indexOf(qd) >= 0)) || bateEndereco(r, q); };
     var g = {};
     todasRows().forEach(function(r){ if (!r.audData || r.arquivado) return; var n = daysUntil(r.audData); if (n == null || n < 0 || jaRealizada(r)) return; var k = chaveSessao(r); (g[k] = g[k] || []).push(r); });
     var ks = Object.keys(g).sort();
@@ -6902,11 +6904,12 @@ a.rep-st.ok{text-decoration:none}
       if (t.length < 2){ lista.hidden = true; achados = []; return; }
       var n = norm(t), d = digits(t);
       achados = todasRows().filter(function(r){
-        return norm(r.nome).indexOf(n) >= 0 || (d.length >= 3 && (digits(r.cpf).indexOf(d) >= 0 || digits(r.processo).indexOf(d) >= 0));
-      }).sort(function(a, b){ return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'); }).slice(0, 15);
+        return norm(r.nome).indexOf(n) >= 0 || (d.length >= 3 && (digits(r.cpf).indexOf(d) >= 0 || digits(r.processo).indexOf(d) >= 0)) || bateEndereco(r, t);
+      }).sort(function(a, b){ return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'); }).slice(0, 30);
       if (sel >= achados.length) sel = achados.length - 1;
       lista.innerHTML = achados.length ? achados.map(function(r, i){
-        var info = [r.cpf ? 'CPF ' + r.cpf : '', String(r.processo || '').trim() || 'Sem processo'].filter(Boolean).join(' · ');
+        var porEnd = norm(r.nome).indexOf(n) < 0 && bateEndereco(r, t);
+        var info = [r.cpf ? 'CPF ' + r.cpf : '', porEnd ? String(r.endereco || '') : (String(r.processo || '').trim() || 'Sem processo')].filter(Boolean).join(' · ');
         return '<button type="button" data-i="' + i + '"' + (i === sel ? ' class="sel"' : '') + '><b>' + esc(r.nome || 'Sem nome') + '</b><small>' + esc(info) + ' · <span class="gb-onde">' + onde(r) + '</span></small></button>';
       }).join('') : '<div class="gb-vazio">Nenhum cliente encontrado</div>';
       lista.hidden = false;
