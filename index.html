@@ -269,7 +269,7 @@ header.top h1{margin:4px 0 0;font-size:32px;line-height:1.1;font-weight:800;lett
 .fb-rapido > button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .fb-rapido .n{font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;opacity:.75}
 .fb-fim{margin-left:auto;display:inline-flex;align-items:center;gap:10px}
-.fb-painel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.fb-painel{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;border-top:1px solid var(--line);padding-top:12px}
 .fb-painel label{display:flex;flex-direction:column;gap:4px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);font-weight:700;min-width:0}
 .fb-painel select{width:100%;border:1px solid var(--line-2);background:var(--panel);border-radius:9px;padding:7px 9px;font-size:13px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink)}
 .fb-painel select.ativo{border-color:var(--blue);background:var(--blue-soft)}
@@ -2097,6 +2097,7 @@ a.rep-st.ok{text-decoration:none}
             <label>Situação do aviso<select id="fb-aviso"></select></label>
             <label>Meio do aviso<select id="fb-meio"></select></label>
             <label>Audiência<select id="fb-aud"></select></label>
+            <label>Tipo de audiência<select id="fb-modo"></select></label>
             <label>Telefone<select id="fb-tel"></select></label>
             <label>Responsável<select id="fb-resp"></select></label>
           </div>
@@ -2616,7 +2617,7 @@ a.rep-st.ok{text-decoration:none}
 
 <script>
 (function(){
-  var state = { hora: '', rows: [], prosp: [], resp: '', db: null, filter: 'todos', aud: 'todas', tel: 'todos', meio: 'todos', dia: '', q: '', editing: null, limit: 100, view: 'c',
+  var state = { hora: '', rows: [], prosp: [], resp: '', db: null, filter: 'todos', aud: 'todas', tel: 'todos', meio: 'todos', modo: 'todos', dia: '', q: '', editing: null, limit: 100, view: 'c',
     p: { res: '', rec: '', pag: '', conc: '', comp: '', q: '' }, r: { f: '', q: '', mes: '' } };
   var $ = function(id){ return document.getElementById(id); };
   var memId = 0;
@@ -2772,6 +2773,8 @@ a.rep-st.ok{text-decoration:none}
     if (f === 'protocolar') return !proc;
     return true;
   }
+  /* tipo de audiência: online (videochamada) ou presencial no Fórum */
+  function passModo(r, f){ if (!f || f === 'todos') return true; if (f === 'online') return !!r.online; return !!r.audData && !r.online; }
   function passAud(r, f){
     var n = daysUntil(r.audData);
     if (f === 'semana') return n != null && n >= 0 && n <= 7;
@@ -2793,6 +2796,7 @@ a.rep-st.ok{text-decoration:none}
     if (!passResp(r, 'resp' in o ? o.resp : state.resp)) return false;
     if (!passTel(r, o.tel || state.tel)) return false;
     if (!passMeio(r, o.meio || state.meio)) return false;
+    if (!passModo(r, o.modo || state.modo)) return false;
     if (state.q && !buscaCliente(r, state.q)) return false;
     return true;
   }
@@ -3218,7 +3222,7 @@ a.rep-st.ok{text-decoration:none}
     semtel: { tel: 'sem' },
     online: { aud: 'online' }
   };
-  var FILTRO_PADRAO = { filter: 'todos', aud: 'todas', tel: 'todos', meio: 'todos', resp: '' };
+  var FILTRO_PADRAO = { filter: 'todos', aud: 'todas', tel: 'todos', meio: 'todos', modo: 'todos', resp: '' };
   function presetAtual(){
     var k = Object.keys(PRESETS).filter(function(p){
       var alvo = Object.assign({}, FILTRO_PADRAO, PRESETS[p]);
@@ -3230,6 +3234,7 @@ a.rep-st.ok{text-decoration:none}
     'fb-aviso': ['filter', 'aviso', [['todos', 'Todos'], ['avisar', 'A avisar'], ['semcontato', 'Sem contato'], ['pendente', 'Não avisados (os dois)'], ['avisado', 'Avisados']]],
     'fb-meio': ['meio', 'meio', [['todos', 'Todos'], ['whatsapp', 'WhatsApp'], ['convite', 'Convite'], ['prospectador', 'Prospectador'], ['outro', 'Ligação ou pessoalmente']]],
     'fb-aud': ['aud', 'aud', [['todas', 'Todas'], ['semana', 'Próximos 7 dias'], ['online', 'Online'], ['sem', 'Sem data']]],
+    'fb-modo': ['modo', 'modo', [['todos', 'Todas'], ['online', 'Online'], ['presencial', 'Presencial']]],
     'fb-tel': ['tel', 'tel', [['todos', 'Todos'], ['com', 'Com telefone'], ['sem', 'Sem telefone'], ['via', 'Via outro cliente'], ['prosp', 'Pelo prospectador'], ['novo', 'Preenchidos agora']]]
   };
   function renderFilters(shown){
@@ -3277,7 +3282,7 @@ a.rep-st.ok{text-decoration:none}
     var dia = $('fb-dia');
     dia.hidden = !state.dia;
     if (state.dia) dia.innerHTML = 'Dia ' + fmtShort(state.dia) + (state.hora ? ' · ' + esc(state.hora) : '') + ' <span aria-hidden="true">×</span>';
-    var active = state.filter !== 'todos' || state.aud !== 'todas' || state.tel !== 'todos' || state.meio !== 'todos' || !!state.dia || !!state.q || !!state.resp;
+    var active = state.filter !== 'todos' || state.aud !== 'todas' || state.tel !== 'todos' || state.meio !== 'todos' || state.modo !== 'todos' || !!state.dia || !!state.q || !!state.resp;
     $('fb-clear').hidden = !active;
     $('fb-count').textContent = active ? shown + ' de ' + rows.length : rows.length + ' clientes';
   }
@@ -3292,6 +3297,7 @@ a.rep-st.ok{text-decoration:none}
     if (state.filter === 'pendente') extra.push('não avisados'); else if (state.filter === 'avisado') extra.push('avisados'); else if (state.filter === 'semcontato') extra.push('sem contato');
     if (state.aud === 'semana') extra.push('próximos 7 dias'); else if (state.aud === 'sem') extra.push('sem data'); else if (state.aud === 'online') extra.push('audiência online');
     if (state.resp) extra.push(state.resp === '-' ? 'sem responsável' : prospName(state.resp));
+    if (state.modo === 'online') extra.push('audiência online'); else if (state.modo === 'presencial') extra.push('audiência presencial');
     if (state.tel === 'sem') extra.push('sem telefone'); else if (state.tel === 'com') extra.push('com telefone'); else if (state.tel === 'novo') extra.push('telefones preenchidos agora');
     if (state.meio !== 'todos') extra.push(state.meio === 'outro' ? 'avisados por ligação ou pessoalmente' : 'avisados por ' + (MEIOS[state.meio] || state.meio).toLowerCase());
     if (state.q) extra.push('busca "' + state.q + '"');
@@ -3377,7 +3383,7 @@ a.rep-st.ok{text-decoration:none}
   // clients changed just now stay on screen (top, tagged) until the filters change, so they don't vanish mid-work
   var fixos = {}, fixosChave = '';
   function renderList(){
-    var chave = [state.filter, state.aud, state.tel, state.meio, state.resp, state.dia, state.hora, state.q].join('|');
+    var chave = [state.filter, state.aud, state.tel, state.meio, state.modo, state.resp, state.dia, state.hora, state.q].join('|');
     if (chave !== fixosChave){ fixos = {}; fixosChave = chave; }
     var list = sortRows(state.rows.filter(matches));
     var extras = state.rows.filter(function(r){ return fixos[r.id] && list.indexOf(r) < 0; });
@@ -5928,7 +5934,7 @@ a.rep-st.ok{text-decoration:none}
   $('fb-resp').addEventListener('change', function(e){ state.resp = e.target.value; state.limit = 100; renderList(); });
   $('fb-dia').addEventListener('click', function(){ state.dia = ''; state.hora = ''; state.limit = 100; renderPauta(); renderList(); renderClSessao(); });
   $('fb-clear').addEventListener('click', function(){
-    state.filter = 'todos'; state.etapaCl = ''; state.aud = 'todas'; state.tel = 'todos'; state.meio = 'todos'; state.dia = ''; state.hora = ''; state.q = ''; state.resp = ''; $('q').value = ''; $('bc-q').value = ''; renderBusca(); state.limit = 100;
+    state.filter = 'todos'; state.etapaCl = ''; state.aud = 'todas'; state.tel = 'todos'; state.meio = 'todos'; state.modo = 'todos'; state.dia = ''; state.hora = ''; state.q = ''; state.resp = ''; $('q').value = ''; $('bc-q').value = ''; renderBusca(); state.limit = 100;
     renderPauta(); renderList();
   });
   $('pauta').addEventListener('click', function(e){
