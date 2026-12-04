@@ -2337,6 +2337,71 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 .cc .cc-bt:hover{border-color:var(--ink-3)!important;color:var(--ink)!important;background:var(--soft)!important}
 .cc .cc-bt.prim{background:var(--primary)!important;color:var(--on-primary)!important;border-color:transparent!important;font-weight:600!important}
 .cc .cc-bt svg{width:15px!important;height:15px!important}
+
+/* ===== Painel: abertura, tendência nos KPIs e caminho do processo ===== */
+.pn-hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:stretch}
+.pn-hero-a{padding:6px 2px 4px;display:flex;flex-direction:column;justify-content:center}
+.pn-hero-a h2{margin:0;font-family:var(--font-tit);font-weight:400;font-size:40px;line-height:1.05;letter-spacing:-.02em;color:var(--ink)}
+.pn-hero-a p{margin:8px 0 0;color:var(--ink-3);font-size:14px}
+.pn-hero-fatos{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.pn-hero-fatos span{display:inline-flex;align-items:baseline;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;color:var(--ink-3)}
+.pn-hero-fatos b{font-size:14px;color:var(--ink);font-weight:600}
+.pn-hero-fatos .alerta{border-color:color-mix(in srgb,var(--amber) 45%,var(--line))}
+.pn-hero-fatos .alerta b{color:var(--amber)}
+.pn-hero-b{border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel);padding:16px 16px 10px}
+.pn-hero-t{font-size:12.5px;font-weight:500;color:var(--ink-3);margin-bottom:8px}
+.pn-hero-b ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.pn-hero-b li + li{border-top:1px solid var(--line)}
+.pn-hero-b button{display:flex;align-items:center;gap:14px;width:100%;padding:9px 4px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;border-radius:8px;transition:background-color var(--t) var(--ease)}
+.pn-hero-b button:hover{background:var(--panel-2)}
+.ph-dia{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;border:1px solid var(--line-2);flex:none;line-height:1}
+.ph-dia b{font-size:16px;font-weight:600}
+.ph-dia small{font-size:10.5px;color:var(--ink-3);margin-top:2px}
+.ph-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ph-txt b{font-size:13.5px;font-weight:550}
+.ph-txt small{font-size:12px;color:var(--ink-3)}
+.ph-vazio{margin:6px 0 8px;font-size:13px;color:var(--ink-3);line-height:1.5}
+.kpi-tend{margin-top:10px;display:flex;flex-direction:column;gap:4px}
+.kpi-tend svg{width:100%;height:34px;display:block}
+.kpi-var{font-size:11.5px;color:var(--ink-3)}
+.kpi-var.sobe{color:var(--green)}
+.kpi-var.desce{color:var(--ink-3)}
+.pn-pipe-card{padding-bottom:20px!important}
+.pipe{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0}
+.pipe li{position:relative;padding:4px 18px 0;border-left:1px solid var(--line)}
+.pipe li:first-child{border-left:0;padding-left:2px}
+.pipe-n{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1;color:var(--ink)}
+.pipe-l{margin-top:8px;font-size:13.5px;font-weight:550;color:var(--ink)}
+.pipe-s{font-size:11.5px;color:var(--ink-3);margin-top:2px;min-height:2.6em}
+.pipe-bar{height:6px;border-radius:6px;background:var(--soft);margin-top:12px;overflow:hidden}
+.pipe-bar i{display:block;height:100%;border-radius:6px;background:var(--c)}
+.pipe-conv{margin-top:8px;font-size:11.5px;color:var(--ink-3)}
+.pipe-conv b{color:var(--ink-2);font-weight:600}
+@media (max-width:1100px){ .pipe{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px} .pipe li:nth-child(4){border-left:0;padding-left:2px} }
+@media (max-width:899px){ .pn-hero{grid-template-columns:1fr} .pn-hero-a h2{font-size:32px} }
+@media (max-width:600px){ .pipe{grid-template-columns:repeat(2,minmax(0,1fr))} .pipe li{border-left:0!important;padding-left:2px!important} }
+
+/* ===== Card do cliente: linha do tempo de cada ação ===== */
+.cc-passos{list-style:none;margin:10px 0 14px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative}
+.cc-passos li{position:relative;padding-top:20px;padding-right:8px;min-width:0}
+.cc-passos li::before{content:"";position:absolute;top:6px;left:0;right:0;height:2px;background:var(--line-2)}
+.cc-passos li:first-child::before{left:6px}
+.cc-passos li:last-child::before{right:auto;width:6px}
+.cc-passos li.ok::before{background:var(--primary)}
+.cc-passos li i{position:absolute;top:0;left:0;width:14px;height:14px;border-radius:50%;background:var(--panel-2);border:2px solid var(--line-2);box-sizing:border-box;z-index:1}
+.cc-passos li.ok i{background:var(--primary);border-color:var(--primary)}
+.cc-passos li.agora i{border-color:var(--primary);box-shadow:0 0 0 4px var(--blue-soft)}
+.cc-passos li.ruim i{background:var(--red);border-color:var(--red)}
+.cc-passos b{display:block;font-size:12px;font-weight:600;color:var(--ink)}
+.cc-passos span{display:block;font-size:11.5px;color:var(--ink-3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc-passos li.nao b{color:var(--ink-3);font-weight:500}
+.cc-passos li.agora span{color:var(--primary)}
+.cc-passos li.ruim span{color:var(--red)}
+@media (max-width:560px){ .cc-passos{grid-template-columns:1fr;gap:10px} .cc-passos li{padding:0 0 0 24px} .cc-passos li::before{display:none} }
+/* card: cabeçalho maior */
+.cc .cc-foto{width:104px!important;height:104px!important;border-radius:18px!important}
+.cc .cc-ini{font-family:var(--font-tit);font-size:38px!important;font-weight:400!important}
+.cc .cc-tit h2{font-size:32px!important;line-height:1.05}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -2470,8 +2535,13 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       </section>
 
       <section id="view-painel" class="vw-dash pn" hidden style="display:flex;flex-direction:column;gap:18px">
+        <div class="pn-hero" id="pn-hero"></div>
         <div class="pn-levas" id="pn-levas" role="group" aria-label="Leva"></div>
         <div class="stats pn-kpis" id="pn-kpis"></div>
+        <div class="card pn-card pn-pipe-card">
+          <div class="pn-top"><div><b>Caminho do processo</b><small>Do cadastro ao pagamento: quantos clientes chegaram a cada etapa e quantos seguiram para a próxima</small></div></div>
+          <ol class="pipe" id="pn-pipe"></ol>
+        </div>
         <p class="pn-erro" id="pn-erro" hidden>Não foi possível carregar os gráficos. Confira a internet e recarregue a página.</p>
         <div class="card pn-card">
           <div class="pn-top"><div><b>Evolução mês a mês</b><small>Protocolos, audiências realizadas e procedentes nos últimos 12 meses</small></div><div class="pn-leg pn-leg-h" id="pn-evo-leg"></div></div>
@@ -4977,6 +5047,24 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   // foto do rosto: fica no próprio cadastro (só quem está logado lê), em qualquer uma das ações da pessoa
   function fotoPessoa(p){ var a = (p._acoes || [p]).filter(function(x){ return /^data:image\/(jpeg|png);base64,/.test(x.fotoCliente || ''); })[0]; return a ? a.fotoCliente : ''; }
   // card do cliente: perfil com foto, dados da pessoa e linha do tempo das ações (original e renovações)
+  // etapas de uma ação no card: feito (cheio), agora (anel) e ainda não (vazio), cada uma com a data
+  function passosAcao(x){
+    var ra = resAud(x), aud = x.audData, feita = aud && jaRealizada(x), cad = String(x.dataCadastro || x.criadoEm || '').slice(0, 10);
+    var RES_T = { procedente: 'Procedente', faltou: 'Faltou', conclusos: 'Conclusos', improcedente: 'Improcedente' };
+    var PAG_T = { aguardando: 'Aguardando pagamento', alvara_expedido: 'Alvará expedido', alvara_enviado: 'Alvará enviado', pago: 'Pago' };
+    var P = [
+      ['Cadastro', cad ? fmtDate(cad) : 'feito', true],
+      ['Protocolo', x.protocolo ? fmtDate(String(x.protocolo).slice(0, 10)) : String(x.processo || '').trim() ? 'protocolada' : 'ainda não', !!(x.protocolo || String(x.processo || '').trim())],
+      ['Audiência', aud ? fmtDate(aud) + (x.audHora ? ' · ' + x.audHora : '') : 'sem pauta', !!feita, aud && !feita],
+      ['Resultado', ra ? RES_T[ra] : feita ? 'falta lançar' : '—', !!ra, feita && !ra, ra === 'improcedente' || ra === 'faltou'],
+      ['Pagamento', x.pagamento ? PAG_T[x.pagamento] || x.pagamento : '—', x.pagamento === 'pago', ra === 'procedente' && x.pagamento !== 'pago']
+    ];
+    var atual = -1; P.forEach(function(p, i){ if (p[2]) atual = i; });
+    return '<ol class="cc-passos">' + P.map(function(p, i){
+      var st = p[4] ? 'ruim' : p[2] ? 'ok' : (p[3] || i === atual + 1) ? 'agora' : 'nao';
+      return '<li class="' + st + '"><i></i><b>' + p[0] + '</b><span>' + esc(p[1]) + '</span></li>';
+    }).join('') + '</ol>';
+  }
   function abrirCardCliente(chave){
     var p = clVisiveis[chave] || cliPessoas().filter(function(x){ return x._chave === chave; })[0];
     if (!p) return;
@@ -4997,7 +5085,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       return '<li class="cc-ev" style="--c:var(' + xe[2] + ')"><i class="cc-dot"></i><div class="cc-ev-b">' +
         '<div class="cc-ev-h"><b>' + (ren ? 'Renovação' : 'Ação original') + '</b>' + (k === 0 && p._acoes.length > 1 ? '<span class="cc-tag">mais recente</span>' : '') + etapaPill(x) +
           '<button type="button" class="ico-btn" data-act="edit" data-id="' + esc(x.id) + '" title="Editar esta ação" aria-label="Editar esta ação">' + ico('i-pencil') + '</button></div>' +
-        '<div class="cc-ev-d">' + (x.protocolo ? 'Protocolada em ' + fmtDate(String(x.protocolo).slice(0, 10)) : 'Ainda não protocolada') + '</div>' +
+        passosAcao(x) +
         '<div class="cc-ev-g">' + dado('Processo', x.processo) + dado('Unidade consumidora', x.uc) + dado('Período', x.periodo) + dado('Audiência', aud) + dado('Resultado', res) + '</div>' +
         tribunalLinha(x) +
       '</div></li>';
@@ -5021,13 +5109,13 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         return '<div class="cc-sec cc-cad"><div class="cc-st">' + ico('i-clip') + 'No Cadastro · ainda sem protocolo<span class="cad-sit ' + s[2] + '">' + esc(s[1]) + '</span></div>' +
           '<div class="cc-cad-g"><div><span>Documentos</span>' + docCurto(c) + '</div><div><span>Petição inicial</span>' + petCell(c) + '</div><div><span>Período da ação</span><b>' + esc(c.periodo || 'Falta preencher') + '</b></div><div><span>Unidade consumidora</span><b>' + esc(c.uc || 'Falta preencher') + '</b></div></div>' +
           cadAcoesHtml(c, true).replace(/<button type="button" class="btn" data-act="edit"[\s\S]*?<\/button>/, '').replace(/<a class="btn" href="[^"]*" target="_blank" rel="noopener"><svg class="i"><use href="#i-folder"\/><\/svg>Pasta no Drive<\/a>/, '') + '</div>'; })() +
+      '<div class="cc-sec"><div class="cc-st">' + ico('i-scale') + (p._acoes.length > 1 ? 'Andamento · ' + p._acoes.length + ' ações' : 'Andamento do processo') + '</div><ol class="cc-tl">' + acoes + '</ol></div>' +
       '<div class="cc-sec"><div class="cc-st">' + ico('i-users') + 'Dados pessoais</div><div class="cc-g">' +
         item('i-phone', 'Telefone', tel) + item('i-cal', 'Nascimento', p.nascimento ? fmtAny(String(p.nascimento).slice(0, 10)) + (idade != null ? ' · ' + idade + ' anos' : '') : '') +
         item('i-file', 'RG', p.rg) + item('i-users', 'Prospectador', prospName(p.responsavelId)) +
         item('i-bolt', 'Endereço', p.endereco, true) +
         item('i-clock', 'Chegou ao escritório', p._entrada ? fmtAny(p._entrada.slice(0, 10)) : '') + item('i-clip', 'Observações', p.obs) +
       '</div></div>' +
-      '<div class="cc-sec"><div class="cc-st">' + ico('i-scale') + (p._acoes.length > 1 ? 'Linha do tempo · ' + p._acoes.length + ' ações' : 'Ação') + '</div><ol class="cc-tl">' + acoes + '</ol></div>' +
     '</div>';
     var reabrir = dlgC.open && dlgC.dataset.chave === chave, rolagem = dlgC.scrollTop;
     dlgC.dataset.chave = chave;
@@ -6160,6 +6248,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     };
   }
   var MESES_P = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  document.addEventListener('click', function(e){ if (e.target.closest('[data-pn-aud]')) showTab('h'); });
   async function renderPainel(){
     if (state.view !== 'g' || !$('view-painel')) return;
     var todosP = todasRows().filter(function(r){ return !r.descartado; });
@@ -6214,6 +6303,45 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var sProt = conta(prot.filter(function(r){ return r.protocolo; }), 'protocolo'), sAud = conta(realiz, 'audData'), sProc = conta(proc.filter(function(r){ return r.audData; }), 'audData');
     var soma = function(a){ return a.reduce(function(x, y){ return x + y; }, 0); };
     var SER = [{ l: 'Protocolados', d: sProt, c: corP('--blue'), a: .38 }, { l: 'Audiências realizadas', d: sAud, c: corP('--purple'), a: .24 }, { l: 'Procedentes', d: sProc, c: corP('--green'), a: .24 }];
+    // clientes novos por mês (cadastro)
+    var sCli = conta(rows.filter(function(r){ return r.criadoEm || r.dataCadastro; }).map(function(r){ return { m: String(r.dataCadastro || r.criadoEm) }; }), 'm');
+    var tend = function(arr, cor){
+      var max = Math.max.apply(null, arr.concat([1])), w = 132, hh = 34, n = arr.length - 1;
+      var pts = arr.map(function(v, i){ return [Math.round(i / n * w * 10) / 10, Math.round((hh - 3 - v / max * (hh - 6)) * 10) / 10]; });
+      var lin = pts.map(function(p){ return p.join(','); }).join(' ');
+      var ult = arr[arr.length - 1], ant = arr[arr.length - 2], dif = ult - ant;
+      return '<div class="kpi-tend"><svg viewBox="0 0 ' + w + ' ' + hh + '" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,' + hh + ' ' + lin + ' ' + w + ',' + hh + '" style="fill:' + cor + ';opacity:.12"/><polyline points="' + lin + '" style="fill:none;stroke:' + cor + ';stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round"/><circle cx="' + pts[n][0] + '" cy="' + pts[n][1] + '" r="2.4" style="fill:' + cor + '"/></svg>' +
+        '<span class="kpi-var ' + (dif > 0 ? 'sobe' : dif < 0 ? 'desce' : '') + '">' + (ult ? ult + ' este mês' : 'nenhum este mês') + (ant || ult ? ' · ' + (dif > 0 ? '+' : '') + dif + ' vs. mês anterior' : '') + '</span></div>';
+    };
+    var kp = $('pn-kpis').children;
+    [[0, sCli, '--blue'], [1, sAud, '--purple'], [2, sProc, '--green']].forEach(function(k){ if (kp[k[0]]) kp[k[0]].insertAdjacentHTML('beforeend', tend(k[1], corP(k[2]))); });
+
+    // caminho do processo
+    var comPauta = rows.filter(function(r){ return r.audData; }).length;
+    var pagos = rows.filter(function(r){ return r.pagamento === 'pago'; }).length;
+    var ETP = [['Cadastrados', rows.length, '--ink-2', 'entraram pelo aplicativo ou no escritório'], ['Protocolados', prot.length, '--blue', 'com número de processo'], ['Com pauta', comPauta, '--purple', 'audiência marcada'],
+      ['Audiência feita', realiz.length, '--purple', 'a data já passou'], ['Procedentes', proc.length, '--green', 'ganharam na audiência'], ['Pagos', pagos, '--green', 'dinheiro na conta']];
+    var topo = Math.max(1, rows.length);
+    $('pn-pipe').innerHTML = ETP.map(function(e, i){
+      var conv = i ? (ETP[i - 1][1] ? Math.round(e[1] / ETP[i - 1][1] * 100) : 0) : null;
+      return '<li style="--c:var(' + e[2] + ')"><div class="pipe-n tnum">' + e[1] + '</div><div class="pipe-l">' + e[0] + '</div><div class="pipe-s">' + e[3] + '</div>' +
+        '<div class="pipe-bar"><i style="width:' + Math.max(e[1] ? 2 : 0, e[1] / topo * 100) + '%"></i></div>' +
+        (conv != null ? '<div class="pipe-conv"><b class="tnum">' + conv + '%</b> da etapa anterior</div>' : '<div class="pipe-conv"><b class="tnum">100%</b> da base</div>') + '</li>';
+    }).join('');
+
+    // abertura: saudação, data e as próximas audiências
+    var nomeMe = String(($('me') && $('me').textContent) || '').trim().replace(/^ol[aá],?\s*/i, '').split(/\s+/)[0];
+    var hr = new Date().getHours(), sauda = hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite';
+    var dataLonga = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    var sess = {}; todasRows().forEach(function(r){ if (!r.audData || r.descartado || r.audData < hojeIso) return; var k = r.audData + ' ' + (r.audHora || ''); (sess[k] = sess[k] || { d: r.audData, h: r.audHora || '', n: 0, av: 0 }); sess[k].n++; if (r.avisado) sess[k].av++; });
+    var prox = Object.keys(sess).sort().slice(0, 4).map(function(k){ return sess[k]; });
+    var semRes = todosP.filter(function(r){ return r.audData && jaRealizada(r) && !resAud(r); }).length;
+    $('pn-hero').innerHTML = '<div class="pn-hero-a"><h2>' + sauda + (nomeMe ? ', ' + esc(nomeMe) : '') + '</h2><p>' + esc(dataLonga.charAt(0).toUpperCase() + dataLonga.slice(1)) + '</p>' +
+        '<div class="pn-hero-fatos"><span><b class="tnum">' + todosP.filter(noCadastro).length + '</b> no Cadastro</span><span><b class="tnum">' + todosP.filter(function(r){ return String(r.processo || '').trim() && !r.audData; }).length + '</b> aguardando pauta</span><span' + (semRes ? ' class="alerta"' : '') + '><b class="tnum">' + semRes + '</b> sem resultado lançado</span></div></div>' +
+      '<div class="pn-hero-b"><div class="pn-hero-t">Próximas audiências</div>' + (prox.length ? '<ul>' + prox.map(function(s){
+          var n = daysUntil(s.d), dt = parseDate(s.d);
+          return '<li><button type="button" data-pn-aud><span class="ph-dia"><b>' + dt.getDate() + '</b><small>' + ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][dt.getMonth()] + '</small></span><span class="ph-txt"><b>' + (n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : DOW[dt.getDay()] + ', em ' + n + ' dias') + (s.h ? ' · ' + esc(s.h) : '') + '</b><small>' + s.n + (s.n === 1 ? ' cliente' : ' clientes') + ' · ' + (s.av === s.n ? 'todos avisados' : (s.n - s.av) + ' sem aviso') + '</small></span></button></li>';
+        }).join('') + '</ul>' : '<p class="ph-vazio">Nenhuma audiência marcada. Quando a pauta sair, busque no PROJUDI pela tela Audiências.</p>') + '</div>';
     $('pn-evo-leg').innerHTML = SER.map(function(s){ return '<div><span><i style="background:' + s.c + '"></i>' + s.l + '</span><b class="tnum">' + soma(s.d) + '</b></div>'; }).join('');
 
     // situação de cada cliente agora
