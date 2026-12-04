@@ -2030,40 +2030,44 @@ section[id^="view-"].vw-dash,#view-painel{gap:var(--e5)!important}
   --bg:#ffffff; --chrome:#ffffff; --panel:#ffffff; --soft:hsl(216 28% 96%); --hover:hsl(216 28% 95%); --active:hsl(216 28% 93%);
   --ink:hsl(222 45% 9%); --ink-2:hsl(222 20% 28%); --ink-3:hsl(215 16% 44%); --line:hsl(224 15% 90%); --line-2:hsl(224 14% 84%);
   --primary:hsl(222 68% 10%); --on-primary:#ffffff; --brand:hsl(222 58% 22%); --brand-soft:hsl(216 28% 94%);
-  --r-card:16px; --r-ctl:12px; --r-pill:999px;
+  --r-card:14px; --r-ctl:10px; --r-pill:999px;
   --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:hsl(222 62% 5%); --chrome:hsl(222 62% 4%); --panel:hsl(222 52% 8%); --soft:hsl(222 40% 12%); --hover:hsl(222 40% 12%); --active:hsl(222 38% 15%);
-  --ink:hsl(216 18% 92%); --ink-2:hsl(215 14% 80%); --ink-3:hsl(215 12% 62%); --line:hsl(222 36% 16%); --line-2:hsl(222 30% 22%);
-  --primary:hsl(214 60% 62%); --on-primary:hsl(222 62% 7%);
+  --bg:#000000; --chrome:#000000; --panel:hsl(0 0% 5%); --soft:hsl(0 0% 9%); --hover:hsl(0 0% 9%); --active:hsl(0 0% 12%);
+  --ink:hsl(0 0% 93%); --ink-2:hsl(0 0% 80%); --ink-3:hsl(0 0% 60%); --line:hsl(0 0% 14%); --line-2:hsl(0 0% 20%);
+  --primary:hsl(214 60% 62%); --on-primary:#000000;
   --blue:hsl(214 60% 62%); --blue-soft:hsl(214 60% 62% / .16); --brand:hsl(214 60% 66%); --brand-soft:hsl(214 60% 62% / .16);
-  --tile:hsl(222 40% 12%);
+  --tile:hsl(0 0% 9%);
 }}
 :root[data-theme="dark"]{
-  --bg:hsl(222 62% 5%); --chrome:hsl(222 62% 4%); --panel:hsl(222 52% 8%); --soft:hsl(222 40% 12%); --hover:hsl(222 40% 12%); --active:hsl(222 38% 15%);
-  --ink:hsl(216 18% 92%); --ink-2:hsl(215 14% 80%); --ink-3:hsl(215 12% 62%); --line:hsl(222 36% 16%); --line-2:hsl(222 30% 22%);
-  --primary:hsl(214 60% 62%); --on-primary:hsl(222 62% 7%);
+  --bg:#000000; --chrome:#000000; --panel:hsl(0 0% 5%); --soft:hsl(0 0% 9%); --hover:hsl(0 0% 9%); --active:hsl(0 0% 12%);
+  --ink:hsl(0 0% 93%); --ink-2:hsl(0 0% 80%); --ink-3:hsl(0 0% 60%); --line:hsl(0 0% 14%); --line-2:hsl(0 0% 20%);
+  --primary:hsl(214 60% 62%); --on-primary:#000000;
   --blue:hsl(214 60% 62%); --blue-soft:hsl(214 60% 62% / .16); --brand:hsl(214 60% 66%); --brand-soft:hsl(214 60% 62% / .16);
-  --tile:hsl(222 40% 12%);
+  --tile:hsl(0 0% 9%);
 }
 body{font-family:var(--font);font-weight:400}
 /* cartões: menores, mais redondos, borda suave */
 .card,.pn-card,.cli-kpi,.cc-sec,.card.stat,.vw-dash .card.stat,#view-aud .pt-stats .card.stat,.card.list{border-radius:var(--r-card)!important;border:1px solid var(--line)!important;box-shadow:none!important}
-.card.stat,.vw-dash .card.stat,.cli-kpi{padding:18px 22px!important;min-height:0!important;gap:6px}
-.stat-h,.cli-kpi-h{font-size:13.5px!important;font-weight:500!important;color:var(--ink-2)!important;text-transform:none!important;letter-spacing:0!important}
-.stat-v,.cli-kpi-v{font-size:28px!important;font-weight:700!important;line-height:1.1!important;letter-spacing:-.01em;margin:10px 0 6px!important}
-.stat-c,.cli-kpi-c{font-size:13px!important;color:var(--ink-3)!important}
+.card.stat,.vw-dash .card.stat,.cli-kpi{padding:12px 16px!important;min-height:0!important;gap:2px}
+.stat-h,.cli-kpi-h{font-size:12.5px!important;font-weight:500!important;color:var(--ink-2)!important;text-transform:none!important;letter-spacing:0!important}
+.stat-v,.cli-kpi-v{font-size:22px!important;font-weight:700!important;line-height:1.1!important;letter-spacing:-.01em;margin:6px 0 2px!important}
+.stat-c,.cli-kpi-c{font-size:12px!important;color:var(--ink-3)!important}
 .vw-dash .card.stat{border-bottom-width:1px!important}
-.pn-card{padding:22px 24px!important}
+.pn-card{padding:16px 18px!important}
 /* selos e etiquetas: pílulas pequenas */
-.pill,.cli-etapa,.cc-tag,.cli-acoes-tag,.campo-tag,.ct-cart-tag,.cli-var,.cpf-ruim,.mini.roxo{border-radius:var(--r-pill)!important;font-size:11.5px!important;padding:2px 9px!important;font-weight:600!important;line-height:1.5!important}
+.pill,.cli-etapa,.cc-tag,.cli-acoes-tag,.campo-tag,.ct-cart-tag,.cli-var,.cpf-ruim,.mini.roxo{border-radius:var(--r-pill)!important;font-size:11px!important;padding:1px 8px!important;font-weight:600!important;line-height:1.5!important}
 .cli-n-acoes{min-width:24px!important;height:24px!important;font-size:12px!important}
 /* botões, campos e filtros */
 .btn,.tb-btn,.tb-sel,select,input[type="text"],input[type="search"],input[type="email"],input[type="date"],input[type="tel"],input[type="url"],input:not([type]),textarea,.search,.seg,.pn-levas > button{border-radius:var(--r-ctl)!important}
 .btn.primary,#btn-novo,.cc-bt.prim,.tb-btn.primary{background:var(--primary)!important;color:var(--on-primary)!important;border-color:transparent!important;font-weight:600}
-.etapas-lista > button{border-radius:var(--r-ctl)!important;padding:10px 12px!important}
-.etapas-lista > button b{font-size:18px!important}
+.etapas-lista > button{border-radius:var(--r-ctl)!important;padding:7px 10px!important}
+.etapas-lista > button b{font-size:15px!important}
+.btn,.tb-btn{padding-top:5px!important;padding-bottom:5px!important;font-size:13px!important}
+.cli-kpi svg,.stat-h svg{width:14px!important;height:14px!important}
+#list .row,#cl-list .row,#cad-list .row,#p-list .row{padding-top:10px!important;padding-bottom:10px!important;min-height:48px!important}
+#list .row.head,#cl-list .row.head,#cad-list .row.head,#p-list .row.head{min-height:0!important}
 /* listas: cartão único, linhas leves */
 .card.list,.card.list .row:last-child{border-radius:var(--r-card)!important}
 .row.head{background:transparent!important}
