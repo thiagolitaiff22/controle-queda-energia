@@ -1796,6 +1796,22 @@ a.rep-st.ok{text-decoration:none}
 #view-painel .pn-kpi .stat-h{font-size:13px;font-weight:600;color:var(--ink);text-transform:none;letter-spacing:0}
 #view-painel .pn-kpi .stat-v{font-size:26px;margin-top:8px}
 #view-painel .pn-kpi .stat-c{font-family:var(--font);font-size:12px;color:var(--ink-3);margin-top:2px}
+.cli-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cli-kpi{text-align:left;font:inherit;color:inherit;cursor:pointer;padding:16px 18px;border:1px solid var(--line)!important;background:var(--panel)!important;border-radius:8px!important;display:flex;flex-direction:column;gap:6px}
+.cli-kpi:hover{border-color:var(--line-2)!important}
+.cli-kpi.on{border-color:var(--ink)!important;box-shadow:0 0 0 1px var(--ink) inset}
+.cli-kpi-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink)}
+.cli-kpi-h svg.i{width:16px;height:16px;color:var(--ink-3)}
+.cli-kpi-v{display:flex;align-items:center;gap:10px;font-size:26px;font-weight:700;letter-spacing:-.02em}
+.cli-var{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;letter-spacing:0}
+.cli-var.up{color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent)}
+.cli-var.down{color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
+.cli-kpi-c{font-size:12px;color:var(--ink-3)}
+.cli-perfil{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:24px}
+.cli-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.cli-col-t{font-size:13px;font-weight:600;color:var(--ink)}
+.cli-vazio{display:flex;align-items:center;justify-content:center;min-height:150px;color:var(--ink-3);font-size:13px}
+@media (max-width:900px){.cli-kpis,.cli-perfil{grid-template-columns:1fr}}
 .pn-card{padding:18px 20px;border-radius:8px!important;display:flex;flex-direction:column;gap:14px;min-width:0}
 .pn-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
 .pn-top b{display:block;font-size:14.5px;font-weight:600}
@@ -1998,7 +2014,17 @@ a.rep-st.ok{text-decoration:none}
 
       <div id="cad-box" hidden></div>
 
-      <section id="view-lista" hidden style="display:flex;flex-direction:column;gap:14px">
+      <section id="view-lista" class="vw-dash" hidden style="display:flex;flex-direction:column;gap:14px">
+        <div class="cli-kpis" id="cli-kpis"></div>
+        <div class="card pn-card">
+          <div class="pn-top"><div><b>Perfil dos clientes</b><small>Quem são, de onde vieram e quando chegaram ao escritório</small></div></div>
+          <p class="pn-erro" id="cli-erro" hidden>Não foi possível carregar os gráficos. Confira a internet e recarregue a página.</p>
+          <div class="cli-perfil">
+            <div class="cli-col"><div class="cli-col-t">Clientes por prospectador</div><div class="pn-box" id="cli-pro-box"><canvas id="cli-pro"></canvas></div></div>
+            <div class="cli-col"><div class="cli-col-t">Faixa etária</div><div class="pn-rosca" id="cli-idade-wrap"><div class="pn-box" style="height:150px;width:150px"><canvas id="cli-idade"></canvas></div><div class="pn-leg" id="cli-idade-leg"></div></div><div class="cli-vazio" id="cli-idade-vazio" hidden>Sem dados ainda</div></div>
+            <div class="cli-col"><div class="cli-col-t">Novos clientes por mês</div><div class="pn-box" style="height:200px"><canvas id="cli-mes"></canvas></div></div>
+          </div>
+        </div>
         <div class="card etapas" id="cl-etapas"></div>
         <div class="card filterbar"><div class="fb-top">
           <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="cl-q" type="search" placeholder="Buscar por nome, CPF, processo, UC ou endereço"></div>
@@ -4086,12 +4112,67 @@ a.rep-st.ok{text-decoration:none}
     var nova = r.tribunalNovidade ? ' <button type="button" class="linkbtn" data-act="visto" data-id="' + esc(r.id) + '" title="Marcar como conferido">conferido</button>' : '';
     return '<div class="mini quebra' + (r.tribunalNovidade ? ' blue' : '') + '" title="Último movimento no tribunal">Tribunal: ' + esc(t.nome) + (t.data ? ' · ' + fmtShort(t.data) : '') + '</div>' + nova;
   }
-  var clEtapa = '';
+  var clEtapa = '', clAtivo = '';
+  /* Clientes: todos os clientes do escritório (cadastro único) */
+  function cliBase(){ return todasRows().filter(function(r){ return !r.descartado; }); }
+  function cliAtivo(r){ return !!String(r.processo || '').trim() && !r.arquivado; }
+  function cliBaseFiltrada(){ return cliBase().filter(function(r){ return !clAtivo || (clAtivo === 'ativo') === cliAtivo(r); }); }
+  function cliIdade(r){
+    var s = String(r.nascimento || '').trim(), m, d;
+    if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) d = new Date(+m[3], +m[2] - 1, +m[1]);
+    else if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) d = new Date(+m[1], +m[2] - 1, +m[3]);
+    if (!d || isNaN(d)) return null;
+    var h = new Date(), a = h.getFullYear() - d.getFullYear();
+    if (h.getMonth() < d.getMonth() || (h.getMonth() === d.getMonth() && h.getDate() < d.getDate())) a--;
+    return a >= 0 && a < 120 ? a : null;
+  }
+  function renderClientesTopo(){
+    if (!$('cli-kpis')) return;
+    var todos = cliBase(), ativos = todos.filter(cliAtivo).length;
+    var hoje = new Date(), mesAt = hoje.getFullYear() + '-' + ('0' + (hoje.getMonth() + 1)).slice(-2);
+    var ant = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1), mesAnt = ant.getFullYear() + '-' + ('0' + (ant.getMonth() + 1)).slice(-2);
+    var nAt = todos.filter(function(r){ return String(r.criadoEm || '').slice(0, 7) === mesAt; }).length;
+    var nAnt = todos.filter(function(r){ return String(r.criadoEm || '').slice(0, 7) === mesAnt; }).length;
+    var vr = nAnt ? Math.round((nAt - nAnt) / nAnt * 100) : null;
+    var card = function(k, ico, rot, v, extra, cap){ return '<button type="button" class="card cli-kpi' + (clAtivo === k ? ' on' : '') + '" data-cliativo="' + k + '"><div class="cli-kpi-h"><svg class="i"><use href="#' + ico + '"/></svg>' + rot + '</div><div class="cli-kpi-v tnum">' + v + extra + '</div><div class="cli-kpi-c">' + cap + '</div></button>'; };
+    $('cli-kpis').innerHTML =
+      card('', 'i-users', 'Clientes cadastrados', todos.length, vr == null ? '' : '<span class="cli-var ' + (vr >= 0 ? 'up' : 'down') + '">' + (vr >= 0 ? '+' : '') + vr + '%</span>', nAt + ' neste mês · no mês anterior: ' + nAnt) +
+      card('ativo', 'i-scale', 'Com processo ativo', ativos, '', clAtivo === 'ativo' ? 'Mostrando só estes · clique para ver todos' : 'Mostrar clientes') +
+      card('sem', 'i-clock', 'Sem processo ativo', todos.length - ativos, '', clAtivo === 'sem' ? 'Mostrando só estes · clique para ver todos' : 'Em cadastro ou arquivados · mostrar clientes');
+    if (state.view === 'l') renderClientesPerfil(todos);
+  }
+  async function renderClientesPerfil(todos){
+    var P = {}; todos.forEach(function(r){ var n = prospName(r.responsavelId) || 'Sem prospectador'; P[n] = (P[n] || 0) + 1; });
+    var pk = Object.keys(P).sort(function(a, b){ return P[b] - P[a]; }).slice(0, 8);
+    $('cli-pro-box').style.height = Math.max(160, pk.length * 30 + 20) + 'px';
+    var FX = [['Até 29', 0, 29, '--blue'], ['30 a 44', 30, 44, '--green'], ['45 a 59', 45, 59, '--purple'], ['60 ou mais', 60, 200, '--amber']];
+    var nF = FX.map(function(){ return 0; }), comIdade = 0;
+    todos.forEach(function(r){ var a = cliIdade(r); if (a == null) return; comIdade++; FX.forEach(function(f, k){ if (a >= f[1] && a <= f[2]) nF[k]++; }); });
+    $('cli-idade-wrap').hidden = !comIdade; $('cli-idade-vazio').hidden = !!comIdade;
+    $('cli-idade-leg').innerHTML = FX.map(function(f, k){ return '<div><span><i style="background:' + corP(f[3]) + '"></i>' + f[0] + '</span><b class="tnum">' + nF[k] + '</b></div>'; }).join('') +
+      (comIdade < todos.length ? '<div class="small" style="color:var(--ink-3)">' + (todos.length - comIdade) + ' sem data de nascimento</div>' : '');
+    var meses = [], h = new Date();
+    for (var i = 5; i >= 0; i--){ var d = new Date(h.getFullYear(), h.getMonth() - i, 1); meses.push(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2)); }
+    var nM = meses.map(function(m){ return todos.filter(function(r){ return String(r.criadoEm || '').slice(0, 7) === m; }).length; });
+    try { await loadChart(); } catch(e){ $('cli-erro').hidden = false; return; }
+    if (state.view !== 'l') return;
+    $('cli-erro').hidden = true;
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    var oh = baseOpts(); oh.indexAxis = 'y'; oh.scales = { x: { display: false, beginAtZero: true, grace: '14%' }, y: { grid: { display: false }, border: { display: false }, ticks: { color: corP('--ink-2'), font: { size: 12 } } } };
+    var rot = { id: 'rotCli', afterDatasetsDraw: function(ch){ var c = ch.ctx; c.save(); c.font = '600 12px ' + Chart.defaults.font.family; c.fillStyle = corP('--ink'); c.textBaseline = 'middle';
+      ch.getDatasetMeta(0).data.forEach(function(b, k){ c.fillText(String(ch.data.datasets[0].data[k]), b.x + 8, b.y); }); c.restore(); } };
+    grafico('cli-pro', { type: 'bar', data: { labels: pk, datasets: [{ data: pk.map(function(n){ return P[n]; }), backgroundColor: alfa(corP('--blue'), .85), borderRadius: 6, borderSkipped: false, barThickness: 18 }] }, options: oh, plugins: [rot] });
+    if (comIdade) grafico('cli-idade', { type: 'doughnut', data: { labels: FX.map(function(f){ return f[0]; }), datasets: [{ data: nF, backgroundColor: FX.map(function(f){ return corP(f[3]); }), borderWidth: 0, spacing: 3, borderRadius: 3 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '66%', plugins: { legend: { display: false }, tooltip: baseOpts().plugins.tooltip } } });
+    var om = baseOpts(); om.scales.y.grace = '15%';
+    grafico('cli-mes', { type: 'bar', data: { labels: meses.map(function(m){ var p = m.split('-'); return MESES_P[+p[1] - 1] + '/' + p[0].slice(2); }), datasets: [{ label: 'Novos clientes', data: nM, backgroundColor: alfa(corP('--blue'), .85), borderRadius: 6, borderSkipped: false, maxBarThickness: 34 }] }, options: om });
+  }
   function renderEtapas(){
     var box = $('cl-etapas'); if (!box) return;
-    var cont = {}; state.rows.forEach(function(r){ var k = etapa(r); cont[k] = (cont[k] || 0) + 1; });
-    var total = state.rows.length || 1;
-    var novas = state.rows.filter(function(r){ return r.tribunalNovidade; }).length;
+    var base = cliBaseFiltrada();
+    var cont = {}; base.forEach(function(r){ var k = etapa(r); cont[k] = (cont[k] || 0) + 1; });
+    var total = base.length || 1;
+    var novas = base.filter(function(r){ return r.tribunalNovidade; }).length;
     box.innerHTML = (novas ? '<button type="button" class="btn" data-etapa="__novidade" aria-pressed="' + (clEtapa === '__novidade') + '" style="align-self:flex-start;border-color:var(--blue);color:var(--blue)">' + novas + (novas === 1 ? ' novidade' : ' novidades') + ' do tribunal para conferir</button>' : '') +
       '<div class="etapas-bar" aria-hidden="true">' + ETAPAS.map(function(e){ return cont[e[0]] ? '<span style="width:' + (cont[e[0]] / total * 100) + '%;background:var(' + e[2] + ')" title="' + e[1] + ': ' + cont[e[0]] + '"></span>' : ''; }).join('') + '</div>' +
       '<div class="etapas-lista" role="group" aria-label="Etapa do processo">' + ETAPAS.map(function(e){
@@ -4109,8 +4190,9 @@ a.rep-st.ok{text-decoration:none}
   function renderLista(){
     var box = $('cl-list'); if (!box) return;
     var q = semAcento(clQ), qd = digits(clQ);
+    renderClientesTopo();
     renderEtapas();
-    var lista = state.rows.filter(function(r){
+    var lista = cliBaseFiltrada().filter(function(r){
       if (clEtapa === '__novidade') return !!r.tribunalNovidade;
       if (clEtapa && etapa(r) !== clEtapa) return false;
       if (!q) return true;
@@ -6103,6 +6185,7 @@ a.rep-st.ok{text-decoration:none}
   }
   ['list', 'p-list', 'r-list', 'cl-list'].forEach(function(id){ $(id).addEventListener('click', listClick); });
   $('cl-q').addEventListener('input', function(e){ clQ = e.target.value.trim(); renderLista(); });
+  $('cli-kpis').addEventListener('click', function(e){ var b = e.target.closest('[data-cliativo]'); if (!b) return; var k = b.dataset.cliativo; clAtivo = k && clAtivo !== k ? k : ''; clEtapa = ''; renderLista(); });
   $('cl-etapas').addEventListener('click', function(e){ var b = e.target.closest('[data-etapa]'); if (!b) return; clEtapa = clEtapa === b.dataset.etapa ? '' : b.dataset.etapa; renderLista(); });
 
   /* ---------- registrar aviso: meio + observação ---------- */
@@ -6138,7 +6221,7 @@ a.rep-st.ok{text-decoration:none}
     n: ['Novo cliente', 'Cadastro direto no sistema, sem fotos: só os dados do cliente'],
     c: ['Audiências', 'Avisos: quem já foi avisado da audiência, quem falta e convites para quem não tem telefone'],
     a: ['Audiências', 'Pauta por dia, avisos e convites'],
-    l: ['Clientes', 'Todos os clientes e a etapa de cada processo'],
+    l: ['Clientes', 'Cadastro único: todos os clientes do escritório e a etapa de cada processo'],
     p: ['Pós-audiência', 'Resultados, conclusos, embargos e pagamentos'],
     f: ['Financeiro', 'Depois da audiência: condenações, previsão de pagamento, honorários e repasse'],
     r: ['Nova ação', 'Base de todos os clientes protocolados · quando cada um pode entrar com a nova ação (5 meses depois do protocolo)'],
@@ -6156,6 +6239,7 @@ a.rep-st.ok{text-decoration:none}
     if (which === 't' || which === 'c') $('tab-aud').setAttribute('aria-selected', 'true');
     pintarAudModo();
     if (which === 'g') renderPainel();
+    if (which === 'l') renderLista();
     try { sessionStorage.setItem('qe-view', which); } catch(e){}
   }
   Object.keys(VIEWS).forEach(function(k){ $(VIEWS[k][0]).addEventListener('click', function(){ showTab(k); }); });
