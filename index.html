@@ -4179,7 +4179,14 @@ a.rep-st.ok{text-decoration:none}
     state.base = b.dataset.base;
     state.rows = filtroBase(todasRows()); state.limit = 100; render();
   });
-  function render(){ pintarBase(); renderAud(); renderCad(); renderStats(); renderPauta(); renderList(); renderLista(); renderPos(); renderRet(); renderProsp(); renderEquipe(); renderContest(); renderBusca(); renderClSessao(); renderFin(); renderPainel(); if (typeof AV !== 'undefined' && AV && !AV.rodando) avMontar(); }
+  // telas pesadas só são desenhadas quando estão à vista; as escondidas ficam marcadas e são desenhadas ao abrir
+  var PESADAS = [['view-lista', function(){ renderLista(); }], ['view-pos', function(){ renderPos(); }], ['view-ret', function(){ renderRet(); }], ['view-ct', function(){ renderContest(); }], ['view-fin', function(){ renderFin(); }]];
+  var pendente = {};
+  function visivel(id){ var el = $(id); return !!el && !el.closest('[hidden]') && el.getClientRects().length > 0; }
+  function rodarPendentes(){ PESADAS.forEach(function(p){ if (pendente[p[0]] && visivel(p[0])){ delete pendente[p[0]]; p[1](); } }); }
+  function render(){ pintarBase(); renderAud(); renderCad(); renderStats(); renderPauta(); renderList();
+    PESADAS.forEach(function(p){ if (visivel(p[0])){ delete pendente[p[0]]; p[1](); } else pendente[p[0]] = 1; });
+    renderProsp(); renderEquipe(); renderBusca(); renderClSessao(); renderPainel(); if (typeof AV !== 'undefined' && AV && !AV.rodando) avMontar(); }
   var clQ = '';
   // stage of each process, derived from what is already recorded (no extra typing)
   var ETAPAS = [
@@ -6458,10 +6465,13 @@ a.rep-st.ok{text-decoration:none}
     if (which === 't' || which === 'c') $('tab-aud').setAttribute('aria-selected', 'true');
     pintarAudModo();
     if (which === 'g') renderPainel();
-    if (which === 'l') renderLista();
+    if (which === 'l'){ delete pendente['view-lista']; renderLista(); }
+    rodarPendentes();
     try { sessionStorage.setItem('qe-view', which); } catch(e){}
   }
   Object.keys(VIEWS).forEach(function(k){ $(VIEWS[k][0]).addEventListener('click', function(){ showTab(k); }); });
+  // abas internas (ex.: contestações dentro de Audiências) também mostram telas: desenha o que ficou pendente
+  (function(){ var agendado = 0; new MutationObserver(function(){ if (agendado) return; agendado = requestAnimationFrame(function(){ agendado = 0; rodarPendentes(); }); }).observe($('app'), { attributes: true, attributeFilter: ['hidden', 'class'], subtree: true }); })();
 
   try { var sv = sessionStorage.getItem('qe-view'); if (sv && VIEWS[sv]) showTab(sv); } catch(e){}
 
