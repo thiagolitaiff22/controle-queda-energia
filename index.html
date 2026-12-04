@@ -2096,7 +2096,12 @@ dialog{border-radius:20px!important;border-color:var(--line)!important}
 }
 
 /* ===== Tudo menor: o sistema inteiro em 80% (fonte-base ~13px), mantendo as proporções e o respiro ===== */
-:root{--z:.8}
+:root{--z:1}
+@media (min-width:900px){:root{--z:.8}}
+@media (min-width:1600px){:root{--z:.85}}
+@media (min-width:1920px){:root{--z:.9}}
+html,body{overflow-x:hidden}
+@media (max-width:599px){#app .topbar{gap:8px!important}#app .topbar .gbusca{flex:1 1 auto!important;min-width:0!important;width:auto!important}#app .topbar .top-right{gap:6px!important;flex:none}#app .topbar #me,#app .topbar #me-av{display:none!important}#app .topbar .side-foot{padding:4px 10px!important;min-width:0!important}}
 body{zoom:var(--z)}
 .side,#app .side{height:calc(100vh / var(--z))!important}
 dialog{width:min(680px,calc(100vw / var(--z) - 32px));max-height:calc(100dvh / var(--z) - 32px)}
