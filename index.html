@@ -2132,6 +2132,21 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
 .cc-perfil{margin-top:0!important;padding:24px 60px 0 28px!important;align-items:center!important}
 .cc-foto{width:88px!important;height:88px!important;border-radius:20px!important;border:0!important;box-shadow:none!important}
 @media (max-width:640px){.cc-perfil{padding:20px 52px 0 18px!important}}
+
+/* ===== Funil do procedimento em Clientes ===== */
+#cl-etapas{gap:12px!important}
+.funil-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.funil-h b{font-size:14px;font-weight:600}
+.funil-h span{font-size:12.5px;color:var(--ink-3)}
+.funil-fila{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--purple) 45%,transparent);background:color-mix(in srgb,var(--purple) 10%,transparent);font-size:13px}
+.funil-fila span{flex:1 1 260px}
+.funil-fila b{font-size:15px}
+.funil{display:flex;flex-wrap:wrap;gap:14px 22px}
+.funil-g{display:flex;flex-direction:column;gap:6px;flex:1 1 auto;min-width:0}
+.funil-g > small{font-size:11.5px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.funil-g .etapas-lista{display:flex!important;flex-wrap:wrap;gap:8px!important}
+.funil-g .etapas-lista > button{flex:1 1 120px;min-width:0}
+.funil-g .etapas-lista > button b em{font-style:normal;font-size:11.5px;font-weight:500;color:var(--ink-3);margin-left:6px}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -4345,23 +4360,28 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
     renderProsp(); renderEquipe(); renderBusca(); renderClSessao(); renderPainel(); if (typeof AV !== 'undefined' && AV && !AV.rodando) avMontar(); }
   var clQ = '';
   // stage of each process, derived from what is already recorded (no extra typing)
+  // [chave, nome, cor, grupo do funil]
   var ETAPAS = [
-    ['cadastrado', 'Cadastrado', '--ink-3'],
-    ['protocolado', 'Aguardando audiência', '--amber'],
-    ['marcada', 'Audiência marcada', '--blue'],
-    ['resultado', 'Aguardando resultado', '--purple'],
-    ['sentenca', 'Sentença', '--ink-2'],
-    ['embargos', 'Embargos', '--red'],
-    ['alvara', 'Alvará', '--blue'],
-    ['pago', 'Pago', '--green']
+    ['cadastrado', 'Cadastrados', '--ink-3', 'and'],
+    ['protocolado', 'Aguardando pauta', '--amber', 'and'],
+    ['marcada', 'Pauta marcada', '--blue', 'and'],
+    ['resultado', 'Sem resultado lançado', '--purple', 'and'],
+    ['procedente', 'Procedentes', '--green', 'res'],
+    ['conclusos', 'Conclusos', '--amber', 'res'],
+    ['faltou', 'Faltaram', '--red', 'res'],
+    ['improcedente', 'Improcedentes', '--red', 'res'],
+    ['embargos', 'Embargos', '--red', 'pos'],
+    ['alvara', 'Alvará', '--blue', 'pos'],
+    ['pago', 'Pago', '--green', 'pos']
   ];
+  // muda de etapa sozinho: protocolo → aguardando pauta; data da audiência → pauta marcada; passou a data → sem resultado; resultado lançado → procedente/conclusos/faltou/improcedente
   function etapa(r){
     if (r.pagamento === 'pago') return 'pago';
     if (r.pagamento === 'alvara_expedido' || r.pagamento === 'alvara_enviado') return 'alvara';
     if (r.embargos === 'opostos') return 'embargos';
-    if (r.resultado && r.resultado !== 'aguardando') return 'sentenca';
+    var ra = resAud(r); if (ra) return ra;
     if (r.audData){ var n = daysUntil(r.audData); return n != null && n >= 0 ? 'marcada' : 'resultado'; }
-    if (r.processo || r.protocolo) return 'protocolado';
+    if (String(r.processo || '').trim() || r.protocolo) return 'protocolado';
     return 'cadastrado';
   }
   function nomeEtapa(k){ if (k === '__novidade') return 'novidades do tribunal'; var e = ETAPAS.filter(function(x){ return x[0] === k; })[0]; return e ? e[1] : k; }
@@ -4471,10 +4491,19 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
     var cont = {}; base.forEach(function(r){ var k = etapa(r); cont[k] = (cont[k] || 0) + 1; });
     var total = base.length || 1;
     var novas = base.filter(function(r){ return r.tribunalNovidade; }).length;
+    var GR = [['and', 'Andamento'], ['res', 'Resultado da audiência'], ['pos', 'Depois da sentença']];
+    var pc = function(n){ return Math.round(n / total * 100); };
+    var semRes = cont.resultado || 0;
     box.innerHTML = (novas ? '<button type="button" class="btn" data-etapa="__novidade" aria-pressed="' + (clEtapa === '__novidade') + '" style="align-self:flex-start;border-color:var(--blue);color:var(--blue)">' + novas + (novas === 1 ? ' novidade' : ' novidades') + ' do tribunal para conferir</button>' : '') +
+      '<div class="funil-h"><b>Andamento dos processos</b><span>' + base.length + ' clientes · a etapa muda sozinha pelo protocolo, pela data da audiência e pelo resultado lançado</span></div>' +
+      (semRes ? '<div class="funil-fila"><span><b class="tnum">' + semRes + '</b> ' + (semRes === 1 ? 'cliente já teve a audiência e está' : 'clientes já tiveram a audiência e estão') + ' sem resultado lançado</span><button type="button" class="btn" data-etapa="resultado" aria-pressed="' + (clEtapa === 'resultado') + '">Ver quem</button><button type="button" class="btn primary" data-lancar-res>Lançar resultados</button></div>' : '') +
       '<div class="etapas-bar" aria-hidden="true">' + ETAPAS.map(function(e){ return cont[e[0]] ? '<span style="width:' + (cont[e[0]] / total * 100) + '%;background:var(' + e[2] + ')" title="' + e[1] + ': ' + cont[e[0]] + '"></span>' : ''; }).join('') + '</div>' +
-      '<div class="etapas-lista" role="group" aria-label="Etapa do processo">' + ETAPAS.map(function(e){
-        return '<button type="button" data-etapa="' + e[0] + '" aria-pressed="' + (clEtapa === e[0]) + '"><b>' + (cont[e[0]] || 0) + '</b><span><i style="background:var(' + e[2] + ')"></i>' + e[1] + '</span></button>';
+      '<div class="funil">' + GR.map(function(g){
+        var es = ETAPAS.filter(function(e){ return e[3] === g[0] && cont[e[0]]; });
+        if (!es.length) return '';
+        return '<div class="funil-g"><small>' + g[1] + '</small><div class="etapas-lista" role="group" aria-label="' + g[1] + '">' + es.map(function(e){
+          return '<button type="button" data-etapa="' + e[0] + '" aria-pressed="' + (clEtapa === e[0]) + '"><b>' + cont[e[0]] + '<em>' + pc(cont[e[0]]) + '%</em></b><span><i style="background:var(' + e[2] + ')"></i>' + e[1] + '</span></button>';
+        }).join('') + '</div></div>';
       }).join('') + '</div>';
   }
   function situacaoTexto(r){ return nomeEtapa(etapa(r)); }
@@ -6607,7 +6636,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
     var d = this; patchRow(r.id, { tribunalNovidade: null }).then(function(){ b.remove(); }, function(err){ toast(errMsg(err)); });
   });
   $('cli-kpis').addEventListener('click', function(e){ var b = e.target.closest('[data-cliativo]'); if (!b) return; var k = b.dataset.cliativo; clAtivo = k && clAtivo !== k ? k : ''; clEtapa = ''; renderLista(); });
-  $('cl-etapas').addEventListener('click', function(e){ var b = e.target.closest('[data-etapa]'); if (!b) return; clEtapa = clEtapa === b.dataset.etapa ? '' : b.dataset.etapa; renderLista(); });
+  $('cl-etapas').addEventListener('click', function(e){ if (e.target.closest('[data-lancar-res]')){ ctSessao = ''; ctRes = '__sem'; ctFiltro = ''; ctLimite = 200; showTab('t'); renderContest(); return; } var b = e.target.closest('[data-etapa]'); if (!b) return; clEtapa = clEtapa === b.dataset.etapa ? '' : b.dataset.etapa; renderLista(); });
 
   /* ---------- registrar aviso: meio + observação ---------- */
   var dlgA = $('dlg-aviso'), avCliente = null;
@@ -6659,6 +6688,8 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
     Object.keys(VIEWS).forEach(function(k){ $(VIEWS[k][0]).setAttribute('aria-selected', k === which ? 'true' : 'false'); $(VIEWS[k][1]).hidden = k !== which; });
     if (which === 't' || which === 'c') $('tab-aud').setAttribute('aria-selected', 'true');
     pintarAudModo();
+    $('base-seg').hidden = which === 'l';
+    if (which === 'l' && state.base !== 'todos'){ state.base = 'todos'; state.rows = filtroBase(todasRows()); }
     if (which === 'g') renderPainel();
     if (which === 'l'){ delete pendente['view-lista']; renderLista(); }
     rodarPendentes();
