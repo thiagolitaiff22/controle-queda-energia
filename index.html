@@ -3253,8 +3253,8 @@ a.rep-st.ok{text-decoration:none}
     if (compacto) campos = campos.filter(function(c){ return ['Nome completo', 'CPF', 'RG', 'Telefone', 'Endereço', 'Prospectador', 'Unidade consumidora', 'Período', 'Observações'].indexOf(c[0]) >= 0; });
     var fl = faltaDocs(r);
     var ok = '<i class="fc-ok"><svg class="i"><use href="#i-check"/></svg></i>', nada = '<i class="fc-nao">–</i>';
-    var fotoOk = /^data:image\/(jpeg|png);base64,/.test(r.fotoCliente || '');
-    return '<div class="ficha"><div class="ficha-t">Dados do cliente</div>' + (fotoOk ? '<div class="ficha-foto"><img src="' + r.fotoCliente + '" alt="Foto de ' + esc(r.nome) + '"><span>Foto tirada pelo prospectador</span></div>' : '') + '<div class="ficha-g">' + campos.map(function(c){
+    var fotoOk = temFoto(r); if (fotoOk) setTimeout(encherFotos, 0);
+    return '<div class="ficha"><div class="ficha-t">Dados do cliente</div>' + (fotoOk ? '<div class="ficha-foto"><img data-fotofull="' + esc(r.id) + '" alt="Foto de ' + esc(r.nome) + '"><span>Foto tirada pelo prospectador</span></div>' : '') + '<div class="ficha-g">' + campos.map(function(c){
       var v = c[1] == null ? '' : String(c[1]).trim();
       return '<div class="ficha-i">' + (v ? ok : nada) + '<div><span>' + c[0] + '</span><b>' + (v ? esc(v) : '—') + '</b></div></div>';
     }).join('') + '</div>' +
@@ -4103,7 +4103,7 @@ a.rep-st.ok{text-decoration:none}
     });
     function linhaCad(r){
       html += '<div class="row' + (cadAberto[r.id] ? ' aberto' : '') + '" data-linha="' + esc(r.id) + '">' +
-        '<div class="c-name"><div class="name">' + miniHtml(/^data:image\/(jpeg|png);base64,/.test(r.fotoCliente || '') ? r.id : '', r.nome, 'av-ini') +
+        '<div class="c-name"><div class="name">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'av-ini') +
           // clicar no nome copia o nome; clicar no CPF copia o CPF (sem botõezinhos); a pasta fica na ficha (só aparece aqui quando falta ligar)
           '<button type="button" class="nome-abrir copiavel" data-copiar-nome="' + esc(r.nome) + '" title="Clique para copiar o nome">' + esc(r.nome) + '</button>' +
           (function(){ if (!ehRenovacao(r)) return ''; var a = acaoAnterior(r); return a && a.pastaUrl ? '<a class="tag-renov" href="' + esc(a.pastaUrl) + '" target="_blank" rel="noopener" title="Cliente de renovação: abrir a pasta da ação anterior (' + esc(a.processo || '') + ') com os documentos">Renovação</a>' : '<span class="tag-renov" title="Cliente de renovação">Renovação</span>'; })() +
@@ -4352,19 +4352,35 @@ a.rep-st.ok{text-decoration:none}
     return '<span class="cli-etapa" style="--c:var(' + e[2] + ')"><i></i>' + esc(e[1]) + '</span>';
   }
   // miniaturas: a lista não leva a foto inteira no HTML; só as linhas que aparecem na tela geram uma miniatura leve (96 px), guardada na memória
-  var miniCache = {}, miniObs = null;
-  function fotoRowId(p){ var a = (p._acoes || [p]).filter(function(x){ return /^data:image\/(jpeg|png);base64,/.test(x.fotoCliente || ''); })[0]; return a ? a.id : ''; }
+  var miniCache = {}, miniObs = null, fotoFull = {};
+  function temFoto(r){ return !!(r && (r.temFoto || /^data:image\/(jpeg|png);base64,/.test(r.fotoCliente || ''))); }
+  function fotoDe(id){
+    if (fotoFull[id]) return fotoFull[id];
+    var r = todasRows().find(function(x){ return x.id === id; });
+    if (r && /^data:image\/(jpeg|png);base64,/.test(r.fotoCliente || '')) return (fotoFull[id] = Promise.resolve(r.fotoCliente));
+    var p = SB.from('clientes').select('foto:data->>fotoCliente').eq('id', id).maybeSingle().then(function(q){
+      var f = q && q.data && q.data.foto; if (!/^data:image\/(jpeg|png);base64,/.test(f || '')) throw new Error('sem foto'); return f; });
+    p.catch(function(){ delete fotoFull[id]; });
+    return (fotoFull[id] = p);
+  }
+  function encherFotos(root){
+    Array.prototype.forEach.call((root || document).querySelectorAll('img[data-fotofull]'), function(im){
+      var id = im.getAttribute('data-fotofull'); im.removeAttribute('data-fotofull');
+      fotoDe(id).then(function(f){ im.src = f; im.classList.add('ok'); }, function(){ var b = im.closest('.ficha-foto,.cc-foto'); if (b) b.hidden = true; });
+    });
+  }
+  function fotoRowId(p){ var a = (p._acoes || [p]).filter(temFoto)[0]; return a ? a.id : ''; }
   function miniHtml(id, nome, cls){ return '<span class="' + cls + '"' + (id ? ' data-mini="' + esc(id) + '"' : '') + ' aria-hidden="true">' + esc(String(iniciais(nome) || '?').toUpperCase()) + '</span>'; }
   function miniDe(id){
-    var r = todasRows().find(function(x){ return x.id === id; }); var src = r && r.fotoCliente; if (!src) return Promise.reject();
-    var c = miniCache[id]; if (c && c.n === src.length) return c.p;
-    var p = new Promise(function(ok, no){
+    var c = miniCache[id]; if (c) return c.p;
+    var p = fotoDe(id).then(function(src){ return new Promise(function(ok, no){
       var im = new Image();
       im.onload = function(){ var s = 96, cv = document.createElement('canvas'); cv.width = cv.height = s; var k = Math.min(im.width, im.height), x = (im.width - k) / 2, y = Math.max(0, (im.height - k) * .3);
         cv.getContext('2d').drawImage(im, x, y, k, k, 0, 0, s, s); cv.toBlob(function(b){ b ? ok(URL.createObjectURL(b)) : no(); }, 'image/jpeg', .82); };
       im.onerror = no; im.src = src;
-    });
-    miniCache[id] = { n: src.length, p: p }; return p;
+    }); });
+    p.catch(function(){ delete miniCache[id]; });
+    miniCache[id] = { p: p }; return p;
   }
   function ligarMinis(root){
     var els = (root || document).querySelectorAll('[data-mini]'); if (!els.length) return;
@@ -4385,7 +4401,7 @@ a.rep-st.ok{text-decoration:none}
     var via = clienteVia(p);
     var tel = (p.contato && fmtTel(p.contato)) || (via ? 'pelo número de ' + via.nome + ' (' + via.contato + ')' : '');
     var nTel = digits(p.contato || (via && via.contato) || '');
-    var idade = cliIdade(p), foto = fotoPessoa(p), cid = cliCidade(p);
+    var idade = cliIdade(p), foto = fotoRowId(p), cid = cliCidade(p);
     var ek = etapa(p), ee = ETAPAS.filter(function(x){ return x[0] === ek; })[0] || ETAPAS[0];
     var ico = function(n){ return '<svg class="i"><use href="#' + n + '"/></svg>'; };
     var item = function(ic, rot, v, full){ v = v == null ? '' : String(v).trim(); return '<div class="cc-i' + (full ? ' full' : '') + '"><span class="cc-ic">' + ico(ic) + '</span><div><span>' + rot + '</span><b' + (v ? '' : ' class="vazio"') + '>' + (v ? esc(v) : 'Não informado') + '</b></div></div>'; };
@@ -4407,7 +4423,7 @@ a.rep-st.ok{text-decoration:none}
     dlgC.innerHTML = '<div class="cc" style="--c:var(' + ee[2] + ')">' +
       '<div class="cc-capa"><button type="button" class="cc-x" data-fechar aria-label="Fechar"><span aria-hidden="true">&times;</span></button></div>' +
       '<div class="cc-perfil">' +
-        (foto ? '<button type="button" class="cc-foto" data-zoom title="Ampliar a foto"><img src="' + foto + '" alt="Foto de ' + esc(p.nome) + '"></button>' : '<div class="cc-foto cc-ini" title="Sem foto no cadastro">' + esc(iniciais(p.nome).toUpperCase() || '?') + '</div>') +
+        (foto ? '<button type="button" class="cc-foto" data-zoom title="Ampliar a foto"><img data-fotofull="' + esc(foto) + '" alt="Foto de ' + esc(p.nome) + '"></button>' : '<div class="cc-foto cc-ini" title="Sem foto no cadastro">' + esc(iniciais(p.nome).toUpperCase() || '?') + '</div>') +
         '<div class="cc-tit"><h2>' + esc(p.nome || 'Sem nome') + '</h2>' +
           '<div class="cc-sub">' + (cid ? '<span>' + esc(cid) + '</span>' : '') + '<span class="tnum">' + esc(p.cpf || 'CPF não informado') + '</span>' + (idade != null ? '<span>' + idade + ' anos</span>' : '') + '</div>' +
           '<div class="cc-sub2">' + etapaPill(p) + (p._ativo ? '<span class="cc-tag ok">Processo ativo</span>' : '<span class="cc-tag">Sem processo ativo</span>') + (p._acoes.length > 1 ? '<span class="cc-tag">' + p._acoes.length + ' ações</span>' : '') + '</div>' +
@@ -4427,7 +4443,7 @@ a.rep-st.ok{text-decoration:none}
       '<div class="cc-sec"><div class="cc-st">' + ico('i-scale') + (p._acoes.length > 1 ? 'Linha do tempo · ' + p._acoes.length + ' ações' : 'Ação') + '</div><ol class="cc-tl">' + acoes + '</ol></div>' +
     '</div>';
     if (!dlgC.open) dlgC.showModal();
-    dlgC.scrollTop = 0;
+    dlgC.scrollTop = 0; encherFotos(dlgC);
   }
   function isAdmin(){ return !!(state.me && state.me.funcao === 'admin'); }
 
@@ -5929,7 +5945,11 @@ a.rep-st.ok{text-decoration:none}
   /* ---------- data ---------- */
   function col(){ return state.db.collection('clientes'); }
   async function saveRow(id, data){
-    if (state.db){ var ref = id ? col().doc(id) : col().doc(); await ref.set(data); return ref.id; }
+    if (state.db){
+      data = Object.assign({}, data); var tinha = data.temFoto; delete data.temFoto;
+      if (id && tinha && !data.fotoCliente){ try { data.fotoCliente = await fotoDe(id); } catch(e){ var q = await SB.from('clientes').select('data').eq('id', id).maybeSingle(); if (q.error || !q.data) throw new Error('Não foi possível conferir a foto do cliente. Tente de novo.'); if (q.data.data && q.data.data.fotoCliente) data.fotoCliente = q.data.data.fotoCliente; } }
+      var ref = id ? col().doc(id) : col().doc(); await ref.set(data); return ref.id;
+    }
     var nid = id || 'm' + (++memId);
     if (id){ state.rows = state.rows.map(function(r){ return r.id === id ? Object.assign({ id: id }, data) : r; }); }
     else { state.rows = state.rows.concat([Object.assign({ id: nid }, data)]); }
@@ -7365,15 +7385,24 @@ a.rep-st.ok{text-decoration:none}
       get: async function(){ var r = await SB.from(table).select('data').eq('id', id).maybeSingle(); if (r.error) throw dbErr(r.error); return { exists: !!r.data, data: function(){ return r.data ? r.data.data : undefined; } }; }
     };
   }
+  // cliente sem a foto (a foto é lida só quando alguém abre o card ou a ficha)
+  function semFoto(x){
+    var d = Object.assign({ id: x.id }, x.data || {});
+    if (d.fotoCliente){ if (/^data:image\/(jpeg|png);base64,/.test(d.fotoCliente)) fotoFull[x.id] = Promise.resolve(d.fotoCliente); d.temFoto = true; delete d.fotoCliente; delete miniCache[x.id]; }
+    else if (!d.temFoto){ delete fotoFull[x.id]; }
+    return d;
+  }
   function watchTable(table, onRows, onErr, mapRow, key){
-    key = key || 'id'; mapRow = mapRow || function(x){ return Object.assign({ id: x.id }, x.data || {}); };
+    key = key || 'id'; mapRow = mapRow || (table === 'clientes' ? semFoto : function(x){ return Object.assign({ id: x.id }, x.data || {}); });
+    var fonte = table === 'clientes' ? 'clientes_lista' : table;
     var rows = new Map(), ready = false;
     var emitT = 0;
     function emit(ja){ if (!ready) return; clearTimeout(emitT); if (ja) return onRows(Array.from(rows.values())); emitT = setTimeout(function(){ onRows(Array.from(rows.values())); }, 250); }
     async function load(){
       var all = [], from = 0;
       for (;;){
-        var r = await SB.from(table).select('*').order(key).range(from, from + 999);
+        var r = await SB.from(fonte).select('*').order(key).range(from, from + 999);
+        if (r.error && fonte !== table && /42P01|PGRST20|does not exist|schema cache/i.test((r.error.code || '') + ' ' + (r.error.message || ''))){ fonte = table; all = []; from = 0; continue; }
         if (r.error){ onErr && onErr(r.error); return; }
         all = all.concat(r.data); if (r.data.length < 1000) break; from += 1000;
       }
