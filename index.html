@@ -1961,14 +1961,15 @@ a.rep-st.ok{text-decoration:none}
     <nav class="nav" role="tablist" aria-orientation="vertical">
       <p class="nav-lbl">Queda de Energia</p>
       <button class="tab" role="tab" id="tab-painel" aria-selected="false" type="button" title="Painel"><svg class="i"><use href="#i-grid"/></svg><span>Painel</span></button>
+      <p class="nav-lbl">Fluxo do cliente</p>
       <button class="tab" role="tab" id="tab-cad" aria-selected="false" type="button" title="Cadastro"><svg class="i"><use href="#i-plus"/></svg><span>Cadastro</span></button>
       <button class="tab" role="tab" id="tab-novo" aria-selected="false" type="button" title="Novo cliente"><svg class="i"><use href="#i-users"/></svg><span>Novo cliente</span></button>
-      <button class="tab" role="tab" id="tab-clientes" hidden aria-selected="true" type="button" title="Controle"><svg class="i"><use href="#i-users"/></svg><span>Controle</span></button>
-      <button class="tab" role="tab" id="tab-ct" aria-selected="false" type="button" title="Contestações"><svg class="i"><use href="#i-scale"/></svg><span>Contestações</span></button>
       <button class="tab" role="tab" id="tab-aud" aria-selected="false" type="button" title="Audiências"><svg class="i"><use href="#i-cal"/></svg><span>Audiências</span></button>
-      <p class="nav-lbl">Gestão</p>
+      <button class="tab" role="tab" id="tab-ct" aria-selected="false" type="button" title="Contestações"><svg class="i"><use href="#i-scale"/></svg><span>Contestações</span></button>
       <button class="tab admin-only" role="tab" id="tab-fin" aria-selected="false" type="button" title="Financeiro"><svg class="i"><use href="#i-cash"/></svg><span>Financeiro</span></button>
       <button class="tab" role="tab" id="tab-ret" aria-selected="false" type="button" title="Nova ação"><svg class="i"><use href="#i-file"/></svg><span>Nova ação</span></button>
+      <button class="tab" role="tab" id="tab-clientes" hidden aria-selected="true" type="button" title="Controle"><svg class="i"><use href="#i-users"/></svg><span>Controle</span></button>
+      <p class="nav-lbl">Gestão</p>
       <button class="tab admin-only" role="tab" id="tab-equipe" aria-selected="false" type="button" title="Configurações"><svg class="i"><use href="#i-gear"/></svg><span>Configurações</span></button>
       <button class="tab admin-only" role="tab" id="tab-integ" aria-selected="false" type="button" title="Integrações"><svg class="i"><use href="#i-plug"/></svg><span>Integrações</span></button>
     </nav>
@@ -2247,6 +2248,7 @@ a.rep-st.ok{text-decoration:none}
         <div class="fbar">
           <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="au-q" type="search" placeholder="Buscar por nome, CPF ou endereço"></div>
           <button type="button" class="tb-btn" id="au-pj" title="Abre o PROJUDI, lê as audiências marcadas e lança as datas no BI"><svg class="i"><use href="#i-scale"/></svg>Buscar pauta no PROJUDI</button>
+          <button type="button" class="tb-btn" id="au-juizo" title="Word com os processos protocolados que ainda não têm audiência, para enviar ao Juízo"><svg class="i"><use href="#i-file"/></svg>Lista para o Juízo</button>
           <button type="button" class="tb-btn" id="au-rel" title="Planilha com todos os clientes de todas as audiências (marcadas e realizadas) e o resumo de cada audiência"><svg class="i"><use href="#i-file"/></svg>Relatório completo</button>
           <span class="tb-fim" id="au-count"></span>
         </div>
@@ -2303,7 +2305,7 @@ a.rep-st.ok{text-decoration:none}
         <div class="integ-head"><div class="sec-title" style="margin:0">Integrações</div><p class="view-desc">Todas as integrações do escritório num só lugar. Clique no cartão para colar a chave, testar ou ajustar.</p></div>
         <div class="ig-grid" id="ig-grid"></div>
         <div class="integ-grid" id="ig-paineis" hidden>
-        <div class="card integ" data-painel="liderhub">
+        <div class="card integ" data-painel="liderhub" hidden>
           <div><b class="integ-t">LiderHub</b><p class="integ-d">Chave do workspace Pós-venda, encontrada no LiderHub em Configurações → Credenciais API.</p></div>
           <form id="form-lh" class="integ-form" novalidate autocomplete="off">
             <label for="lh-chave">Chave da empresa</label>
@@ -2312,7 +2314,7 @@ a.rep-st.ok{text-decoration:none}
             <small class="integ-s" id="lh-status">Verificando…</small>
           </form>
         </div>
-        <div class="card integ" data-painel="datajud">
+        <div class="card integ" data-painel="datajud" hidden>
           <div><b class="integ-t">Tribunal (DataJud · CNJ)</b><p class="integ-d">Consulta todo dia, às 7h, os processos do TJAM e avisa quando aparece audiência designada, sentença, embargos, trânsito em julgado ou alvará. A chave é pública e fica na página do CNJ: <a href="https://datajud-wiki.cnj.jus.br/api-publica/acesso/" target="_blank" rel="noopener">DataJud · Acesso</a>.</p></div>
           <form id="form-dj" class="integ-form" novalidate autocomplete="off">
             <label for="dj-chave">Chave pública do DataJud</label>
@@ -2348,7 +2350,7 @@ a.rep-st.ok{text-decoration:none}
             <small class="integ-s" id="cp-status">Verificando…</small>
           </form>
         </div>
-        <div class="card integ regua" data-painel="regua">
+        <div class="card integ regua" data-painel="regua" hidden>
           <div><b class="integ-t">Régua de avisos automáticos</b><p class="integ-d">O sistema lembra o cliente da audiência pelo WhatsApp do Pós-venda, sozinho: 3 dias antes e na véspera. Envia poucos por vez, todos os dias das 8h às 18h (Manaus), com limite por dia.</p></div>
           <div class="regua-etapas">
             <span class="pill blue">3 dias antes</span><span class="pill blue">Véspera</span>
@@ -2370,7 +2372,7 @@ a.rep-st.ok{text-decoration:none}
           </div>
           <small class="integ-s" id="rg-status">Verificando…</small>
         </div>
-        <div class="card integ regua" id="av-card" data-painel="lembrete">
+        <div class="card integ regua" id="av-card" data-painel="lembrete" hidden>
           <div><b class="integ-t">Lembrete agora</b><p class="integ-d">Manda um lembrete para todos os clientes com telefone cadastrado que têm audiência no dia escolhido. Sai um número a cada 2 a 4 minutos, sorteado, das 8h às 18h. Deixe esta página aberta até terminar. Quem já recebeu este lembrete não recebe de novo.</p></div>
           <div class="regua-campos">
             <div><label for="av-dia">Audiência do dia</label><select id="av-dia"></select></div>
@@ -3962,7 +3964,7 @@ a.rep-st.ok{text-decoration:none}
     $('cad-ia').hidden = !semLeitura.length && !fora.length;
     if (fora.length){
       $('cad-ia').innerHTML = '<b>' + fora.length + (fora.length === 1 ? ' cliente com endereço fora de Alvarães.' : ' clientes com endereço fora de Alvarães.') + '</b> <span>A ação de queda de energia é de Alvarães: ' + esc(fora.slice(0, 4).map(function(r){ return r.nome; }).join(' · ')) + (fora.length > 4 ? ' …' : '') + '</span>' +
-        '<button type="button" class="btn" data-reler-fora="1">Ler o talão de novo</button>';
+        '<span>Corrija o endereço à mão (lápis), olhando o talão.</span>';
     } else
     if (semLeitura.length) $('cad-ia').innerHTML = '<b>A IA não conseguiu ler o talão de ' + semLeitura.length + (semLeitura.length === 1 ? ' cliente' : ' clientes') + '.</b> <span>Preencha à mão o endereço ou a UC (lápis): ' + esc(semLeitura.slice(0, 4).map(function(r){ return r.nome + ' (' + iaNaoLeu(r).join(' e ') + ')'; }).join(' · ')) + (semLeitura.length > 4 ? ' …' : '') + '</span>' +
       '<button type="button" class="btn" data-cad-ia="1">' + (cadSit === 'ia' ? 'Ver todos' : 'Ver só esses') + '</button>';
@@ -3983,9 +3985,10 @@ a.rep-st.ok{text-decoration:none}
           // clicar no nome copia o nome; clicar no CPF copia o CPF (sem botõezinhos); a pasta fica na ficha (só aparece aqui quando falta ligar)
           '<button type="button" class="nome-abrir copiavel" data-copiar-nome="' + esc(r.nome) + '" title="Clique para copiar o nome">' + esc(r.nome) + '</button>' +
           (function(){ if (!ehRenovacao(r)) return ''; var a = acaoAnterior(r); return a && a.pastaUrl ? '<a class="tag-renov" href="' + esc(a.pastaUrl) + '" target="_blank" rel="noopener" title="Cliente de renovação: abrir a pasta da ação anterior (' + esc(a.processo || '') + ') com os documentos">Renovação</a>' : '<span class="tag-renov" title="Cliente de renovação">Renovação</span>'; })() +
+          (r.identidade === 'cin' ? '<span class="tag-renov" title="Identidade: CIN (Carteira de Identidade Nacional). A foto do CPF não é cobrada.">CIN</span>' : '') +
           (r.pastaUrl ? pastaIco(r) : '<button type="button" class="pasta-falta" data-pasta-cad="' + esc(r.id) + '" title="Pasta não ligada ao cadastro: clique para procurar a pasta dela no Drive" aria-label="Ligar pasta de ' + esc(r.nome) + '"><svg class="i"><use href="#i-folder"/></svg>+</button>') + '</div><div class="addr">' + (r.cpf ? '<button type="button" class="copiavel cpf-txt" data-copiar-cpf="' + esc(r.cpf) + '" title="Clique para copiar o CPF">CPF ' + esc(r.cpf) + '</button>' : 'CPF não informado') + '</div></div>' +
         '<div><span class="lbl">Celular</span>' + telCell(r, true) + '</div>' +
-        celCad(r, 'periodo', 'Período da ação') +   // endereço e UC: a IA preenche pelo talão; correção pelo lápis
+        celCad(r, 'periodo', 'Período da ação') +   // renovação: o período vem do protocolo da ação anterior; cliente novo: a equipe preenche. Endereço e UC pelo lápis
         '<div><span class="lbl">Documentos</span>' + docCurto(r) + '</div>' +
         '<div><span class="lbl">Petição</span>' + petCell(r) + '</div>' +
         // botão Protocolado só para quem está pronto para protocolar
@@ -4744,10 +4747,6 @@ a.rep-st.ok{text-decoration:none}
     celular: '<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9" fill="#7C3AED"/><rect x="14" y="9" width="12" height="22" rx="2.5" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M18.5 26.5h3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>'
   };
   var IG = [
-    { k: 'liderhub', t: 'LiderHub', d: 'WhatsApp do Pós-venda. É por ele que saem os avisos de audiência aos clientes.', ajuda: 'Chave do workspace Pós-venda, em LiderHub › Configurações › Credenciais API.' },
-    { k: 'regua', t: 'Régua de avisos', d: 'Avisa sozinho o cliente 3 dias antes e na véspera da audiência, das 8h às 18h.', ajuda: 'Precisa do LiderHub. Liga e desliga dentro do cartão.' },
-    { k: 'lembrete', t: 'Lembrete agora', d: 'Manda um lembrete único para todos com audiência num dia escolhido.', ajuda: 'Envio manual, com intervalo seguro entre as mensagens.' },
-    { k: 'datajud', t: 'Tribunal (DataJud)', d: 'Consulta os processos no TJAM todo dia às 7h: audiência, sentença, alvará.', ajuda: 'Chave pública do CNJ.' },
     { k: 'claude', t: 'IA (ChatGPT)', d: 'Só confere quais documentos estão na pasta do cliente (botão Conferir documentos). Não preenche dados.', ajuda: 'Clique para colar a chave da API do ChatGPT.' },
     { k: 'drive', t: 'Google Drive', d: 'Cria a pasta de cada cliente em 1. CLIENTES e move para Protocolados quando há processo.', ajuda: 'Funciona pelo script do Google do Cadastro pelo celular.', painel: 'celular' },
     { k: 'asaas', t: 'Asaas', d: 'Mostra no Financeiro o que caiu na conta e de quem é; o repasse ao cliente sai por Pix pelo Asaas.', ajuda: 'Chave de API do Asaas (Asaas › Integrações).' },
@@ -6623,6 +6622,32 @@ a.rep-st.ok{text-decoration:none}
     });
     return docxP;
   }
+  /* lista para o Juízo marcar as audiências: protocolados sem audiência, em Word */
+  function aguardandoPauta(){
+    return todasRows().filter(function(r){ return String(r.processo || '').trim() && !r.audData && !r.arquivado && !r.descartado; })
+      .sort(function(a, b){ return String(a.protocolo || '').localeCompare(String(b.protocolo || '')) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'); });
+  }
+  async function listaJuizo(btn){
+    var l = aguardandoPauta();
+    if (!l.length){ toast('Nenhum processo protocolado aguardando audiência'); return; }
+    btn.disabled = true;
+    try {
+      var D = await loadDocx(), hoje = new Date();
+      var cel = function(txt, neg, larg){ return new D.TableCell({ width: { size: larg, type: D.WidthType.PERCENTAGE }, children: [new D.Paragraph({ children: [new D.TextRun({ text: String(txt || ''), bold: !!neg, font: 'Arial', size: 20 })] })] }); };
+      var linhas = [new D.TableRow({ tableHeader: true, children: [cel('Nº', true, 6), cel('Cliente', true, 44), cel('Processo', true, 32), cel('Protocolo', true, 18)] })]
+        .concat(l.map(function(r, i){ return new D.TableRow({ children: [cel(i + 1, false, 6), cel(String(r.nome || '').toUpperCase(), false, 44), cel(r.processo, false, 32), cel(r.protocolo ? fmtDate(String(r.protocolo).slice(0, 10)) : '', false, 18)] }); }));
+      var doc = new D.Document({ sections: [{ children: [
+        new D.Paragraph({ alignment: D.AlignmentType.CENTER, children: [new D.TextRun({ text: 'PROCESSOS AGUARDANDO DESIGNAÇÃO DE AUDIÊNCIA', bold: true, font: 'Arial', size: 24 })] }),
+        new D.Paragraph({ alignment: D.AlignmentType.CENTER, spacing: { after: 240 }, children: [new D.TextRun({ text: 'Ações contra a Âmbar Energia · Comarca de Alvarães/AM · ' + l.length + (l.length === 1 ? ' processo' : ' processos') + ' · ' + hoje.toLocaleDateString('pt-BR'), font: 'Arial', size: 20 })] }),
+        new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, rows: linhas })
+      ] }] });
+      var blob = await D.Packer.toBlob(doc);
+      baixarArquivo('Aguardando pauta - lista para o Juízo - ' + iso(hoje).split('-').reverse().join('-') + '.docx', blob);
+      toast('Lista com ' + l.length + (l.length === 1 ? ' processo' : ' processos') + ' baixada');
+    } catch(err){ toast('Não foi possível gerar o Word: ' + ((err && err.message) || 'erro')); }
+    finally { btn.disabled = false; }
+  }
+  if ($('au-juizo')) $('au-juizo').addEventListener('click', function(){ listaJuizo(this); });
   var CONV_PADRAO = { local: 'Novo Fórum de Justiça da Comarca de Alvarães', escritorio: 'Dr. Thiago Litaiff - Advogado - OAB/AM 19.876', telefone: '', orientacao: 'É obrigatório levar documento com foto (RG ou CNH). Se faltar, o processo pode ser encerrado.' };
   function baixarArquivo(nome, blob){
     var url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -7128,7 +7153,7 @@ a.rep-st.ok{text-decoration:none}
     if (iniciado){ render(); return; }
     iniciado = true;
     state.db = DB;
-    if (f.data === 'admin'){ lhStatus(); rgCarregar(); djStatus(); asStatus(); avMontar(); cpStatus(); clStatus(); }
+    if (f.data === 'admin'){ asStatus(); cpStatus(); clStatus(); }   // LiderHub, régua e DataJud retirados em 04/12/2026
     function carimbo(){ var n = new Date(); $('sync').textContent = 'Atualizado: ' + n.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ', ' + n.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
     function caiu(){ $('sync').textContent = 'Conexão interrompida'; banner('A conexão com a base foi interrompida. Recarregue a página.'); }
     watchTable('clientes', function(rows){ state.todos = rows; state.rows = filtroBase(rows); banner(''); carimbo(); render(); acertarNomesDoApp(); ligarPastasQueFaltam(); }, caiu);
