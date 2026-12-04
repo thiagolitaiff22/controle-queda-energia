@@ -2214,6 +2214,13 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
 td.nome.com-av > :not(.cli-mini){overflow:hidden}
 td.nome.com-av > .cli-mini{float:left;margin:2px 10px 0 0;background-size:cover;background-position:50% 30%;cursor:pointer}
 .cli-mini.com-foto{color:transparent}
+
+/* ===== Cadastro mais limpo ===== */
+#app #cad-list .cel-in.vazio{border:1px dashed var(--line-2)!important;background:transparent!important;box-shadow:none!important;color:var(--ink)}
+#app #cad-list .cel-in.vazio::placeholder{color:color-mix(in srgb,var(--amber) 75%,var(--ink-3));font-size:11.5px}
+#app #cad-list .cel-in.vazio:focus{border-style:solid!important;border-color:var(--primary,var(--blue))!important}
+#app #cad-list .cel-in:not(.vazio){border-color:transparent!important;background:transparent!important}
+#app #cad-list .cel-in:not(.vazio):hover,#app #cad-list .cel-in:not(.vazio):focus{border-color:var(--line-2)!important;background:var(--soft)!important}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
