@@ -1244,6 +1244,7 @@ section.vw-dash{gap:10px!important}
 .cad-grupo i{width:8px;height:8px;border-radius:50%;background:var(--cor-g);align-self:center;flex:none}
 .cad-grupo b{text-transform:uppercase;letter-spacing:.04em;font-size:12px}
 .cad-grupo span{font-weight:700;color:var(--ink-2)}
+.aud-grupo b{text-transform:none;letter-spacing:0;font-size:13px}
 .cad-grupo em{font-style:normal;color:var(--ink-3);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chk-g{display:grid;grid-template-columns:repeat(5,30px) 14px repeat(5,34px);align-items:center;justify-items:center}
 .chk-g > i{align-self:stretch;width:1px;background:var(--line);justify-self:center}
@@ -2948,14 +2949,22 @@ dialog{border-radius:20px!important;border-color:var(--line)!important}
   }
 
   /* ---------- render ---------- */
+  function chaveAudLista(r){ return r.audData ? r.audData + '|' + (r.audHora || '') : ''; }
+  function tituloAudLista(k){
+    if (!k) return 'Sem audiência marcada';
+    var p = k.split('|'), DL = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+    return DL[parseDate(p[0]).getDay()] + ', ' + fmtDate(p[0]) + (p[1] ? ' às ' + p[1] : '');
+  }
   function sortRows(rows){
     return rows.slice().sort(function(a, b){
       var fa = isFuture(a), fb = isFuture(b);
       if (fa !== fb) return fa ? -1 : 1;
-      // not yet notified first, notified at the bottom
+      // uma audiência (data + horário) por bloco, sem misturar clientes de audiências diferentes:
+      // próximas da mais perto para a mais longe; já realizadas da mais recente para a mais antiga; sem data por último
+      var ka = chaveAudLista(a), kb = chaveAudLista(b);
+      if (ka !== kb){ if (!ka || !kb) return ka ? -1 : 1; return fa ? (ka < kb ? -1 : 1) : (ka < kb ? 1 : -1); }
+      // dentro da audiência: quem falta avisar primeiro
       if (!!a.avisado !== !!b.avisado) return a.avisado ? 1 : -1;
-      if (fa && fb && a.audData !== b.audData) return a.audData < b.audData ? -1 : 1;
-      if (fa && fb && (a.audHora || '') !== (b.audHora || '')) return (a.audHora || '') < (b.audHora || '') ? -1 : 1;
       return (a.nome || '').localeCompare(b.nome || '', 'pt-BR');
     });
   }
@@ -3627,7 +3636,16 @@ dialog{border-radius:20px!important;border-color:var(--line)!important}
       html += '<div class="empty">' + (state.rows.filter(noControle).length ? 'Nenhum cliente neste filtro.' : state.rows.length ? 'Nenhum processo aguardando audiência agora. Quem já teve a audiência está no <b>Histórico de audiências</b> (acima) e em <b>Contestações</b>.' : 'Nenhum cliente cadastrado ainda. Clique em <b>Novo cliente</b> para começar.') + '</div>';
     }
     renderModoCtl();
+    var porAud = {}; list.forEach(function(r){ var k = chaveAudLista(r), c = porAud[k] = porAud[k] || { n: 0, falta: 0 }; c.n++; if (!r.avisado) c.falta++; });
+    var variasAud = Object.keys(porAud).length > 1, audAnt = null;
     list.slice(0, state.limit).forEach(function(r){
+      var ka = chaveAudLista(r);
+      if (variasAud && ka !== audAnt){
+        var c = porAud[ka], n = ka ? daysUntil(ka.split('|')[0]) : null;
+        html += '<div class="cad-grupo aud-grupo" style="--cor-g:var(' + (!ka ? '--line-2' : n < 0 ? '--ink-3' : n <= 3 ? '--red' : n <= 7 ? '--amber' : '--blue') + ')"><i></i><b>' + esc(tituloAudLista(ka)) + '</b><span class="tnum">' + c.n + (c.n === 1 ? ' cliente' : ' clientes') + '</span>' +
+          (ka ? '<em>' + (n != null && n >= 0 ? relLabel(n) + ' · ' : '') + (c.falta ? c.falta + ' sem aviso' : 'todos avisados') + '</em>' : '') + '</div>';
+      }
+      audAnt = ka;
       html += '<div class="row' + (clAberto[r.id] ? ' aberto' : '') + '" data-linha="' + esc(r.id) + '">' +
         '<div class="c-name"><div class="name' + (r.online ? ' online' : '') + '"' + (r.online ? ' title="Audiência online"' : '') + '><button type="button" class="nome-abrir" data-act="abrir" data-id="' + esc(r.id) + '" aria-expanded="' + !!clAberto[r.id] + '" title="Ver os dados do cliente">' + esc(r.nome) + '</button>' + pastaIco(r) + (r.cpf && !cpfValido(r.cpf) ? '<span class="cpf-ruim" title="CPF inválido: confira os dígitos">CPF inválido</span>' : '') + '</div>' +
           '<div class="addr">' + (r.cpf ? 'CPF ' + esc(r.cpf) : 'CPF não informado') + '</div></div>' +
