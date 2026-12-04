@@ -2107,6 +2107,31 @@ body{zoom:var(--z)}
 dialog{width:min(680px,calc(100vw / var(--z) - 32px));max-height:calc(100dvh / var(--z) - 32px)}
 form.f{max-height:calc(100dvh / var(--z) - 34px)}
 .ct-tab:has(.fin-tbl){max-height:calc(100vh / var(--z) - 150px)}
+
+/* ===== Renovação em Clientes ===== */
+.cli-renov-box{padding:16px 18px!important;display:flex;flex-direction:column;gap:12px;border-radius:var(--r-card,14px)}
+.cli-renov-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.cli-renov-h b{font-size:14px;font-weight:600}
+.cli-renov-h span{font-size:12.5px;color:var(--ink-3)}
+.cli-renov-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cli-renov-seg button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);cursor:pointer}
+.cli-renov-seg button:hover{background:var(--soft)}
+.cli-renov-seg button[aria-pressed="true"]{border-color:var(--c);background:var(--soft)}
+.cli-renov-seg b{font-size:22px;font-weight:700;line-height:1.1}
+.cli-renov-seg span{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500}
+.cli-renov-seg span i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.cli-renov-seg small{font-size:12px;color:var(--ink-3)}
+.cli-renov{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--ink-3)}
+.cli-renov.ok{color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent)}
+.cli-renov.logo{color:var(--amber);background:color-mix(in srgb,var(--amber) 14%,transparent)}
+.cc-sub2 .cli-renov{margin-top:0}
+@media (max-width:640px){.cli-renov-seg{grid-template-columns:1fr}}
+/* card do cliente sem a capa: começa direto na foto e no nome */
+.cc-capa{height:0!important;background:none!important;z-index:2}
+.cc-x{background:var(--soft)!important;color:var(--ink)!important;width:30px!important;height:30px!important;font-size:20px!important}
+.cc-perfil{margin-top:0!important;padding:24px 60px 0 28px!important;align-items:center!important}
+.cc-foto{width:88px!important;height:88px!important;border-radius:20px!important;border:0!important;box-shadow:none!important}
+@media (max-width:640px){.cc-perfil{padding:20px 52px 0 18px!important}}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -4366,7 +4391,14 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
   // renovação: conta a ação mais recente da pessoa (regra da tela Nova ação: 5 meses do protocolo; quem faltou, desde a audiência)
   function aptoRenovarEm(p){ var u = p._acoes ? p._acoes[0] : p; if (!u.protocolo || u.naoRenovou) return ''; return retornoEm(u) || ''; }
   function podeRenovar(p){ var d = aptoRenovarEm(p); return !!d && d <= iso(new Date()); }
-  function cliBaseFiltrada(){ return cliPessoas().filter(function(p){ if (clAtivo === 'renovar') return podeRenovar(p); return !clAtivo || (clAtivo === 'ativo') === p._ativo; }); }
+  function grupoRenov(p){ var d = aptoRenovarEm(p); if (!d) return ''; var hj = iso(new Date()); return d <= hj ? 'renovar' : d <= addMonths(hj, 1) ? 'renovar30' : 'renovarNao'; }
+  function seloRenov(p, longo){
+    var d = aptoRenovarEm(p); if (!d) return '';
+    var g = grupoRenov(p), n = daysUntil(d);
+    var t = g === 'renovar' ? 'Apto a renovar desde ' + fmtDate(d) : 'Apto a renovar em ' + fmtDate(d) + (longo && n != null ? ' · ' + relLabel(n) : '');
+    return '<div class="cli-renov ' + (g === 'renovar' ? 'ok' : g === 'renovar30' ? 'logo' : 'nao') + '">' + t + '</div>';
+  }
+  function cliBaseFiltrada(){ return cliPessoas().filter(function(p){ if (/^renovar/.test(clAtivo)) return grupoRenov(p) === clAtivo; return !clAtivo || (clAtivo === 'ativo') === p._ativo; }); }
   function cliIdade(r){
     var s = String(r.nascimento || '').trim(), m, d;
     if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) d = new Date(+m[3], +m[2] - 1, +m[1]);
@@ -4392,7 +4424,18 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
       card('ativo', 'i-scale', 'Com processo ativo', ativos, '', clAtivo === 'ativo' ? 'Mostrando só estes · clique para ver todos' : 'Protocolados e não arquivados · mostrar clientes') +
       card('sem', 'i-clock', 'Sem processo ativo', todos.length - ativos, '', clAtivo === 'sem' ? 'Mostrando só estes · clique para ver todos' : 'Em cadastro ou arquivados · mostrar clientes') +
       (function(){ var hj = iso(new Date()), em30 = addMonths(hj, 1), aptos = todos.filter(podeRenovar).length, logo = todos.filter(function(p){ var d = aptoRenovarEm(p); return d && d > hj && d <= em30; }).length;
-        return card('renovar', 'i-repeat', 'Podem renovar', aptos, '', clAtivo === 'renovar' ? 'Mostrando só estes · clique para ver todos' : (logo ? '+' + logo + ' nos próximos 30 dias · ' : '') + '5 meses do protocolo'); })();
+        return card('renovar', 'i-repeat', 'Aptos a renovar', aptos, '', clAtivo === 'renovar' ? 'Mostrando só estes · clique para ver todos' : (logo ? '+' + logo + ' nos próximos 30 dias · ' : '') + 'ver quem e desde quando'); })();
+    var rb = $('cli-renov-box');
+    if (!rb){ rb = document.createElement('div'); rb.id = 'cli-renov-box'; rb.className = 'card cli-renov-box'; $('cli-kpis').after(rb);
+      rb.addEventListener('click', function(e){ var b = e.target.closest('[data-cliativo]'); if (!b) return; var k = b.dataset.cliativo; clAtivo = clAtivo !== k ? k : ''; clEtapa = ''; renderLista(); var l = $('cl-list'); if (clAtivo && l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }
+    var nR = { renovar: 0, renovar30: 0, renovarNao: 0 }; todos.forEach(function(p){ var g = grupoRenov(p); if (g) nR[g]++; });
+    var bR = function(k, rot, cap, cor){ return '<button type="button" data-cliativo="' + k + '" aria-pressed="' + (clAtivo === k) + '" style="--c:var(' + cor + ')"><b class="tnum">' + nR[k] + '</b><span><i></i>' + rot + '</span><small>' + cap + '</small></button>'; };
+    rb.innerHTML = '<div class="cli-renov-h"><b>Renovação</b><span>' + RETORNO_MESES + ' meses depois do protocolo da última ação; quem faltou, desde a audiência</span></div>' +
+      '<div class="cli-renov-seg" role="group" aria-label="Quem pode renovar">' +
+        bR('renovar', 'Aptos agora', 'já podem entrar com a nova ação', '--green') +
+        bR('renovar30', 'Próximos 30 dias', 'ficam aptos até ' + fmtDate(addMonths(iso(new Date()), 1)), '--amber') +
+        bR('renovarNao', 'Ainda não', 'aptos depois de 30 dias', '--ink-3') +
+      '</div>';
     if (state.view === 'l') renderClientesPerfil(todos);
   }
   async function renderClientesPerfil(todos){
@@ -4455,8 +4498,9 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
     }).sort(function(a, b){ return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'); });
     clVisiveis = {};
     lista.forEach(function(p){ clVisiveis[p._chave] = p; });
-    $('cl-count').textContent = lista.length + (lista.length === 1 ? ' cliente' : ' clientes') + (clEtapa ? ' em ' + nomeEtapa(clEtapa).toLowerCase() : ' no total');
-    if (clAtivo === 'renovar') lista.sort(function(a, b){ return aptoRenovarEm(a).localeCompare(aptoRenovarEm(b)); });
+    var rotR = { renovar: ' aptos a renovar agora', renovar30: ' aptos nos próximos 30 dias', renovarNao: ' aptos depois de 30 dias' }[clAtivo];
+    $('cl-count').textContent = lista.length + (lista.length === 1 ? ' cliente' : ' clientes') + (clEtapa ? ' em ' + nomeEtapa(clEtapa).toLowerCase() : rotR ? rotR + ' · por data' : ' no total');
+    if (/^renovar/.test(clAtivo)) lista.sort(function(a, b){ return aptoRenovarEm(a).localeCompare(aptoRenovarEm(b)) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'); });
     box.innerHTML = '<div class="row head"><div>Cliente</div><div>CPF</div><div>Prospectador</div><div>Ações</div><div>Situação</div><div></div></div>' +
       (lista.length ? '' : '<div class="empty">Nenhum cliente encontrado.</div>') +
       lista.map(function(r){
@@ -4466,7 +4510,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
           '<div><span class="lbl">CPF</span><div class="val tnum">' + esc(r.cpf || '—') + '</div></div>' +
           '<div><span class="lbl">Prospectador</span><div class="val">' + esc(primeiroUltimo(prospName(r.responsavelId) || '') || '—') + '</div></div>' +
           '<div><span class="lbl">Ações</span><span class="cli-n-acoes' + (r._acoes.length > 1 ? ' mais' : '') + '" title="' + (r._acoes.length > 1 ? 'A ação original e ' + (r._acoes.length - 1) + (r._acoes.length > 2 ? ' renovações' : ' renovação') : 'Só a ação original') + '">' + r._acoes.length + '</span></div>' +
-          '<div><span class="lbl">Situação</span>' + etapaPill(r) + (function(){ var d = aptoRenovarEm(r); if (!d) return ''; var ja = d <= iso(new Date()); return (ja || clAtivo === 'renovar') ? '<div class="cli-renov' + (ja ? ' ok' : '') + '">' + (ja ? 'Pode renovar desde ' : 'Pode renovar a partir de ') + fmtDate(d) + '</div>' : ''; })() + '</div>' +
+          '<div><span class="lbl">Situação</span>' + etapaPill(r) + seloRenov(r, /^renovar/.test(clAtivo)) + '</div>' +
           '<div class="c-act cli-seta" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></div>' +
         '</div>';
       }).join('');
@@ -4557,7 +4601,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
         (foto ? '<button type="button" class="cc-foto" data-zoom title="Ampliar a foto"><img data-fotofull="' + esc(foto) + '" alt="Foto de ' + esc(p.nome) + '"></button>' : '<div class="cc-foto cc-ini" title="Sem foto no cadastro">' + esc(iniciais(p.nome).toUpperCase() || '?') + '</div>') +
         '<div class="cc-tit"><h2>' + esc(p.nome || 'Sem nome') + '</h2>' +
           '<div class="cc-sub">' + (cid ? '<span>' + esc(cid) + '</span>' : '') + '<span class="tnum">' + esc(p.cpf || 'CPF não informado') + '</span>' + (idade != null ? '<span>' + idade + ' anos</span>' : '') + '</div>' +
-          '<div class="cc-sub2">' + etapaPill(p) + (p._ativo ? '<span class="cc-tag ok">Processo ativo</span>' : '<span class="cc-tag">Sem processo ativo</span>') + (p._acoes.length > 1 ? '<span class="cc-tag">' + p._acoes.length + ' ações</span>' : '') + '</div>' +
+          '<div class="cc-sub2">' + etapaPill(p) + seloRenov(p, true) + (p._ativo ? '<span class="cc-tag ok">Processo ativo</span>' : '<span class="cc-tag">Sem processo ativo</span>') + (p._acoes.length > 1 ? '<span class="cc-tag">' + p._acoes.length + ' ações</span>' : '') + '</div>' +
         '</div>' +
       '</div>' +
       '<div class="cc-bts">' +
