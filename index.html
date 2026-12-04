@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Queda de Energia · Rodrigues Litaiff</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
 <style>
 :root{
   --bg:#ffffff; --panel:#ffffff; --soft:#f4f4f5; --hover:#f4f4f5; --active:#f4f4f5;
@@ -2221,6 +2224,119 @@ td.nome.com-av > .cli-mini{float:left;margin:2px 10px 0 0;background-size:cover;
 #app #cad-list .cel-in.vazio:focus{border-style:solid!important;border-color:var(--primary,var(--blue))!important}
 #app #cad-list .cel-in:not(.vazio){border-color:transparent!important;background:transparent!important}
 #app #cad-list .cel-in:not(.vazio):hover,#app #cad-list .cel-in:not(.vazio):focus{border-color:var(--line-2)!important;background:var(--soft)!important}
+
+/* =====================================================================
+   Sistema de design · Rodrigues Litaiff · Queda de Energia
+   Preto de verdade, superfícies em camadas finas, um só acento (azul claro),
+   Geist na interface com números tabulares, Newsreader só nos títulos.
+   ===================================================================== */
+:root{
+  --font:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --font-tit:"Newsreader",Georgia,"Times New Roman",serif;
+  --ease:cubic-bezier(.2,.7,.2,1); --t:150ms;
+  --r-card:12px; --r-ctl:8px; --r-pill:999px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#000; --chrome:#000; --panel:hsl(220 8% 4.5%); --panel-2:hsl(220 7% 7.5%); --soft:hsl(220 6% 9%); --hover:hsl(220 6% 10%); --active:hsl(220 6% 12.5%);
+  --ink:hsl(40 10% 94%); --ink-2:hsl(220 6% 76%); --ink-3:hsl(220 5% 56%); --line:hsl(220 6% 13%); --line-2:hsl(220 6% 19%);
+  --primary:hsl(212 70% 68%); --on-primary:#03080f; --blue:hsl(212 70% 68%); --blue-soft:hsl(212 70% 68% / .13); --brand:hsl(212 70% 72%); --brand-soft:hsl(212 70% 68% / .13);
+}}
+:root[data-theme="dark"]{
+  --bg:#000; --chrome:#000; --panel:hsl(220 8% 4.5%); --panel-2:hsl(220 7% 7.5%); --soft:hsl(220 6% 9%); --hover:hsl(220 6% 10%); --active:hsl(220 6% 12.5%);
+  --ink:hsl(40 10% 94%); --ink-2:hsl(220 6% 76%); --ink-3:hsl(220 5% 56%); --line:hsl(220 6% 13%); --line-2:hsl(220 6% 19%);
+  --primary:hsl(212 70% 68%); --on-primary:#03080f; --blue:hsl(212 70% 68%); --blue-soft:hsl(212 70% 68% / .13); --brand:hsl(212 70% 72%); --brand-soft:hsl(212 70% 68% / .13);
+}
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+body,#app,button,input,select,textarea{font-family:var(--font)!important}
+body{font-feature-settings:"ss01","cv11";letter-spacing:-.003em}
+.tnum,.stat-v,.cli-kpi-v,.pn-kpi .stat-v,.etapas-lista b,td.n,.cl-proc{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+
+/* títulos: a única voz serifada do sistema */
+#app .ph{padding-bottom:20px!important;border-bottom:1px solid var(--line)!important;margin-bottom:8px!important;align-items:flex-end!important}
+#app .ph h1,#pg-tit{font-family:var(--font-tit)!important;font-weight:500!important;font-size:30px!important;line-height:1.1!important;letter-spacing:-.012em!important;font-optical-sizing:auto;color:var(--ink)}
+#app .ph p,#pg-sub{font-size:13px!important;color:var(--ink-3)!important;margin-top:6px!important;max-width:72ch}
+.cc-tit h2{font-family:var(--font-tit)!important;font-weight:500!important;font-size:26px!important;letter-spacing:-.01em!important}
+#app h2,#app h3,.pn-card h3,.funil-h b,.cad-sec-t{font-weight:600;letter-spacing:-.006em}
+
+/* superfícies: bordas finas, sem sombra, cantos por hierarquia (cartão 12, controle 8, selo redondo) */
+#app .card,#app .pn-card,#app .cli-kpi,#app .card.stat,#app .card.list,.cc-sec{background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:var(--r-card)!important;box-shadow:none!important}
+#app .card.stat,#app .cli-kpi{transition:border-color var(--t) var(--ease),background-color var(--t) var(--ease)}
+#app button.card.stat:hover,#app button.cli-kpi:hover,#app .card.stat[role=button]:hover{border-color:var(--line-2)!important;background:var(--panel-2)!important}
+#app .card.stat.on,#app .cli-kpi.on,#app .card.stat[aria-pressed=true]{border-color:color-mix(in srgb,var(--primary) 55%,var(--line))!important;background:var(--panel-2)!important}
+
+/* KPIs: rótulo discreto, número grande e firme, legenda curta */
+#app .stat-h,#app .cli-kpi-h{font-size:12.5px!important;font-weight:500!important;color:var(--ink-3)!important;gap:7px!important}
+#app .stat-h svg,#app .cli-kpi-h svg{color:var(--ink-3);opacity:.85}
+#app .stat-v,#app .cli-kpi-v{font-size:28px!important;font-weight:600!important;letter-spacing:-.025em!important;line-height:1.05!important;margin:10px 0 4px!important}
+#app .stat-c,#app .cli-kpi-c{font-size:12px!important;color:var(--ink-3)!important;line-height:1.45!important}
+
+/* listas e tabelas: cabeçalho em caixa normal, linhas com respiro e realce suave */
+#app .row.head,#app .ct-tbl th,#app table th{background:transparent!important;font-size:12px!important;font-weight:500!important;color:var(--ink-3)!important;text-transform:none!important;letter-spacing:0!important;border-bottom:1px solid var(--line)!important}
+#app .card.list .row:not(.head){transition:background-color var(--t) var(--ease)}
+#app .card.list .row:not(.head):hover,#app .ct-tbl tbody tr:hover{background:var(--panel-2)!important}
+#app .card.list .row{border-color:var(--line)!important}
+#app .c-name .name{font-weight:550;color:var(--ink)}
+#app .c-name .addr,#app .c-name .small{color:var(--ink-3)!important}
+#app .cad-grupo{background:transparent!important;border-top:1px solid var(--line)!important;padding-top:14px!important}
+#app .cad-grupo b{text-transform:none!important;letter-spacing:0!important;font-size:13px!important;font-weight:600!important}
+
+/* controles */
+#app .btn,#app .tb-btn{border:1px solid var(--line-2)!important;background:transparent!important;color:var(--ink-2)!important;border-radius:var(--r-ctl)!important;font-weight:500!important;transition:border-color var(--t) var(--ease),background-color var(--t) var(--ease),color var(--t) var(--ease)}
+#app .btn:hover,#app .tb-btn:hover{border-color:var(--ink-3)!important;color:var(--ink)!important;background:var(--soft)!important}
+#app .btn.primary,#app #btn-novo,#app .cc-bt.prim,#app .tb-btn.primary,.cc-bt.prim{background:var(--primary)!important;color:var(--on-primary)!important;border-color:transparent!important;font-weight:600!important}
+#app .btn.primary:hover,#app #btn-novo:hover,.cc-bt.prim:hover{filter:brightness(1.08)}
+#app select{background-color:var(--panel)!important;border:1px solid var(--line-2)!important;border-radius:var(--r-ctl)!important;transition:border-color var(--t) var(--ease)}
+#app input[type=text],#app input[type=search],#app input:not([type]),#app textarea,#app .search{background:var(--panel)!important;border:1px solid var(--line-2)!important;border-radius:var(--r-ctl)!important;color:var(--ink);transition:border-color var(--t) var(--ease),box-shadow var(--t) var(--ease)}
+#app input:focus,#app select:focus,#app textarea:focus{border-color:var(--primary)!important;box-shadow:0 0 0 3px var(--blue-soft)!important;outline:none}
+:focus-visible{outline:2px solid var(--primary)!important;outline-offset:2px}
+#app .seg,#app .base-seg{background:var(--panel)!important;border:1px solid var(--line)!important;padding:3px!important;border-radius:10px!important}
+#app .seg button,#app .base-seg button{border-radius:7px!important;transition:background-color var(--t) var(--ease),color var(--t) var(--ease)}
+#app .seg [aria-pressed=true],#app .base-seg [aria-pressed=true],#app .seg .on{background:var(--active)!important;color:var(--ink)!important}
+
+/* selos */
+#app .pill,#app .cad-sit,.cc-tag,#app .cli-etapa{border-radius:var(--r-pill)!important;font-weight:500!important;font-size:11.5px!important;letter-spacing:0!important}
+
+/* menu lateral e topo: mais leves */
+#app .side{background:#000!important;border-right:1px solid var(--line)!important}
+#app .side .nav button{color:var(--ink-3)!important;border-radius:9px!important;position:relative;transition:color var(--t) var(--ease),background-color var(--t) var(--ease)}
+#app .side .nav button:hover{color:var(--ink)!important;background:var(--soft)!important}
+#app .side .nav button[aria-selected=true]{color:var(--ink)!important;background:var(--soft)!important}
+#app .side .nav button[aria-selected=true]::before{content:"";position:absolute;left:-8px;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--primary)}
+#app .topbar{background:color-mix(in srgb,#000 82%,transparent)!important;backdrop-filter:saturate(140%) blur(14px)!important;border-bottom:1px solid var(--line)!important}
+#app .topbar .gbusca,#app .topbar .search{background:var(--panel)!important;border-color:var(--line)!important}
+#app .topbar .side-foot{background:transparent!important;border:1px solid var(--line)!important}
+
+/* abas internas (Pauta, Avisos, Contestações, Resultados) */
+#app [role=tablist] button,#app .sub-tabs button,#app .aud-tabs button{transition:color var(--t) var(--ease)}
+
+/* card do cliente e janelas */
+dialog{border:1px solid var(--line-2)!important;border-radius:16px!important;background:var(--panel)!important;color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0 / .62);backdrop-filter:blur(3px)}
+dialog[open]{animation:dlg-in 180ms var(--ease)}
+@keyframes dlg-in{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
+.cc-sec{background:var(--panel-2)!important}
+.cc-st{font-size:12.5px!important;font-weight:600!important;text-transform:none!important;letter-spacing:0!important;color:var(--ink-2)!important}
+.cc-bt{border-radius:10px!important;transition:background-color var(--t) var(--ease),border-color var(--t) var(--ease)}
+
+/* rolagem discreta */
+*{scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:10px;border:3px solid #000}
+::-webkit-scrollbar-track{background:transparent}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* busca: só a moldura de fora tem borda */
+#app .search input,#app .gbusca input,#app .search input:focus,#app .gbusca input:focus{border:0!important;background:transparent!important;box-shadow:none!important}
+#app .search:focus-within,#app .gbusca:focus-within{border-color:var(--primary)!important;box-shadow:0 0 0 3px var(--blue-soft)!important}
+.funil-g > small{text-transform:none!important;letter-spacing:0!important;font-size:12px!important;font-weight:500!important}
+
+/* card: ações em linha, botões compactos */
+.cc .cc-bts{display:flex!important;flex-wrap:wrap;gap:8px!important;grid-template-columns:none!important}
+.cc .cc-bt{flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;gap:8px!important;padding:8px 14px!important;min-height:0!important;height:auto!important;font-size:13px!important;font-weight:500!important;border:1px solid var(--line-2)!important;background:transparent!important;color:var(--ink-2)!important}
+.cc .cc-bt:hover{border-color:var(--ink-3)!important;color:var(--ink)!important;background:var(--soft)!important}
+.cc .cc-bt.prim{background:var(--primary)!important;color:var(--on-primary)!important;border-color:transparent!important;font-weight:600!important}
+.cc .cc-bt svg{width:15px!important;height:15px!important}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -4718,7 +4834,7 @@ td.nome.com-av > .cli-mini{float:left;margin:2px 10px 0 0;background-size:cover;
     try { await loadChart(); } catch(e){ $('cli-erro').hidden = false; return; }
     if (state.view !== 'l') return;
     $('cli-erro').hidden = true;
-    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily; estiloGraficos();
     var oh = baseOpts(); oh.indexAxis = 'y'; oh.scales = { x: { display: false, beginAtZero: true, grace: '14%' }, y: { grid: { display: false }, border: { display: false }, ticks: { color: corP('--ink-2'), font: { size: 12 } } } };
     oh.plugins.tooltip = { enabled: false }; oh.interaction = { mode: 'nearest', intersect: true };   // o número já aparece ao lado da barra
     var rot = { id: 'rotCli', afterDatasetsDraw: function(ch){ var c = ch.ctx; c.save(); c.font = '600 12px ' + Chart.defaults.font.family; c.fillStyle = corP('--ink'); c.textBaseline = 'middle';
@@ -6130,7 +6246,7 @@ td.nome.com-av > .cli-mini{float:left;margin:2px 10px 0 0;background-size:cover;
 
     try { await loadChart(); } catch(e){ $('pn-erro').hidden = false; return; }
     if (state.view !== 'g') return;
-    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily; estiloGraficos();
     var o = baseOpts();
     grafico('pn-evo', { type: 'line', data: { labels: meses.map(function(m){ var p = m.split('-'); return MESES_P[+p[1] - 1] + '/' + p[0].slice(2); }),
       datasets: SER.map(function(s){ return { label: s.l, data: s.d, borderColor: s.c, backgroundColor: degrade(s.c, s.a), fill: true, tension: .4, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 4, pointHoverBorderWidth: 2, pointHoverBorderColor: corP('--panel'), pointHoverBackgroundColor: s.c }; }) },
@@ -6895,6 +7011,22 @@ td.nome.com-av > .cli-mini{float:left;margin:2px 10px 0 0;background-size:cover;
   var cardTimer = 0;
   function cardAtualizar(){ clearTimeout(cardTimer); cardTimer = setTimeout(function(){ var d = $('dlg-cli'); if (d && d.open && d.dataset.chave && !document.querySelector('dialog[open]:not(#dlg-cli)')) abrirCardCliente(d.dataset.chave); }, 400); }
   function cardDe(id){ var r = todasRows().filter(function(x){ return x.id === id; })[0]; if (r) abrirCardDe(r.cpf, r.nome, r.id); }
+  // gráficos no estilo do sistema: grade fina, rótulos discretos, dica com borda (sem sombra)
+  function estiloGraficos(){
+    if (!window.Chart || estiloGraficos.ok) return; estiloGraficos.ok = 1;
+    var cs = function(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); };
+    var D = Chart.defaults;
+    D.font.family = '"Geist", ' + (D.font.family || 'system-ui, sans-serif'); D.font.size = 11.5;
+    D.color = cs('--ink-3') || '#999';
+    D.borderColor = cs('--line') || 'rgba(255,255,255,.08)';
+    D.animation.duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450; D.animation.easing = 'easeOutQuart';
+    var t = D.plugins.tooltip;
+    t.backgroundColor = cs('--panel-2') || '#111'; t.borderColor = cs('--line-2') || '#333'; t.borderWidth = 1;
+    t.titleColor = cs('--ink') || '#eee'; t.bodyColor = cs('--ink-2') || '#ccc'; t.padding = 10; t.cornerRadius = 8; t.boxPadding = 4;
+    t.titleFont = { weight: '600', size: 12 }; t.bodyFont = { size: 12 }; t.displayColors = true; t.usePointStyle = true;
+    D.plugins.legend.labels.usePointStyle = true; D.plugins.legend.labels.boxWidth = 6; D.plugins.legend.labels.boxHeight = 6;
+    D.elements.bar.borderRadius = 4; D.elements.line.borderWidth = 2; D.elements.point.radius = 0; D.elements.point.hoverRadius = 4;
+  }
   function cardBtn(r){ return '<button type="button" class="card-ver" data-card-cpf="' + esc(r.cpf || '') + '" data-card-nome="' + esc(r.nome || '') + '" title="Abrir o card de ' + esc(r.nome || 'cliente') + '" aria-label="Abrir o card de ' + esc(r.nome || 'cliente') + '"><svg class="i"><use href="#i-users"/></svg></button>'; }
   function abrirCardDe(cpf, nome, id){
     var d = digits(cpf), pes = cliPessoas(), p = d.length === 11 ? pes.filter(function(x){ return x._chave === 'cpf:' + d; })[0] : null;
