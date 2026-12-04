@@ -1962,6 +1962,7 @@ a.rep-st.ok{text-decoration:none}
       <p class="nav-lbl">Queda de Energia</p>
       <button class="tab" role="tab" id="tab-painel" aria-selected="false" type="button" title="Painel"><svg class="i"><use href="#i-grid"/></svg><span>Painel</span></button>
       <p class="nav-lbl">Fluxo do cliente</p>
+      <button class="tab" role="tab" id="tab-lista" aria-selected="false" type="button" title="Clientes"><svg class="i"><use href="#i-users"/></svg><span>Clientes</span></button>
       <button class="tab" role="tab" id="tab-cad" aria-selected="false" type="button" title="Cadastro"><svg class="i"><use href="#i-plus"/></svg><span>Cadastro</span></button>
       <button class="tab" role="tab" id="tab-novo" aria-selected="false" type="button" title="Novo cliente"><svg class="i"><use href="#i-users"/></svg><span>Novo cliente</span></button>
       <button class="tab" role="tab" id="tab-aud" aria-selected="false" type="button" title="Audiências"><svg class="i"><use href="#i-cal"/></svg><span>Audiências</span></button>
@@ -2000,7 +2001,7 @@ a.rep-st.ok{text-decoration:none}
       <section id="view-lista" hidden style="display:flex;flex-direction:column;gap:14px">
         <div class="card etapas" id="cl-etapas"></div>
         <div class="card filterbar"><div class="fb-top">
-          <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="cl-q" type="search" placeholder="Buscar por nome, CPF ou endereço"></div>
+          <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="cl-q" type="search" placeholder="Buscar por nome, CPF, processo, UC ou endereço"></div>
           <span class="fb-count tnum" id="cl-count"></span>
         </div></div>
         <div class="card list" id="cl-list"></div>
@@ -4112,11 +4113,10 @@ a.rep-st.ok{text-decoration:none}
     var lista = state.rows.filter(function(r){
       if (clEtapa === '__novidade') return !!r.tribunalNovidade;
       if (clEtapa && etapa(r) !== clEtapa) return false;
-      if (!clEtapa && !r.processo) return false;
       if (!q) return true;
-      return buscaCliente(r, clQ);
+      return buscaCliente(r, clQ) || (qd.length >= 3 && (digits(r.processo).indexOf(qd) >= 0 || digits(r.uc).indexOf(qd) >= 0));
     }).sort(function(a, b){ return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'); });
-    $('cl-count').textContent = lista.length + (lista.length === 1 ? ' cliente' : ' clientes') + (clEtapa ? ' em ' + nomeEtapa(clEtapa).toLowerCase() : ' com processo');
+    $('cl-count').textContent = lista.length + (lista.length === 1 ? ' cliente' : ' clientes') + (clEtapa ? ' em ' + nomeEtapa(clEtapa).toLowerCase() : ' no total');
     box.innerHTML = '<div class="row head"><div>Cliente</div><div>CPF</div><div>Processo</div><div>Contato</div><div>Audiência</div><div>Situação</div><div></div></div>' +
       (lista.length ? '' : '<div class="empty">Nenhum cliente encontrado.</div>') +
       lista.map(function(r){
@@ -6131,7 +6131,7 @@ a.rep-st.ok{text-decoration:none}
     } catch(err){ toast(errMsg(err)); }
     finally { $('av-save').disabled = false; }
   });
-  var VIEWS = { g: ['tab-painel', 'view-painel'], d: ['tab-cad', 'view-cad'], n: ['tab-novo', 'view-novo'], c: ['tab-clientes', 'view-clientes'], f: ['tab-fin', 'view-fin'], r: ['tab-ret', 'view-ret'], t: ['tab-ct', 'view-ct'], h: ['tab-aud', 'view-aud'], e: ['tab-equipe', 'view-equipe'], i: ['tab-integ', 'view-integ'] };
+  var VIEWS = { g: ['tab-painel', 'view-painel'], l: ['tab-lista', 'view-lista'], d: ['tab-cad', 'view-cad'], n: ['tab-novo', 'view-novo'], c: ['tab-clientes', 'view-clientes'], f: ['tab-fin', 'view-fin'], r: ['tab-ret', 'view-ret'], t: ['tab-ct', 'view-ct'], h: ['tab-aud', 'view-aud'], e: ['tab-equipe', 'view-equipe'], i: ['tab-integ', 'view-integ'] };
   var TITULOS = {
     g: ['Painel', 'Visão geral da Queda de Energia por leva (cada leva é um mutirão de audiências): resultados, renovação e todos os clientes'],
     d: ['Cadastro', 'Clientes em cadastro, ainda sem protocolo · Ações contra a Âmbar Energia, Alvarães/AM'],
