@@ -1674,12 +1674,15 @@ body{font-family:var(--font)}
 /* menu lateral: fica recolhido (só ícones) e abre sozinho ao passar o mouse */
 @media (min-width:901px){
   /* a lateral empurra a página (não cobre): a coluna acompanha a largura do menu */
-  #app.app,#app.app.collapsed{grid-template-columns:auto minmax(0,1fr)}
-  #app .side{position:sticky;top:0;width:64px;height:100vh;z-index:20;transition:width .26s cubic-bezier(.22,.8,.24,1),border-radius .26s ease;overflow-x:hidden;border-radius:0 18px 18px 0!important}
+  /* fluidez: só o menu anima; a página se ajusta uma única vez (antes de abrir / depois de fechar) */
+  #app.app,#app.app.collapsed{grid-template-columns:minmax(0,1fr)}
+  #app .side{position:fixed;left:0;top:0;bottom:0;width:64px;height:100vh;z-index:20;transition:width .22s cubic-bezier(.2,.8,.2,1);will-change:width;contain:layout paint;overflow-x:hidden;border-radius:0 18px 18px 0!important}
   #app.app:not(.collapsed) .side{width:240px}
   #app .side-scrim{display:none!important}
+  #app .main{margin-left:64px}
+  #app.side-largo .main{margin-left:240px}
   #app .side .nav > .tab:first-child{margin-top:6px}
-  #app .main{grid-column:2;grid-row:1}
+  #app .main{grid-column:1;grid-row:1}
   #app #btn-side{display:none}
   #app .side .nav{padding:4px 8px}
   #app .side .nav button{border-radius:10px!important;padding:0 14px;white-space:nowrap}
@@ -7047,10 +7050,17 @@ a.rep-st.ok{text-decoration:none}
     var app = $('app'), b = $('btn-side'); if (!app || !b) return;
     function aplicar(rec){ app.classList.toggle('collapsed', rec); b.setAttribute('aria-expanded', String(!rec)); b.title = rec ? 'Mostrar o menu' : 'Esconder o menu'; b.setAttribute('aria-label', b.title); }
     // padrão (04/12/2026): no computador o menu fica recolhido e abre sozinho ao passar o mouse
-    var side = $('side'), mq = window.matchMedia('(min-width:901px)'), tmr = null;
+    var side = $('side'), mq = window.matchMedia('(min-width:901px)'), tmr = null, tmrL = null;
+    // a página muda de largura uma vez só: antes de o menu abrir e depois de ele fechar (sem recalcular a tela a cada quadro)
+    var aplicar0 = aplicar;
+    aplicar = function(rec){
+      clearTimeout(tmrL);
+      if (!rec){ app.classList.add('side-largo'); requestAnimationFrame(function(){ aplicar0(false); }); }
+      else { aplicar0(true); tmrL = setTimeout(function(){ if (app.classList.contains('collapsed')) app.classList.remove('side-largo'); }, 230); }
+    };
     aplicar(true);
-    function abrir(){ clearTimeout(tmr); tmr = setTimeout(function(){ if (mq.matches) aplicar(false); }, 120); }
-    function fechar(){ clearTimeout(tmr); tmr = setTimeout(function(){ aplicar(true); }, 180); }
+    function abrir(){ clearTimeout(tmr); tmr = setTimeout(function(){ if (mq.matches) aplicar(false); }, 150); }
+    function fechar(){ clearTimeout(tmr); tmr = setTimeout(function(){ aplicar(true); }, 250); }
     side.addEventListener('mouseenter', abrir);
     side.addEventListener('mouseleave', fechar);
     side.addEventListener('focusin', abrir);
