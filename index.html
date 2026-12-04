@@ -1834,8 +1834,40 @@ a.rep-st.ok{text-decoration:none}
 .cli-kpi-acoes{font-size:12px;font-weight:500;color:var(--ink-3);letter-spacing:0}
 .cli-acoes-tag{border:1px solid var(--line-2);background:none;color:var(--ink-2);font:inherit;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;cursor:pointer;margin-left:6px}
 .cli-acoes-tag:hover,.cli-acoes-tag[aria-expanded="true"]{color:var(--ink);border-color:var(--ink-3)}
-#cl-list .row.cli-sub{background:var(--soft);font-size:12px;min-height:36px}
-#cl-list .row.cli-sub .name{font-size:12.5px;font-weight:500;padding-left:14px}
+#cl-list .row{grid-template-columns:minmax(0,2.4fr) minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1.4fr) 28px!important;align-items:center}
+#cl-list .row.cli-row{cursor:pointer;min-height:56px;transition:background .12s}
+#cl-list .row.cli-row:hover{background:var(--soft)}
+#cl-list .row.cli-row:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+#cl-list .cli-seta svg{transform:rotate(-90deg);color:var(--ink-3)}
+#cl-list .row.cli-row:hover .cli-seta svg{color:var(--ink)}
+#cl-list .name{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600}
+.cli-acoes-tag{cursor:default}
+.cli-etapa{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--c) 14%,transparent);white-space:nowrap}
+.cli-etapa i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+#dlg-cli{width:min(760px,calc(100vw - 32px));border-radius:18px}
+.cc{padding:22px 24px 24px;display:flex;flex-direction:column;gap:18px}
+.cc-top{display:flex;gap:16px;align-items:center}
+.cc-av{width:56px;height:56px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--soft);color:var(--ink);font-weight:700;font-size:19px;object-fit:cover}
+.cc-tit{flex:1;min-width:0}
+.cc-tit h2{margin:0;font-size:20px;line-height:1.25}
+.cc-sub{color:var(--ink-3);font-size:13px;margin-top:2px}
+.cc-sub2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.cc-x{align-self:flex-start}
+.cc-tag{font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink-2)}
+.cc-tag.ok{border-color:transparent;background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--ink)}
+.cc-bts{display:flex;gap:8px;flex-wrap:wrap}
+.cc-sec{border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.cc-st{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+.cc-g{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+.cc-i{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-bottom:1px dashed var(--line);min-width:0}
+.cc-i.full{grid-column:1/-1}
+.cc-i span{font-size:11px;color:var(--ink-3);font-weight:600}
+.cc-i b{font-size:13.5px;font-weight:500;overflow-wrap:anywhere}
+.cc-acao{border-radius:12px;background:var(--soft);padding:12px 14px;margin-top:10px}
+.cc-acao-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cc-acao-h .ico-btn{margin-left:auto}
+.cc-acao .cc-i{border-bottom-color:var(--line-2)}
+@media (max-width:640px){ .cc-g{grid-template-columns:1fr} .cc{padding:18px} }
 .cli-perfil{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:24px}
 .cli-col{display:flex;flex-direction:column;gap:12px;min-width:0}
 .cli-col-t{font-size:13px;font-weight:600;color:var(--ink)}
@@ -2630,6 +2662,8 @@ a.rep-st.ok{text-decoration:none}
     </div>
   </form>
 </dialog>
+
+<dialog id="dlg-cli" aria-label="Card do cliente"></dialog>
 
 <dialog id="dlg-aviso">
   <form class="f" id="form-aviso" novalidate>
@@ -4243,34 +4277,72 @@ a.rep-st.ok{text-decoration:none}
       if (!q) return true;
       return r._acoes.some(function(x){ return buscaCliente(x, clQ) || (qd.length >= 3 && (digits(x.processo).indexOf(qd) >= 0 || digits(x.uc).indexOf(qd) >= 0)); });
     }).sort(function(a, b){ return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'); });
-    var subLinhas = function(p){
-      return p._acoes.map(function(x, k){
-        var ren = x.renovacao || k < p._acoes.length - 1;
-        return '<div class="row cli-sub">' +
-          '<div class="c-name"><div class="name">' + (ren ? 'Renovação' : 'Ação original') + (k === 0 ? ' · mais recente' : '') + '</div></div>' +
-          '<div><span class="lbl">Protocolo</span><div class="val">' + (x.protocolo ? fmtDate(String(x.protocolo).slice(0, 10)) : '—') + '</div></div>' +
-          '<div><span class="lbl">Processo</span><div class="val" style="font-size:12.5px">' + esc(x.processo || '—') + '</div></div>' +
-          '<div></div>' +
-          '<div><span class="lbl">Audiência</span><div class="val">' + (x.audData ? fmtShort(x.audData) : '—') + '</div></div>' +
-          '<div><span class="lbl">Situação</span><div class="val" style="font-size:12.5px">' + esc(situacaoTexto(x)) + '</div></div>' +
-          '<div class="c-act"><button type="button" class="ico-btn" data-act="edit" data-id="' + esc(x.id) + '" title="Editar esta ação" aria-label="Editar esta ação"><svg class="i"><use href="#i-pencil"/></svg></button></div>' +
-        '</div>';
-      }).join('');
-    };
+    clVisiveis = {};
+    lista.forEach(function(p){ clVisiveis[p._chave] = p; });
     $('cl-count').textContent = lista.length + (lista.length === 1 ? ' cliente' : ' clientes') + (clEtapa ? ' em ' + nomeEtapa(clEtapa).toLowerCase() : ' no total');
-    box.innerHTML = '<div class="row head"><div>Cliente</div><div>CPF</div><div>Processo</div><div>Contato</div><div>Audiência</div><div>Situação</div><div></div></div>' +
+    box.innerHTML = '<div class="row head"><div>Cliente</div><div>CPF</div><div>Prospectador</div><div>Situação</div><div></div></div>' +
       (lista.length ? '' : '<div class="empty">Nenhum cliente encontrado.</div>') +
       lista.map(function(r){
-        return '<div class="row">' +
-          '<div class="c-name"><div class="name"><span>' + esc(r.nome) + '</span>' + (r._acoes.length > 1 ? '<button type="button" class="cli-acoes-tag" data-acoes="' + esc(r._chave) + '" aria-expanded="' + !!clPessoaAberta[r._chave] + '" title="Ver a ação original e as renovações">' + r._acoes.length + ' ações</button>' : '') + pastaIco(r) + (r.conferirDados ? '<span class="campo-tag" title="Cadastrado pelo celular do prospectador. Confira nome, CPF e endereço com os documentos da pasta e salve o cadastro.">Celular · conferir</span>' : '') + '</div><div class="addr">' + esc(r.endereco || 'Endereço não informado') + '</div></div>' +
-          '<div><span class="lbl">CPF</span><div class="val">' + esc(r.cpf || '—') + '</div></div>' +
-          '<div><span class="lbl">Processo</span><div class="val" style="font-size:12.5px">' + esc(r.processo || '—') + '</div></div>' +
-          '<div><span class="lbl">Contato</span>' + telCell(r) + '</div>' +
-          '<div><span class="lbl">Audiência</span><div class="val">' + (r.audData ? fmtShort(r.audData) + (r.audHora ? ' · ' + esc(r.audHora) : '') : '—') + '</div>' + (r.online ? '<div class="mini roxo">Online</div>' : '') + '</div>' +
-          '<div><span class="lbl">Situação</span><div class="val" style="font-size:12.5px">' + esc(situacaoTexto(r)) + '</div>' + tribunalLinha(r) + '</div>' +
-          '<div class="c-act"><button type="button" class="ico-btn" data-act="edit" data-id="' + esc(r.id) + '" title="Editar cadastro" aria-label="Editar ' + esc(r.nome) + '"><svg class="i"><use href="#i-pencil"/></svg></button></div>' +
-        '</div>' + (r._acoes.length > 1 && clPessoaAberta[r._chave] ? subLinhas(r) : '');
+        var cid = cliCidade(r);
+        return '<div class="row cli-row" role="button" tabindex="0" data-cli="' + esc(r._chave) + '" title="Abrir o card de ' + esc(r.nome) + '">' +
+          '<div class="c-name"><div class="name"><span>' + esc(r.nome) + '</span>' + (r._acoes.length > 1 ? '<span class="cli-acoes-tag" title="Ação original e renovações">' + r._acoes.length + ' ações</span>' : '') + (r.conferirDados ? '<span class="campo-tag">Conferir</span>' : '') + '</div>' + (cid ? '<div class="addr">' + esc(cid) + '</div>' : '') + '</div>' +
+          '<div><span class="lbl">CPF</span><div class="val tnum">' + esc(r.cpf || '—') + '</div></div>' +
+          '<div><span class="lbl">Prospectador</span><div class="val">' + esc(primeiroUltimo(prospName(r.responsavelId) || '') || '—') + '</div></div>' +
+          '<div><span class="lbl">Situação</span>' + etapaPill(r) + '</div>' +
+          '<div class="c-act cli-seta" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></div>' +
+        '</div>';
       }).join('');
+  }
+  var clVisiveis = {};
+  function cliCidade(r){
+    var e = String(r.endereco || '').trim(); if (!e) return '';
+    var p = e.split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+    return p.length > 1 ? p[p.length - 1] : '';
+  }
+  function etapaPill(r){
+    var k = etapa(r), e = ETAPAS.filter(function(x){ return x[0] === k; })[0] || ETAPAS[0];
+    return '<span class="cli-etapa" style="--c:var(' + e[2] + ')"><i></i>' + esc(e[1]) + '</span>';
+  }
+  // card do cliente: dados da pessoa e todas as ações (original e renovações)
+  function abrirCardCliente(chave){
+    var p = clVisiveis[chave] || cliPessoas().filter(function(x){ return x._chave === chave; })[0];
+    if (!p) return;
+    var dlgC = $('dlg-cli');
+    var via = clienteVia(p);
+    var tel = (p.contato && fmtTel(p.contato)) || (via ? 'pelo número de ' + via.nome + ' (' + via.contato + ')' : '');
+    var idade = cliIdade(p);
+    var ini = String(p.nome || '?').trim().split(/\s+/).filter(Boolean);
+    ini = ((ini[0] || '?')[0] + (ini.length > 1 ? ini[ini.length - 1][0] : '')).toUpperCase();
+    var fotoOk = /^data:image\/(jpeg|png);base64,/.test(p.fotoCliente || '');
+    var item = function(rot, v){ v = v == null ? '' : String(v).trim(); return '<div class="cc-i"><span>' + rot + '</span><b>' + (v ? esc(v) : '—') + '</b></div>'; };
+    var acoes = p._acoes.map(function(x, k){
+      var ren = x.renovacao || k < p._acoes.length - 1;
+      var aud = x.audData ? fmtDate(x.audData) + (x.audHora ? ' às ' + x.audHora : '') + ' · ' + (x.online ? 'online' : 'presencial') : '';
+      var res = { procedente: 'Procedente', faltou: 'Faltou', conclusos: 'Conclusos', improcedente: 'Improcedente' }[resAud(x)] || '';
+      return '<div class="cc-acao">' +
+        '<div class="cc-acao-h"><b>' + (ren ? 'Renovação' : 'Ação original') + '</b>' + (k === 0 && p._acoes.length > 1 ? '<span class="cc-tag">mais recente</span>' : '') + etapaPill(x) +
+          '<button type="button" class="ico-btn" data-act="edit" data-id="' + esc(x.id) + '" title="Editar esta ação" aria-label="Editar esta ação"><svg class="i"><use href="#i-pencil"/></svg></button></div>' +
+        '<div class="cc-g">' + item('Processo', x.processo) + item('Protocolado em', x.protocolo ? fmtDate(String(x.protocolo).slice(0, 10)) : '') +
+          item('Unidade consumidora', x.uc) + item('Período', x.periodo) + item('Audiência', aud) + item('Resultado', res) + '</div>' +
+        tribunalLinha(x) +
+      '</div>';
+    }).join('');
+    dlgC.innerHTML = '<div class="cc">' +
+      '<div class="cc-top">' + (fotoOk ? '<img class="cc-av" src="' + p.fotoCliente + '" alt="">' : '<div class="cc-av">' + esc(ini) + '</div>') +
+        '<div class="cc-tit"><h2>' + esc(p.nome || 'Sem nome') + '</h2><div class="cc-sub">' + esc(p.cpf || 'CPF não informado') + (cliCidade(p) ? ' · ' + esc(cliCidade(p)) : '') + '</div><div class="cc-sub2">' + etapaPill(p) + (p._ativo ? '<span class="cc-tag ok">Processo ativo</span>' : '<span class="cc-tag">Sem processo ativo</span>') + '</div></div>' +
+        '<button type="button" class="ico-btn cc-x" data-fechar aria-label="Fechar"><span aria-hidden="true" style="font-size:20px;line-height:1">&times;</span></button></div>' +
+      '<div class="cc-bts">' + (p.pastaUrl ? '<a class="btn" href="' + esc(p.pastaUrl) + '" target="_blank" rel="noopener"><svg class="i"><use href="#i-folder"/></svg>Pasta no Drive</a>' : '') +
+        (digits(p.contato).length >= 10 ? '<a class="btn" href="https://wa.me/55' + digits(p.contato) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
+        '<button type="button" class="btn primary" data-act="edit" data-id="' + esc(p.id) + '"><svg class="i"><use href="#i-pencil"/></svg>Editar cadastro</button></div>' +
+      '<div class="cc-sec"><div class="cc-st">Dados pessoais</div><div class="cc-g">' +
+        item('Telefone', tel) + item('Nascimento', p.nascimento ? fmtAny(String(p.nascimento).slice(0, 10)) + (idade != null ? ' · ' + idade + ' anos' : '') : '') +
+        item('RG', p.rg) + item('Prospectador', prospName(p.responsavelId)) +
+        '<div class="cc-i full"><span>Endereço</span><b>' + esc(p.endereco || '—') + '</b></div>' +
+        item('Chegou ao escritório', p._entrada ? fmtAny(p._entrada.slice(0, 10)) : '') + item('Observações', p.obs) +
+      '</div></div>' +
+      '<div class="cc-sec"><div class="cc-st">' + (p._acoes.length > 1 ? p._acoes.length + ' ações' : 'Ação') + '</div>' + acoes + '</div>' +
+    '</div>';
+    if (!dlgC.open) dlgC.showModal();
   }
   function isAdmin(){ return !!(state.me && state.me.funcao === 'admin'); }
 
@@ -6244,7 +6316,15 @@ a.rep-st.ok{text-decoration:none}
   }
   ['list', 'p-list', 'r-list', 'cl-list'].forEach(function(id){ $(id).addEventListener('click', listClick); });
   $('cl-q').addEventListener('input', function(e){ clQ = e.target.value.trim(); renderLista(); });
-  $('cl-list').addEventListener('click', function(e){ var b = e.target.closest('[data-acoes]'); if (!b) return; var k = b.dataset.acoes; if (clPessoaAberta[k]) delete clPessoaAberta[k]; else clPessoaAberta[k] = 1; renderLista(); });
+  $('cl-list').addEventListener('click', function(e){ if (e.target.closest('a,button,input,select')) return; var l = e.target.closest('[data-cli]'); if (l) abrirCardCliente(l.dataset.cli); });
+  $('cl-list').addEventListener('keydown', function(e){ if (e.key !== 'Enter' && e.key !== ' ') return; var l = e.target.closest('[data-cli]'); if (!l || l !== e.target) return; e.preventDefault(); abrirCardCliente(l.dataset.cli); });
+  $('dlg-cli').addEventListener('click', function(e){
+    if (e.target === this || e.target.closest('[data-fechar]')) { this.close(); return; }
+    var b = e.target.closest('[data-act="edit"],[data-act="visto"]'); if (!b) return;
+    var r = todasRows().find(function(x){ return x.id === b.dataset.id; }); if (!r) return;
+    if (b.dataset.act === 'edit'){ this.close(); openForm(r); return; }
+    var d = this; patchRow(r.id, { tribunalNovidade: null }).then(function(){ b.remove(); }, function(err){ toast(errMsg(err)); });
+  });
   $('cli-kpis').addEventListener('click', function(e){ var b = e.target.closest('[data-cliativo]'); if (!b) return; var k = b.dataset.cliativo; clAtivo = k && clAtivo !== k ? k : ''; clEtapa = ''; renderLista(); });
   $('cl-etapas').addEventListener('click', function(e){ var b = e.target.closest('[data-etapa]'); if (!b) return; clEtapa = clEtapa === b.dataset.etapa ? '' : b.dataset.etapa; renderLista(); });
 
