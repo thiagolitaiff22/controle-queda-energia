@@ -2399,6 +2399,18 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 .cc .cc-foto{width:104px!important;height:104px!important;border-radius:18px!important}
 .cc .cc-ini{font-family:var(--font-tit);font-size:34px!important;font-weight:700!important}
 .cc .cc-tit h2{font-size:26px!important;line-height:1.05}
+/* histórico da ação no card (clientes_eventos) */
+.cc-hist-d{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.cc-hist-d summary{cursor:pointer;font-size:12.5px;color:var(--ink-3);font-weight:500;list-style:none;display:inline-flex;align-items:center;gap:6px}
+.cc-hist-d summary::-webkit-details-marker{display:none}
+.cc-hist-d summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform var(--t,150ms)}
+.cc-hist-d[open] summary::before{transform:rotate(45deg)}
+.cc-hist-d summary:hover{color:var(--ink-2)}
+.cc-hist-d ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:7px}
+.cc-hist-d li{display:grid;grid-template-columns:86px 1fr auto;gap:10px;font-size:12.5px;align-items:baseline}
+.cc-hist-d time{color:var(--ink-3);font-variant-numeric:tabular-nums}
+.cc-hist-d li span{color:var(--ink-2)}
+.cc-hist-d small{color:var(--ink-3);font-size:11.5px}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -4423,7 +4435,11 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       if (digits(num).length !== 20){ robo.atual = null; await roboLogar(m.id, 'Revisar: protocolou, mas não li o número do processo. Confira no PROJUDI.', { st: 'revisar', url: u }); renderCad(); robo.pausado = true; roboBarra(); return; }
       var outro = todasRows().filter(function(x){ return x.id !== m.id && digits(x.processo) === digits(num); })[0];
       try {
-        await patchRow(m.id, { processo: num, protocolo: iso(new Date()), atualizadoEm: new Date().toISOString() });
+        var rr = await SB.rpc('protocolo_registrar', { p_cliente: m.id, p_processo: num, p_protocolo: iso(new Date()) });
+        if (rr.error) throw rr.error;
+        if (rr.data && rr.data.erro) throw { message: rr.data.erro };
+        if (rr.data && rr.data.processo) num = rr.data.processo;
+        delete evCache[m.id];
         await roboLogar(m.id, 'Protocolado: processo ' + num + (outro ? ' (atenção: o mesmo número está em ' + outro.nome + ')' : ''), { st: 'feito', url: u });
         robo.feitos++;
       } catch(err){ await roboLogar(m.id, 'Revisar: protocolado ' + num + ', mas não gravou no BI (' + errMsg(err) + ')', { st: 'revisar' }); robo.pausado = true; }
@@ -5084,7 +5100,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
           '<button type="button" class="ico-btn" data-act="edit" data-id="' + esc(x.id) + '" title="Editar esta ação" aria-label="Editar esta ação">' + ico('i-pencil') + '</button></div>' +
         passosAcao(x) +
         '<div class="cc-ev-g">' + dado('Processo', x.processo) + dado('Unidade consumidora', x.uc) + dado('Período', x.periodo) + dado('Audiência', aud) + dado('Resultado', res) + '</div>' +
-        tribunalLinha(x) +
+        tribunalLinha(x) + '<div class="cc-hist" data-hist="' + esc(x.id) + '"></div>' +
       '</div></li>';
     }).join('');
     var bt = function(href, ic, txt, prim){ return '<a class="cc-bt' + (prim ? ' prim' : '') + '" href="' + esc(href) + '"' + (/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : '') + '>' + ico(ic) + '<span>' + txt + '</span></a>'; };
@@ -5118,6 +5134,49 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     dlgC.dataset.chave = chave;
     if (!dlgC.open) dlgC.showModal();
     dlgC.scrollTop = reabrir ? rolagem : 0; encherFotos(dlgC);
+    cardEventos(p._acoes.map(function(x){ return x.id; }), dlgC);
+  }
+  // histórico de cada ação: os marcos que o banco grava a cada alteração (data e quem fez)
+  var evCache = {};
+  var EV_T = { cadastro: 'Cadastrado', processo: 'Número do processo lançado', protocolo: 'Protocolado', pauta: 'Audiência marcada', resultado: 'Resultado lançado',
+    comparecimento: 'Comparecimento', concluso: 'Conclusos', embargos: 'Embargos', pagamento: 'Pagamento', 'dinheiro na conta': 'Dinheiro na conta', repasse: 'Repasse', descarte: 'Descartado', arquivamento: 'Arquivado' };
+  function evTexto(e){
+    var v = e.para, t = EV_T[e.marco] || e.marco;
+    var txt = typeof v === 'string' ? v : (v === true ? 'sim' : '');
+    if (e.marco === 'pauta') return v ? 'Audiência marcada para ' + fmtDate(String(v).slice(0, 10)) : 'Audiência desmarcada';
+    if (e.marco === 'protocolo') return 'Protocolado' + (txt && /^\d{4}-\d{2}-\d{2}/.test(txt) ? ' em ' + fmtDate(txt.slice(0, 10)) : '');
+    if (e.marco === 'processo') return txt ? 'Processo ' + txt : 'Número do processo apagado';
+    if (e.marco === 'resultado') return txt ? 'Resultado: ' + ({ procedente: 'procedente', parcial: 'procedente em parte', improcedente: 'improcedente', extinto: 'extinto', ausente: 'faltou', aguardando: 'conclusos' }[txt] || txt) : 'Resultado apagado';
+    if (e.marco === 'pagamento') return 'Pagamento: ' + ({ aguardando: 'aguardando', alvara_expedido: 'alvará expedido', alvara_enviado: 'alvará enviado', pago: 'pago' }[txt] || txt || 'apagado');
+    if (e.marco === 'comparecimento') return txt === 'faltou' ? 'Faltou à audiência' : txt === 'compareceu' ? 'Compareceu à audiência' : 'Comparecimento: ' + (txt || 'apagado');
+    if (e.marco === 'embargos') return txt === 'opostos' ? 'Embargos opostos' : 'Embargos: ' + (txt || 'apagado');
+    return t;   // dinheiro na conta e repasse: sem valores fora do Financeiro
+  }
+  function evQuem(por){ por = String(por || ''); if (!por || /^[0-9a-f-]{30,}$/i.test(por)) return ''; return por.indexOf('@') > 0 ? por.split('@')[0] : por; }
+  function pintarEventos(root){
+    Array.prototype.forEach.call(root.querySelectorAll('[data-hist]'), function(el){
+      var lista = evCache[el.dataset.hist]; if (!lista || !lista.ev.length){ el.innerHTML = ''; return; }
+      // protocolo sem data no cadastro: usa a data em que o número do processo entrou no banco
+      var pe = lista.ev.filter(function(e){ return (e.marco === 'protocolo' || e.marco === 'processo') && e.para; })[0], b = el.closest('.cc-ev-b');
+      var sp = b && b.querySelector('.cc-passos li:nth-child(2) span');
+      if (pe && sp && sp.textContent === 'protocolada') sp.textContent = fmtDate(String(pe.em).slice(0, 10));
+      el.innerHTML = '<details class="cc-hist-d"><summary>Histórico · ' + lista.ev.length + (lista.ev.length === 1 ? ' registro' : ' registros') + '</summary><ul>' + lista.ev.slice().reverse().map(function(e){
+        var d = String(e.em || ''), q = evQuem(e.por);
+        return '<li><time>' + (d ? fmtDate(d.slice(0, 10)) : '') + '</time><span>' + esc(evTexto(e)) + '</span>' + (q ? '<small>' + esc(q) + '</small>' : '') + '</li>';
+      }).join('') + '</ul></details>';
+    });
+  }
+  async function cardEventos(ids, root){
+    pintarEventos(root);
+    var faltam = ids.filter(function(id){ return !evCache[id] || Date.now() - evCache[id].em > 30000; });
+    if (!faltam.length) return;
+    try {
+      var r = await SB.from('clientes_eventos').select('cliente_id,em,por,marco,para').in('cliente_id', faltam).order('em', { ascending: true });
+      if (!r || r.error || !Array.isArray(r.data)) return;
+      faltam.forEach(function(id){ evCache[id] = { em: Date.now(), ev: [] }; });
+      r.data.forEach(function(e){ if (evCache[e.cliente_id]) evCache[e.cliente_id].ev.push(e); });
+      if (root.open) pintarEventos(root);
+    } catch(e){}
   }
   function isAdmin(){ return !!(state.me && state.me.funcao === 'admin'); }
 
@@ -6249,7 +6308,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   async function renderPainel(){
     if (state.view !== 'g' || !$('view-painel')) return;
     var todosP = todasRows().filter(function(r){ return !r.descartado; });
-    pintarLevas(todosP);
+    pintarLevas(todosP); carregarFunilBD();
     var rows = pnLeva === '' ? todosP : todosP.filter(function(r){ return semanaAud(r) === pnLeva; });
     var prot = rows.filter(function(r){ return String(r.processo || '').trim(); });
     var realiz = rows.filter(function(r){ return r.audData && jaRealizada(r); });
@@ -6318,7 +6377,9 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var pagos = rows.filter(function(r){ return r.pagamento === 'pago'; }).length;
     var ETP = [['Cadastrados', rows.length, '--ink-2', 'entraram pelo aplicativo ou no escritório'], ['Protocolados', prot.length, '--blue', 'com número de processo'], ['Com pauta', comPauta, '--purple', 'audiência marcada'],
       ['Audiência feita', realiz.length, '--purple', 'a data já passou'], ['Procedentes', proc.length, '--green', 'ganharam na audiência'], ['Pagos', pagos, '--green', 'dinheiro na conta']];
-    var topo = Math.max(1, rows.length);
+    var FB = pnLeva === '' && funilBD ? funilAcumulado(funilBD) : null;
+    if (FB) [FB.tot, FB.prot, FB.pauta, FB.feita, FB.proc, FB.pagos].forEach(function(v, i){ ETP[i][1] = v; });
+    var topo = Math.max(1, ETP[0][1]);
     $('pn-pipe').innerHTML = ETP.map(function(e, i){
       var conv = i ? (ETP[i - 1][1] ? Math.round(e[1] / ETP[i - 1][1] * 100) : 0) : null;
       return '<li style="--c:var(' + e[2] + ')"><div class="pipe-n tnum">' + e[1] + '</div><div class="pipe-l">' + e[0] + '</div><div class="pipe-s">' + e[3] + '</div>' +
@@ -6358,6 +6419,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 
     // funil
     var FUN = [['Clientes', rows.length], ['Protocolados', prot.length], ['Com audiência', rows.filter(function(r){ return r.audData; }).length], ['Audiência realizada', realiz.length], ['Procedentes', proc.length], ['Conclusos', rows.filter(function(r){ return resAud(r) === 'conclusos'; }).length], ['Faltaram', rows.filter(function(r){ return resAud(r) === 'faltou'; }).length], ['Improcedentes', improc.length]];
+    if (FB) FUN = [['Clientes', FB.tot], ['Protocolados', FB.prot], ['Com audiência', FB.pauta], ['Audiência realizada', FB.feita], ['Procedentes', FB.proc], ['Conclusos', FB.conclusos], ['Faltaram', FB.faltou], ['Improcedentes', FB.improc]];
 
     // resultado por audiência (já realizadas)
     var S = {}; realiz.forEach(function(r){ var k = chaveSessao(r); (S[k] = S[k] || { p: 0, c: 0, f: 0, i: 0 }); var x = resAud(r); if (x === 'procedente') S[k].p++; else if (x === 'faltou') S[k].f++; else if (x === 'improcedente') S[k].i++; else S[k].c++; });
@@ -6398,6 +6460,29 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 
   /* Painel: levas (cada leva = uma semana de audiências) */
   var pnLeva = '';
+  // funil vindo do banco (view funil_resumo): a contagem oficial por etapa; se não carregar, a tela conta sozinha
+  var funilBD = null, funilBDem = 0, funilBDcarregando = false;
+  async function carregarFunilBD(){
+    if (typeof SB === 'undefined' || !SB || !state.me || funilBDcarregando || Date.now() - funilBDem < 15000) return;
+    funilBDcarregando = true;
+    try {
+      var r = await SB.from('funil_resumo').select('etapa,total');
+      if (r && !r.error && Array.isArray(r.data) && r.data.length){
+        var m = {}; r.data.forEach(function(x){ m[x.etapa] = +x.total || 0; });
+        var mudou = JSON.stringify(m) !== JSON.stringify(funilBD);
+        funilBD = m; funilBDem = Date.now();
+        if (mudou && state.view === 'g' && pnLeva === '') renderPainel();
+      } else funilBDem = Date.now();
+    } catch(e){ funilBDem = Date.now(); }
+    finally { funilBDcarregando = false; }
+  }
+  // quantos chegaram a cada etapa, a partir da contagem por etapa atual
+  function funilAcumulado(m){
+    var g = function(k){ return m[k] || 0; }, tot = Object.keys(m).reduce(function(a, k){ return a + m[k]; }, 0);
+    var prot = tot - g('cadastrado'), pauta = prot - g('protocolado'), feita = pauta - g('marcada');
+    return { tot: tot, prot: prot, pauta: pauta, feita: feita, proc: g('procedente') + g('embargos') + g('alvara') + g('pago'), pagos: g('pago'),
+      conclusos: g('conclusos'), faltou: g('faltou'), improc: g('improcedente') };
+  }
   function semanaAud(r){
     if (!r.audData) return 'sem';
     var d = parseDate(String(r.audData).slice(0, 10)); if (!d) return 'sem';
