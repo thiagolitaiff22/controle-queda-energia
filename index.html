@@ -1673,11 +1673,11 @@ body{font-family:var(--font)}
 
 /* menu lateral: fica recolhido (só ícones) e abre sozinho ao passar o mouse */
 @media (min-width:901px){
-  #app.app,#app.app.collapsed{grid-template-columns:64px minmax(0,1fr)}
-  #app .side{position:fixed;left:0;top:0;bottom:0;width:64px;height:100vh;z-index:30;transition:width .26s cubic-bezier(.22,.8,.24,1),box-shadow .26s ease,border-radius .26s ease;overflow-x:hidden}
-  #app.app:not(.collapsed) .side{width:240px;border-radius:0 22px 22px 0!important;border-right:1px solid var(--line-2)!important;box-shadow:12px 0 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.03)}
-  #app .side-scrim{display:block!important;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:25;opacity:0;pointer-events:none;transition:opacity .26s ease}
-  #app.app:not(.collapsed) .side-scrim{opacity:1}
+  /* a lateral empurra a página (não cobre): a coluna acompanha a largura do menu */
+  #app.app,#app.app.collapsed{grid-template-columns:auto minmax(0,1fr)}
+  #app .side{position:sticky;top:0;width:64px;height:100vh;z-index:20;transition:width .26s cubic-bezier(.22,.8,.24,1),border-radius .26s ease;overflow-x:hidden;border-radius:0 18px 18px 0!important}
+  #app.app:not(.collapsed) .side{width:240px}
+  #app .side-scrim{display:none!important}
   #app .side .nav > .tab:first-child{margin-top:6px}
   #app .main{grid-column:2;grid-row:1}
   #app #btn-side{display:none}
