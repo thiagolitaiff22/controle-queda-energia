@@ -2165,6 +2165,14 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
 .cli-renov.logo{color:var(--amber)!important}
 .cli-renov.nao{color:var(--ink-3)!important}
 @media (max-width:899px){ #cl-list .row{grid-template-columns:1fr!important} #cl-list .row.head{display:none!important} }
+
+/* ===== Card do cliente em todas as telas ===== */
+.c-name .name{cursor:pointer}
+.c-name .name:hover{text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
+#cl-list .c-name .name:hover,.c-name .name:has(button:hover){text-decoration:none}
+.card-ver{display:inline-grid;place-items:center;width:22px;height:22px;padding:0;margin-right:6px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--ink-3);cursor:pointer;flex:none;vertical-align:middle}
+.card-ver:hover{color:var(--ink);border-color:var(--ink-3)}
+.card-ver .i{width:13px;height:13px}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -3739,7 +3747,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
       }
       audAnt = ka;
       html += '<div class="row' + (clAberto[r.id] ? ' aberto' : '') + '" data-linha="' + esc(r.id) + '">' +
-        '<div class="c-name"><div class="name' + (r.online ? ' online' : '') + '"' + (r.online ? ' title="Audiência online"' : '') + '><button type="button" class="nome-abrir" data-act="abrir" data-id="' + esc(r.id) + '" aria-expanded="' + !!clAberto[r.id] + '" title="Ver os dados do cliente">' + esc(r.nome) + '</button>' + pastaIco(r) + (r.cpf && !cpfValido(r.cpf) ? '<span class="cpf-ruim" title="CPF inválido: confira os dígitos">CPF inválido</span>' : '') + '</div>' +
+        '<div class="c-name"><div class="name' + (r.online ? ' online' : '') + '"' + (r.online ? ' title="Audiência online"' : '') + '>' + cardBtn(r) + '<button type="button" class="nome-abrir" data-act="abrir" data-id="' + esc(r.id) + '" aria-expanded="' + !!clAberto[r.id] + '" title="Ver os dados do cliente">' + esc(r.nome) + '</button>' + pastaIco(r) + (r.cpf && !cpfValido(r.cpf) ? '<span class="cpf-ruim" title="CPF inválido: confira os dígitos">CPF inválido</span>' : '') + '</div>' +
           '<div class="addr">' + (r.cpf ? 'CPF ' + esc(r.cpf) : 'CPF não informado') + '</div></div>' +
         '<div><span class="lbl">Processo</span><div class="val proc-l">' + (r.processo ? '<button type="button" class="copia" data-copiar="' + esc(r.processo) + '" title="Copiar o número do processo">' + esc(r.processo) + '<svg class="i"><use href="#i-copy"/></svg></button>' : '—') + '</div></div>' +
         '<div><span class="lbl">Contato</span>' + telCell(r) + '</div>' +
@@ -4296,6 +4304,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
           // clicar no nome copia o nome; clicar no CPF copia o CPF (sem botõezinhos); a pasta fica na ficha (só aparece aqui quando falta ligar)
           '<button type="button" class="nome-abrir copiavel" data-copiar-nome="' + esc(r.nome) + '" title="Clique para copiar o nome">' + esc(r.nome) + '</button>' +
           (function(){ if (!ehRenovacao(r)) return ''; var a = acaoAnterior(r); return a && a.pastaUrl ? '<a class="tag-renov" href="' + esc(a.pastaUrl) + '" target="_blank" rel="noopener" title="Cliente de renovação: abrir a pasta da ação anterior (' + esc(a.processo || '') + ') com os documentos">Renovação</a>' : '<span class="tag-renov" title="Cliente de renovação">Renovação</span>'; })() +
+          cardBtn(r) +
           (r.identidade === 'cin' ? '<span class="tag-renov" title="Identidade: CIN (Carteira de Identidade Nacional). A foto do CPF não é cobrada.">CIN</span>' : '') +
           (r.pastaUrl ? pastaIco(r) : '<button type="button" class="pasta-falta" data-pasta-cad="' + esc(r.id) + '" title="Pasta não ligada ao cadastro: clique para procurar a pasta dela no Drive" aria-label="Ligar pasta de ' + esc(r.nome) + '"><svg class="i"><use href="#i-folder"/></svg>+</button>') + '</div><div class="addr">' + (r.cpf ? '<button type="button" class="copiavel cpf-txt" data-copiar-cpf="' + esc(r.cpf) + '" title="Clique para copiar o CPF">CPF ' + esc(r.cpf) + '</button>' : 'CPF não informado') + '</div></div>' +
         '<div><span class="lbl">Celular</span>' + telCell(r, true) + '</div>' +
@@ -4788,7 +4797,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
       if (r.embargos === 'opostos') linhas.push(['Embargos', 'opostos pela requerida']);
       if (r.pagamento && PAG[r.pagamento]) linhas.push(['Pagamento', PAG[r.pagamento][0]]);
       if (r.tribunal && r.tribunal.ultimo) linhas.push(['Tribunal', r.tribunal.ultimo.nome + (r.tribunal.ultimo.data ? ' · ' + fmtShort(r.tribunal.ultimo.data) : '')]);
-      return '<div class="bc-item"><div class="bc-top"><span class="bc-nome">' + esc(r.nome) + '</span><span class="bc-etapa" style="--c:var(' + e[2] + ')">' + esc(e[1] || nomeEtapa(etapa(r))) + '</span></div>' +
+      return '<div class="bc-item"><div class="bc-top"><span class="bc-nome">' + cardBtn(r) + esc(r.nome) + '</span><span class="bc-etapa" style="--c:var(' + e[2] + ')">' + esc(e[1] || nomeEtapa(etapa(r))) + '</span></div>' +
         '<dl class="bc-grid">' + linhas.map(function(l){ return '<dt>' + l[0] + '</dt><dd>' + esc(l[1]) + '</dd>'; }).join('') +
         '<dt>Teses</dt><dd><div class="bc-pills">' + (ks.length ? ks.map(function(k){ return '<span>' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span>sem tese registrada</span>') + '</div></dd></dl>' +
         '<button type="button" class="btn bc-acao" data-bc="' + esc(r.id) + '"><svg class="i"><use href="#i-pencil"/></svg>Abrir cadastro</button></div>';
@@ -4947,7 +4956,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
   }
   var repCli = null;
   var dlgRec = $('dlg-rec'), dlgRep = $('dlg-rep');
-  function repInfo(r){ return '<b>' + esc(r.nome) + '</b><span>CPF ' + esc(r.cpf || '—') + ' · Processo ' + esc(r.processo || '—') + '</span>'; }
+  function repInfo(r){ return '<b>' + cardBtn(r) + esc(r.nome) + '</b><span>CPF ' + esc(r.cpf || '—') + ' · Processo ' + esc(r.processo || '—') + '</span>'; }
   function contaRec(v){ var e = v * FIN_ESCRITORIO; return '<div><span>Honorários do escritório (' + Math.round(FIN_ESCRITORIO * 100) + '%)</span><b>' + moedaTxt(e) + '</b></div><div><span>Valor do cliente</span><b>' + moedaTxt(v - e) + '</b></div>'; }
   function abrirRec(r){
     repCli = r; var rc = r.recebimento || {};
@@ -5650,7 +5659,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
       if (aberto) html += '<div class="au-clientes">' + rs.filter(bate).sort(function(a, b){ return String(a.nome).localeCompare(String(b.nome), 'pt'); }).map(function(r){
         var x = RES[resAud(r)];
         var tc = comboDe(r);
-        return '<div class="au-cli"><span>' + esc(r.nome) + '</span><span class="au-tese">' + (tc ? nomeComboHtml(tc) : '<span class="small">sem tese</span>') + '</span><span class="small tnum">' + esc(r.processo || '') + '</span><span class="cad-sit ' + x[1] + '">' + x[0] + '</span></div>';
+        return '<div class="au-cli"><span>' + cardBtn(r) + esc(r.nome) + '</span><span class="au-tese">' + (tc ? nomeComboHtml(tc) : '<span class="small">sem tese</span>') + '</span><span class="small tnum">' + esc(r.processo || '') + '</span><span class="cad-sit ' + x[1] + '">' + x[0] + '</span></div>';
       }).join('') + '</div>';
     });
     box.innerHTML = html;
@@ -5754,7 +5763,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
     $('ct-th-aud').textContent = ctSessao ? 'Tipo' : 'Audiência';
     $('ct-body').innerHTML = lista.slice(0, ctLimite).map(function(r){
       var t = tesesDe(r);
-      return '<tr data-ct="' + esc(r.id) + '"' + (ctAberto[r.id] ? ' class="aberto"' : '') + '><td class="nome' + (r.online ? ' online' : '') + '"' + (r.online ? ' title="Audiência online"' : '') + '><button type="button" class="nome-abrir" data-ct-abrir="' + esc(r.id) + '" title="Ver os dados do cliente">' + esc(r.nome) + '</button><div class="ct-sub">' + (r.cpf ? 'CPF ' + esc(r.cpf) : 'CPF não informado') + '</div></td><td class="n">' + (r.processo ? '<button type="button" class="copia" data-copiar="' + esc(r.processo) + '" title="Copiar o número do processo">' + esc(r.processo) + '<svg class="i"><use href="#i-copy"/></svg></button>' : '—') + '</td><td class="n">' + (!ctSessao && r.audData ? fmtShort(r.audData) + (r.audHora ? ' · ' + esc(r.audHora) : '') : '') + (r.audData ? modoSwitch(r) : '—') + '</td><td><div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span class="al">Sem tese</span>') + '</div></td><td><div class="res-rap" role="group" aria-label="Resultado de ' + esc(r.nome) + '">' + CT_RES.filter(function(x){ return x[0] !== 'improcedente'; }).map(function(x){ return '<button type="button" class="r-' + x[0] + '" data-res="' + x[0] + '" data-id="' + esc(r.id) + '" aria-pressed="' + (resAud(r) === x[0]) + '" title="' + (resAud(r) === x[0] ? 'Clique de novo para apagar' : 'Marcar ' + x[1].toLowerCase()) + '">' + x[1] + '</button>'; }).join('') + '</div>' + (resAud(r) === 'improcedente' ? '<span class="res-imp">Improcedente</span>' : '') + '</td></tr>' + (ctAberto[r.id] ? '<tr class="ct-ficha-row"><td colspan="5">' + fichaCliente(r) + '</td></tr>' : '');
+      return '<tr data-ct="' + esc(r.id) + '"' + (ctAberto[r.id] ? ' class="aberto"' : '') + '><td class="nome' + (r.online ? ' online' : '') + '"' + (r.online ? ' title="Audiência online"' : '') + '>' + cardBtn(r) + '<button type="button" class="nome-abrir" data-ct-abrir="' + esc(r.id) + '" title="Ver os dados do cliente">' + esc(r.nome) + '</button><div class="ct-sub">' + (r.cpf ? 'CPF ' + esc(r.cpf) : 'CPF não informado') + '</div></td><td class="n">' + (r.processo ? '<button type="button" class="copia" data-copiar="' + esc(r.processo) + '" title="Copiar o número do processo">' + esc(r.processo) + '<svg class="i"><use href="#i-copy"/></svg></button>' : '—') + '</td><td class="n">' + (!ctSessao && r.audData ? fmtShort(r.audData) + (r.audHora ? ' · ' + esc(r.audHora) : '') : '') + (r.audData ? modoSwitch(r) : '—') + '</td><td><div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span class="al">Sem tese</span>') + '</div></td><td><div class="res-rap" role="group" aria-label="Resultado de ' + esc(r.nome) + '">' + CT_RES.filter(function(x){ return x[0] !== 'improcedente'; }).map(function(x){ return '<button type="button" class="r-' + x[0] + '" data-res="' + x[0] + '" data-id="' + esc(r.id) + '" aria-pressed="' + (resAud(r) === x[0]) + '" title="' + (resAud(r) === x[0] ? 'Clique de novo para apagar' : 'Marcar ' + x[1].toLowerCase()) + '">' + x[1] + '</button>'; }).join('') + '</div>' + (resAud(r) === 'improcedente' ? '<span class="res-imp">Improcedente</span>' : '') + '</td></tr>' + (ctAberto[r.id] ? '<tr class="ct-ficha-row"><td colspan="5">' + fichaCliente(r) + '</td></tr>' : '');
     }).join('') + (lista.length > ctLimite ? '<tr class="ct-mais-row"><td colspan="5" class="ct-mais"><button type="button" class="btn" id="ct-mais">Mostrar mais ' + Math.min(200, lista.length - ctLimite) + '</button></td></tr>' : '') +
       (!lista.length ? '<tr><td colspan="5" class="ct-mais small">Nenhum cliente encontrado.</td></tr>' : '');
   }
@@ -6088,7 +6097,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
         '<span class="pt-aviso"><span class="pt-aviso-t"><b class="tnum">' + av + '</b> de ' + rs.length + ' avisados' + (rs.length - av ? ' · <em>' + (rs.length - av) + ' faltam</em>' : '') + '</span><span class="pt-bar"><span style="width:' + pct + '%"></span></span></span>' +
         '<svg class="i pt-chev"><use href="#i-chev"/></svg></button>';
       if (aberto) h += '<div class="pt-clientes">' + rs.filter(bate).sort(function(a, b){ return String(a.nome).localeCompare(String(b.nome), 'pt'); }).map(function(r){
-        return '<div class="pt-cli"><span class="pt-nome">' + esc(r.nome) + (r.online ? ' <span class="pt-tag">online</span>' : '') + '</span><span class="tnum pt-sub">' + esc(r.processo || '') + '</span>' +
+        return '<div class="pt-cli"><span class="pt-nome">' + cardBtn(r) + esc(r.nome) + (r.online ? ' <span class="pt-tag">online</span>' : '') + '</span><span class="tnum pt-sub">' + esc(r.processo || '') + '</span>' +
           '<span class="tnum pt-sub">' + esc(r.contato || '') + '</span><span class="cad-sit ' + (r.avisado ? 'ok' : 'warn') + '">' + (r.avisado ? 'Avisado' : 'Não avisado') + '</span></div>';
       }).join('') + '</div>';
       h += '</div>';
@@ -6661,6 +6670,26 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
   }
   ['list', 'p-list', 'r-list', 'cl-list'].forEach(function(id){ $(id).addEventListener('click', listClick); });
   $('cl-q').addEventListener('input', function(e){ clQ = e.target.value.trim(); renderLista(); });
+  function cardBtn(r){ return '<button type="button" class="card-ver" data-card-cpf="' + esc(r.cpf || '') + '" data-card-nome="' + esc(r.nome || '') + '" title="Abrir o card de ' + esc(r.nome || 'cliente') + '" aria-label="Abrir o card de ' + esc(r.nome || 'cliente') + '"><svg class="i"><use href="#i-users"/></svg></button>'; }
+  function abrirCardDe(cpf, nome){
+    var d = digits(cpf), pes = cliPessoas(), p = d.length === 11 ? pes.filter(function(x){ return x._chave === 'cpf:' + d; })[0] : null;
+    if (!p && nome){ var n = semAcento(String(nome).trim()).toLowerCase(), c = pes.filter(function(x){ return semAcento(String(x.nome || '').trim()).toLowerCase() === n; }); if (c.length === 1) p = c[0]; }
+    if (!p) return false;
+    abrirCardCliente(p._chave); return true;
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-card-cpf]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();   // só abre o card (não abre a linha nem copia o nome)
+    if (!abrirCardDe(b.dataset.cardCpf, b.dataset.cardNome)) toast('Não achei o card deste cliente.');
+  }, true);
+  document.addEventListener('click', function(e){
+    var cn = e.target.closest('.c-name'); if (!cn || cn.closest('#cl-list') || cn.closest('dialog')) return;
+    var foto = e.target.closest('.av-ini,.av-foto,.cli-mini,[data-mini]');
+    if (!foto && (e.target.closest('a,button,input,select,label,textarea') || !e.target.closest('.name'))) return;
+    var m = cn.textContent.match(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/), nm = cn.querySelector('.name');
+    var nome = nm ? (nm.firstChild && nm.firstChild.nodeType === 3 ? nm.firstChild.textContent : nm.textContent) : '';
+    abrirCardDe(m ? m[0] : '', nome);
+  });
   $('cl-list').addEventListener('click', function(e){ if (e.target.closest('a,button,input,select')) return; var l = e.target.closest('[data-cli]'); if (l) abrirCardCliente(l.dataset.cli); });
   $('cl-list').addEventListener('keydown', function(e){ if (e.key !== 'Enter' && e.key !== ' ') return; var l = e.target.closest('[data-cli]'); if (!l || l !== e.target) return; e.preventDefault(); abrirCardCliente(l.dataset.cli); });
   $('dlg-cli').addEventListener('click', function(e){
@@ -6816,7 +6845,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
       var c1 = '<label class="pag-ck" title="1ª parte, paga no protocolo"><input type="checkbox" data-pago="' + esc(r.id) + '" data-parte="1"' + (r.indicacaoPagaEm ? ' checked' : '') + '><span>Protocolo' + (r.indicacaoPagaEm ? '<i>' + fmtDate(r.indicacaoPagaEm) + '</i>' : '') + '</span></label>';
       var c2 = '<label class="pag-ck' + (saiu(r) || r.indicacao2PagaEm ? '' : ' nao-saiu') + '" title="2ª parte, paga quando sai (o cliente recebeu)"><input type="checkbox" data-pago="' + esc(r.id) + '" data-parte="2"' + (r.indicacao2PagaEm ? ' checked' : '') + '><span>Quando sai' + (r.indicacao2PagaEm ? '<i>' + fmtDate(r.indicacao2PagaEm) + '</i>' : saiu(r) ? '<i class="ja-saiu">já saiu</i>' : '<i>ainda não saiu</i>') + '</span></label>';
       return '<div class="pag-row">' +
-        '<span class="pag-nome"><b>' + esc(r.nome) + '</b><span class="small">' + esc(r.processo) + (r.protocolo ? ' · protocolo ' + fmtDate(r.protocolo) : '') + (r.origem === 'campo' ? ' · aplicativo' : '') + '</span></span>' + c1 + c2 + '</div>';
+        '<span class="pag-nome"><b>' + cardBtn(r) + esc(r.nome) + '</b><span class="small">' + esc(r.processo) + (r.protocolo ? ' · protocolo ' + fmtDate(r.protocolo) : '') + (r.origem === 'campo' ? ' · aplicativo' : '') + '</span></span>' + c1 + c2 + '</div>';
     }).join('') : '<div class="empty">' + (pagFiltro === 'pagas' ? 'Nenhuma indicação paga ainda.' : pagFiltro === 'apagar' ? 'Nada a pagar para este prospectador.' : 'Nenhum processo protocolado.') + '</div>';
   }
   var dlgP = $('dlg-prosp'), pEditing = null, pDelArmed = false;
