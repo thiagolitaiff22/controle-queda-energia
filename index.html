@@ -1667,7 +1667,25 @@ body{font-family:var(--font)}
 #app .ph{border-bottom:0;padding-bottom:4px}
 #app .ph h1{font-size:20px;font-weight:600}
 #app .ph p{color:var(--ink-3)}
-.card,.btn,button.tb-btn,.tb-sel,.search,.search input,input:not([type=checkbox]):not([type=radio]),select,textarea,dialog,.vw-dash .card.stat,.cl-etapa-cards > button.card,.fb-painel,.integ,.ig-card,.eq-list{border-radius:6px!important}
+.card,dialog,.vw-dash .card.stat,.cl-etapa-cards > button.card,.fb-painel,.integ,.ig-card,.eq-list,.pn-card,.cli-kpi,#view-painel .pn-kpi{border-radius:14px!important}
+.btn,button.tb-btn,.tb-sel,.search,.search input,input:not([type=checkbox]):not([type=radio]),select,textarea{border-radius:10px!important}
+.etapas-lista > button{border-radius:10px!important}
+
+/* menu lateral: fica recolhido (só ícones) e abre sozinho ao passar o mouse */
+@media (min-width:901px){
+  #app.app,#app.app.collapsed{grid-template-columns:64px minmax(0,1fr)}
+  #app .side{position:fixed;left:0;top:0;bottom:0;width:64px;height:100vh;z-index:30;transition:width .18s ease,box-shadow .18s ease;overflow-x:hidden}
+  #app:not(.collapsed) .side{width:232px;box-shadow:0 16px 48px rgba(0,0,0,.35);border-radius:0 16px 16px 0}
+  #app .main{grid-column:2;grid-row:1}
+  #app #btn-side{display:none}
+  #app .side .nav{padding:4px 8px}
+  #app .side .nav button{border-radius:10px!important;padding:0 14px;white-space:nowrap}
+  #app .nav-lbl{white-space:nowrap;overflow:hidden}
+  #app.collapsed .side .nav button{padding:0}
+  #app .side .nav button:hover{background:var(--soft)}
+  #app .side .nav button[aria-selected="true"]{background:var(--soft)}
+  #app .side .nav button[aria-selected="true"]::before{left:-8px}
+}
 .card{background:var(--panel);border-color:var(--line)}
 .vw-dash .card.stat{border:1px solid var(--line)!important;background:var(--panel)!important}
 .vw-dash .card.stat .stat-h{font-size:13px!important;font-weight:600!important;color:var(--ink)!important}
@@ -4133,11 +4151,13 @@ a.rep-st.ok{text-decoration:none}
     var ant = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1), mesAnt = ant.getFullYear() + '-' + ('0' + (ant.getMonth() + 1)).slice(-2);
     var nAt = todos.filter(function(r){ return String(r.criadoEm || '').slice(0, 7) === mesAt; }).length;
     var nAnt = todos.filter(function(r){ return String(r.criadoEm || '').slice(0, 7) === mesAnt; }).length;
-    var vr = nAnt ? Math.round((nAt - nAnt) / nAnt * 100) : null;
+    // o selo só aparece quando os dois meses têm cadastros (0 no mês corrente não vira "-100%")
+    var vr = nAnt >= 3 && nAt > 0 ? Math.round((nAt - nAnt) / nAnt * 100) : null;
+    var nDesc = todasRows().length - todos.length;
     var card = function(k, ico, rot, v, extra, cap){ return '<button type="button" class="card cli-kpi' + (clAtivo === k ? ' on' : '') + '" data-cliativo="' + k + '"><div class="cli-kpi-h"><svg class="i"><use href="#' + ico + '"/></svg>' + rot + '</div><div class="cli-kpi-v tnum">' + v + extra + '</div><div class="cli-kpi-c">' + cap + '</div></button>'; };
     $('cli-kpis').innerHTML =
-      card('', 'i-users', 'Clientes cadastrados', todos.length, vr == null ? '' : '<span class="cli-var ' + (vr >= 0 ? 'up' : 'down') + '">' + (vr >= 0 ? '+' : '') + vr + '%</span>', nAt + ' neste mês · no mês anterior: ' + nAnt) +
-      card('ativo', 'i-scale', 'Com processo ativo', ativos, '', clAtivo === 'ativo' ? 'Mostrando só estes · clique para ver todos' : 'Mostrar clientes') +
+      card('', 'i-users', 'Clientes cadastrados', todos.length, vr == null ? '' : '<span class="cli-var ' + (vr >= 0 ? 'up' : 'down') + '">' + (vr >= 0 ? '+' : '') + vr + '%</span>', nAt + ' neste mês · no mês anterior: ' + nAnt + (nDesc ? ' · ' + nDesc + (nDesc === 1 ? ' descartado fica' : ' descartados ficam') + ' fora' : '')) +
+      card('ativo', 'i-scale', 'Com processo ativo', ativos, '', clAtivo === 'ativo' ? 'Mostrando só estes · clique para ver todos' : 'Protocolados e não arquivados · mostrar clientes') +
       card('sem', 'i-clock', 'Sem processo ativo', todos.length - ativos, '', clAtivo === 'sem' ? 'Mostrando só estes · clique para ver todos' : 'Em cadastro ou arquivados · mostrar clientes');
     if (state.view === 'l') renderClientesPerfil(todos);
   }
@@ -4159,6 +4179,7 @@ a.rep-st.ok{text-decoration:none}
     $('cli-erro').hidden = true;
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
     var oh = baseOpts(); oh.indexAxis = 'y'; oh.scales = { x: { display: false, beginAtZero: true, grace: '14%' }, y: { grid: { display: false }, border: { display: false }, ticks: { color: corP('--ink-2'), font: { size: 12 } } } };
+    oh.plugins.tooltip = { enabled: false }; oh.interaction = { mode: 'nearest', intersect: true };   // o número já aparece ao lado da barra
     var rot = { id: 'rotCli', afterDatasetsDraw: function(ch){ var c = ch.ctx; c.save(); c.font = '600 12px ' + Chart.defaults.font.family; c.fillStyle = corP('--ink'); c.textBaseline = 'middle';
       ch.getDatasetMeta(0).data.forEach(function(b, k){ c.fillText(String(ch.data.datasets[0].data[k]), b.x + 8, b.y); }); c.restore(); } };
     grafico('cli-pro', { type: 'bar', data: { labels: pk, datasets: [{ data: pk.map(function(n){ return P[n]; }), backgroundColor: alfa(corP('--blue'), .85), borderRadius: 6, borderSkipped: false, barThickness: 18 }] }, options: oh, plugins: [rot] });
@@ -7023,8 +7044,17 @@ a.rep-st.ok{text-decoration:none}
   (function(){
     var app = $('app'), b = $('btn-side'); if (!app || !b) return;
     function aplicar(rec){ app.classList.toggle('collapsed', rec); b.setAttribute('aria-expanded', String(!rec)); b.title = rec ? 'Mostrar o menu' : 'Esconder o menu'; b.setAttribute('aria-label', b.title); }
-    try { aplicar(localStorage.getItem('qe-menu') === '0'); } catch(e){}
-    b.addEventListener('click', function(){ var rec = !app.classList.contains('collapsed'); aplicar(rec); try { localStorage.setItem('qe-menu', rec ? '0' : '1'); } catch(e){} });
+    // padrão (04/12/2026): no computador o menu fica recolhido e abre sozinho ao passar o mouse
+    var side = $('side'), mq = window.matchMedia('(min-width:901px)'), tmr = null;
+    aplicar(true);
+    function abrir(){ clearTimeout(tmr); tmr = setTimeout(function(){ if (mq.matches) aplicar(false); }, 120); }
+    function fechar(){ clearTimeout(tmr); tmr = setTimeout(function(){ aplicar(true); }, 180); }
+    side.addEventListener('mouseenter', abrir);
+    side.addEventListener('mouseleave', fechar);
+    side.addEventListener('focusin', abrir);
+    side.addEventListener('focusout', function(e){ if (!side.contains(e.relatedTarget)) fechar(); });
+    Array.prototype.forEach.call(side.querySelectorAll('.nav button'), function(x){ x.addEventListener('click', function(){ clearTimeout(tmr); aplicar(true); }); });
+    b.addEventListener('click', function(){ aplicar(!app.classList.contains('collapsed')); });
   })();
 
   function ola(nome){ var p = String(nome || "").trim().split(/\s+/)[0] || ""; return "Olá, " + p.charAt(0).toUpperCase() + p.slice(1).toLowerCase(); }
