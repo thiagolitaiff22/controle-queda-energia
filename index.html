@@ -1994,6 +1994,36 @@ a.rep-st.ok{text-decoration:none}
 .fin-tbl thead th{position:sticky;top:0;z-index:2;background:var(--panel)}
 .fin-tbl td:first-child,.fin-tbl th:first-child{position:sticky;left:0;z-index:1;background:var(--panel);box-shadow:1px 0 0 var(--line)}
 .fin-tbl thead th:first-child{z-index:3}
+
+/* ===== Respiro: escala única de espaço (4 · 8 · 12 · 16 · 24 · 32) em todas as telas ===== */
+:root{--e1:4px;--e2:8px;--e3:12px;--e4:16px;--e5:24px;--e6:32px}
+body{line-height:1.55}
+#app .content{gap:var(--e5)!important;padding-top:var(--e6)!important}
+@media (min-width:1501px){ #app .content{padding-left:48px!important;padding-right:48px!important} }
+.vw-dash{gap:var(--e5)!important}
+.filters,.toolbar{gap:var(--e3)!important}
+.card.stat,.vw-dash .card.stat,.cli-kpi{padding:var(--e5)!important;padding-bottom:var(--e5)!important}
+.cli-kpis{gap:var(--e4)!important}
+.cli-kpi-v,.stat-v{margin:var(--e2) 0 var(--e1)!important}
+.pn-card{padding:var(--e5)!important;gap:var(--e4)!important;border-radius:14px!important}
+.cli-perfil{gap:var(--e6)!important}
+.etapas-lista{gap:var(--e2)!important}
+.row{gap:var(--e4)!important;padding-top:var(--e3)!important;padding-bottom:var(--e3)!important}
+#list .row,#cl-list .row,#cad-list .row,#p-list .row{padding-top:14px!important;padding-bottom:14px!important;min-height:56px!important;font-size:13px!important}
+#list .row.head,#cl-list .row.head,#cad-list .row.head,#p-list .row.head{padding-top:var(--e3)!important;padding-bottom:var(--e3)!important;min-height:0!important}
+#list .name,#cl-list .name,#cad-list .name{font-size:14px!important}
+#list .addr,#cl-list .addr,#cad-list .addr,#list .mini,#cl-list .mini{margin-top:3px!important}
+.ct-tbl td,.ct-tbl th{padding-top:var(--e3)!important;padding-bottom:var(--e3)!important}
+.f-head{padding:var(--e5) var(--e5) var(--e2)!important}
+.f-body{padding:var(--e2) var(--e5) var(--e5)!important;gap:var(--e4) var(--e5)!important}
+.f-foot{padding:var(--e4) var(--e5)!important}
+.field label{margin-bottom:var(--e1)}
+.ficha{padding:var(--e4) var(--e5)!important}
+h1,h2,h3{letter-spacing:-.01em}
+.stats,.cli-kpis{gap:var(--e4)!important}
+section[id^="view-"].vw-dash,#view-painel{gap:var(--e5)!important}
+@media (min-width:1100px) and (max-width:1500px){ #app .content{padding-left:40px!important;padding-right:40px!important} }
+#pg-tit{margin-bottom:var(--e1)}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
