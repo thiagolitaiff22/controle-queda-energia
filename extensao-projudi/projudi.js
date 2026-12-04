@@ -11,7 +11,10 @@
   }
   var pedido = null; try { pedido = JSON.parse(sessionStorage.getItem(CHAVE) || 'null'); } catch(e){}
   if (!pedido || Date.now() - pedido.em > 10 * 60 * 1000) return;
-  var BI = decodeURIComponent(pedido.bi || '') || 'https://thiagolitaiff22.github.io';
+  // a pauta só é entregue ao BI: qualquer outro endereço no link é ignorado (um site estranho não recebe a pauta)
+  var BI_OK = ['https://thiagolitaiff22.github.io', 'http://localhost:5173'];
+  var BI = decodeURIComponent(pedido.bi || '');
+  if (BI_OK.indexOf(BI) < 0){ sessionStorage.removeItem(CHAVE); return; }
 
   var espera = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
   var aviso = (function(){

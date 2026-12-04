@@ -145,6 +145,7 @@ function fechar(p, quem){
   if (dados.observacao) nota.push(dados.observacao);
   if (p.local && p.local.lat) nota.push('Localização da casa: https://maps.google.com/?q=' + p.local.lat + ',' + p.local.lng);
   var faltam = (p.faltam || []).map(function(k){ return NOMES[k] || k; });
+  if (p.identidade === 'cin') nota.push('Identidade: CIN (Carteira de Identidade Nacional); a foto do CPF não é cobrada.');
   if (faltam.length) nota.push('Não foi fotografado: ' + faltam.join(', ') + '.');
   nota.unshift('Cadastrado pelo celular por ' + (quem.nome || 'prospectador') + '. Conferir os dados com os documentos.');
 
@@ -156,7 +157,7 @@ function fechar(p, quem){
   var id = rpc('campo_cadastrar', {
     p_token: p.token, p_envio: p.envio,
     p_dados: { nome: dados.nome, cpf: dados.cpf, rg: dados.rg, nascimento: dados.nascimento, endereco: dados.endereco,
-      contato: p.contato || '', atribuirA: String(p.atribuirA || '').slice(0, 80), pastaUrl: pasta.getUrl(), pastaId: pasta.getId(), docs: p.docs || [], faltam: p.faltam || [], local: p.local || null, foto: /^data:image\/jpeg;base64,/.test(p.foto || '') ? p.foto : '', leitura: nota.join('\n') }
+      contato: p.contato || '', atribuirA: String(p.atribuirA || '').slice(0, 80), pastaUrl: pasta.getUrl(), pastaId: pasta.getId(), docs: p.docs || [], faltam: p.faltam || [], identidade: p.identidade === 'cin' ? 'cin' : '', local: p.local || null, foto: /^data:image\/jpeg;base64,/.test(p.foto || '') ? p.foto : '', leitura: nota.join('\n') }
   });
   // guarda que este envio já virou cliente (e mantém a pasta dele): qualquer reenvio usa a mesma pasta e não duplica
   props.setProperty('feito_' + p.envio, String(id || ('campo-' + p.envio)));
@@ -231,8 +232,8 @@ function cpfValido(c){
 function gatilho(){
   var props = PropertiesService.getScriptProperties();
   // leitura automática (2026-10-13): a cada 10 minutos a IA lê as pastas com arquivo novo e preenche endereço e UC pelo talão
-  if (!ScriptApp.getProjectTriggers().some(function(t){ return t.getHandlerFunction() === 'lerPendentes'; }))
-    ScriptApp.newTrigger('lerPendentes').timeBased().everyMinutes(10).create();
+  // (04/12/2026) leitura automática do talão retirada: apaga o agendamento antigo, se ainda existir
+  ScriptApp.getProjectTriggers().forEach(function(t){ if (t.getHandlerFunction() === 'lerPendentes') ScriptApp.deleteTrigger(t); });
   if (props.getProperty('gatilho_ok')) return;
   if (!ScriptApp.getProjectTriggers().some(function(t){ return t.getHandlerFunction() === 'moverProtocolados'; }))
     ScriptApp.newTrigger('moverProtocolados').timeBased().everyHours(1).create();
@@ -263,7 +264,8 @@ function pastaDoCadastro(p){
   });
   var funcao = null; try { funcao = JSON.parse(r.getContentText()); } catch (x){}
   if (r.getResponseCode() >= 300 || !funcao) throw new Error('Entre no sistema para criar a pasta.');
-  if (p.pastaId){ try { var ja = DriveApp.getFolderById(p.pastaId); return { ok: true, id: ja.getId(), url: ja.getUrl() }; } catch (x){} }
+  // pasta já ligada: só devolve se estiver dentro de AMBAR ENERGIA › CLIENTES
+  if (p.pastaId){ try { var ja = DriveApp.getFolderById(p.pastaId); if (dentroDeClientes_(ja)) return { ok: true, id: ja.getId(), url: ja.getUrl() }; } catch (x){} }
   var nome = String(p.nome || '').trim().toUpperCase().replace(/[\\/:*?"<>|]/g, '').slice(0, 150);
   if (!nome) throw new Error('Informe o nome do cliente.');
   var raiz = DriveApp.getFolderById(PASTA_CLIENTES);
@@ -289,8 +291,7 @@ function pastaDoCadastro(p){
 /* ---------- IA lê os documentos que estiverem na pasta do cliente ---------- */
 /* botão "Conferir documentos" do BI: a IA só diz quais documentos do cliente estão na pasta (não preenche nada) */
 function conferirDocsDaPasta(p){
-  equipeLogada(p.jwt);
-  var pasta; try { pasta = DriveApp.getFolderById(String(p.pastaId || '')); } catch (x){ throw new Error('Pasta do cliente não encontrada no Drive.'); }
+  var pasta = pastaDoClienteLogado(p.jwt, p.pastaId);
   var arq = arquivosDaPasta(pasta);
   if (!arq.length) return { ok: true, arquivos: 0, tem: { procuracao: false, rg: false, cpf: false, luz: false } };
   var chave = chaveClaude(); if (!chave) throw new Error('A chave da IA não está cadastrada (Configurações › Integrações).');
@@ -304,7 +305,7 @@ function conferirDocsDaPasta(p){
   conteudo.push({ type: 'text', text:
     'Estes arquivos são de um cliente de um escritório de advocacia. Diga apenas QUAIS documentos do cliente estão presentes; não extraia dados. ' +
     'Responda só com um JSON: {"procuracao":false,"rg":false,"cpf":false,"luz":false}. ' +
-    '"procuracao": procuração assinada pelo cliente (ou a rogo). "rg": RG ou CNH do cliente. "cpf": o número do CPF do cliente aparece em algum documento dele (cartão do CPF, RG novo ou CNH). "luz": conta/talão de luz. ' +
+    '"procuracao": procuração assinada pelo cliente (ou a rogo). "rg": RG, CIN ou CNH do cliente. "cpf": o número do CPF do cliente aparece em algum documento dele (cartão do CPF, CIN, RG novo ou CNH). "luz": conta/talão de luz. ' +
     'Documentos de quem assina a rogo pelo cliente não contam como RG/CPF do cliente. Uma página pode ter mais de um documento; um PDF pode ter várias páginas.' });
   var txt = perguntarIA(chave, conteudo, 120);
   var m = txt.match(/\{[\s\S]*\}/); if (!m) throw new Error('A IA não conseguiu olhar a pasta.');
@@ -358,8 +359,7 @@ function sexoDoNome(nome){
   return /(a|ene|ane|ine|ete|ice|ilde|iz|ely|eli|ly)$/.test(n) ? 'F' : 'M';
 }
 function peticaoInicial(p){
-  equipeLogada(p.jwt);
-  var pasta; try { pasta = DriveApp.getFolderById(String(p.pastaId || '')); } catch (x){ throw new Error('Pasta do cliente não encontrada no Drive.'); }
+  var pasta = pastaDoClienteLogado(p.jwt, p.pastaId);
   var d = p.dados || {}, xml = function(s){ return String(s == null ? '' : s).trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
   var trocas = { 'Nome': d.nome, 'CPF': d.cpf, 'Endereço': d.endereco, 'Unidade Consumidora': d.uc, 'Período': d.periodo };
   var vazios = Object.keys(trocas).filter(function(k){ return !String(trocas[k] || '').trim(); });
@@ -407,12 +407,41 @@ function equipeLogada(jwt){
   var funcao = null; try { funcao = JSON.parse(r.getContentText()); } catch (x){}
   if (r.getResponseCode() >= 300 || !funcao) throw new Error('Entre no sistema para usar a pasta.');
 }
+/* segurança: o script roda com a conta do escritório, então só abre pasta que (1) é de um cliente do sistema
+   e (2) fica dentro de AMBAR ENERGIA › CLIENTES. Assim ninguém usa o script para ler outra pasta do Drive. */
+function pastaDoClienteLogado(jwt, pastaId){
+  equipeLogada(jwt);
+  var id = String(pastaId || '');
+  if (!/^[A-Za-z0-9_-]{10,100}$/.test(id)) throw new Error('Pasta do cliente não encontrada no Drive.');
+  var r = UrlFetchApp.fetch(SUPABASE_URL + '/rest/v1/clientes?select=id&limit=1&data-%3E%3EpastaId=eq.' + encodeURIComponent(id), {
+    method: 'get', muteHttpExceptions: true, headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + String(jwt || '') }
+  });
+  var achou = []; try { achou = JSON.parse(r.getContentText()); } catch (x){}
+  if (r.getResponseCode() >= 300 || !achou || !achou.length) throw new Error('Esta pasta não é de nenhum cliente do sistema.');
+  var pasta; try { pasta = DriveApp.getFolderById(id); } catch (x){ throw new Error('Pasta do cliente não encontrada no Drive.'); }
+  if (!dentroDeClientes_(pasta)) throw new Error('A pasta não fica em AMBAR ENERGIA › CLIENTES.');
+  return pasta;
+}
+// pastas de clientes aceitas: a atual (AMBAR ENERGIA › CLIENTES) e a antiga (01 AMBAR ENERGIA (CONSUMIDOR) › CLIENTES)
+var RAIZES_CLIENTES = [PASTA_CLIENTES, '117gYqpeBYMhLWENcpQo7eC7RoJebiTBx'];
+function dentroDeClientes_(pasta){
+  var nivel = [pasta];
+  for (var i = 0; i < 4 && nivel.length; i++){
+    var acima = [];
+    for (var j = 0; j < nivel.length; j++){
+      var it = nivel[j].getParents();
+      while (it.hasNext()){ var p = it.next(); if (RAIZES_CLIENTES.indexOf(p.getId()) >= 0) return true; acima.push(p); }
+    }
+    nivel = acima;
+  }
+  return false;
+}
 // imagens e PDFs da pasta e das subpastas (até 8 arquivos e 18 MB, sem imagem acima de 4,5 MB)
 function arquivosDaPasta(pasta){
   var lista = [];
   function junta(f){ var it = f.getFiles(); while (it.hasNext()){ var a = it.next(), t = a.getMimeType(); if (/^image\/(jpeg|png|webp|gif)$/.test(t) || t === 'application/pdf') lista.push(a); } }
   junta(pasta); var sub = pasta.getFolders(); while (sub.hasNext()) junta(sub.next());
-  var peso = function(n){ n = n.toUpperCase(); return /PROCURA/.test(n) ? 0 : /RG|IDENTIDADE|CNH/.test(n) ? 1 : /CPF/.test(n) ? 2 : /LUZ|ENERGIA|CONTA|FATURA/.test(n) ? 3 : /COMPLETOS/.test(n) ? 9 : 5; };
+  var peso = function(n){ n = n.toUpperCase(); return /PROCURA/.test(n) ? 0 : /RG|CIN|IDENTIDADE|CNH/.test(n) ? 1 : /CPF/.test(n) ? 2 : /LUZ|ENERGIA|CONTA|FATURA/.test(n) ? 3 : /COMPLETOS/.test(n) ? 9 : 5; };
   lista.sort(function(a, b){ return peso(a.getName()) - peso(b.getName()); });
   var escolhidos = [], total = 0;
   lista.forEach(function(a){
@@ -436,18 +465,13 @@ function lerArquivos(arquivos){
     'Estes são documentos de um cliente de um escritório de advocacia (RG, CPF, CNH, conta de luz, procuração). ' +
     'Extraia os dados do cliente (o titular / outorgante), nunca do advogado nem de quem assina a rogo pelo cliente. Responda só com um JSON, sem texto fora dele, no formato: ' +
     '{"nome":"","cpf":"000.000.000-00","rg":"","nascimento":"AAAA-MM-DD","endereco":"","uc":"","observacao":"","tipos":[],"tem":{"procuracao":false,"rg":false,"cpf":false,"luz":false}}. ' +
-    '"tem" diz quais documentos DO CLIENTE estão nos arquivos: "procuracao" (procuração assinada pelo cliente ou a rogo), "rg" (RG ou CNH do cliente), "cpf" (o número do CPF do cliente aparece em algum documento dele: cartão do CPF, RG novo ou CNH), "luz" (conta/talão de luz). Documentos de quem assina a rogo não contam. ' +
+    '"tem" diz quais documentos DO CLIENTE estão nos arquivos: "procuracao" (procuração assinada pelo cliente ou a rogo), "rg" (RG, CIN ou CNH do cliente), "cpf" (o número do CPF do cliente aparece em algum documento dele: cartão do CPF, RG novo ou CNH), "luz" (conta/talão de luz). Documentos de quem assina a rogo não contam. ' +
     '"tipos" é a lista com o tipo de cada arquivo, na mesma ordem (Arquivo 1, 2, ...): use "pessoais" para RG, CPF, CNH ou certidão do cliente; "arogo" para documentos (RG, CPF) de quem assina a rogo pelo cliente; "procuracao" para procuração; "residencia" para conta de luz ou outro comprovante de residência; "outro" para o resto. ' +
     'ATENÇÃO: quando o cliente não sabe assinar, outra pessoa assina a rogo por ele. Os documentos dessa pessoa (arquivos com "a rogo" no nome ou cujo nome não é o do outorgante da procuração) NUNCA são do cliente: não use o nome, CPF, RG ou data de nascimento deles. ' +
     'Nome completo em maiúsculas, como no documento. ' +
-    'ENDEREÇO — regra fixa: o talão de luz é sempre o mesmo modelo (Amazonas Energia). O endereço do cliente é SEMPRE o das linhas logo abaixo do nome do cliente no talão (rua/travessa e número; depois bairro ou comunidade; depois CEP e cidade). Use só essas linhas. ' +
-    'Não use nenhum outro endereço do talão (o da distribuidora, em Manaus, ou qualquer outro) nem endereço de RG, CNH ou procuração. ' +
-    'Copie como está impresso, sem inventar nem corrigir nomes; só expanda abreviações (TV = Travessa, R = Rua, AV = Avenida). Na linha da rua o talão repete o número depois de "AME" (ex.: "R WENCESLAU FATIM 246 AME 246"): ignore o "AME" e a repetição. Exemplos: "R WENCESLAU FATIM 246 AME 246 / SAO LAZARO / CEP 69.475-000 - ALVARAES" vira "Rua Wenceslau Fatim, 246, São Lázaro, Alvarães/AM, CEP 69475-000"; "TV SANTA ANA S/N AME S/N / CENTRO / CEP 69.475-000 - ALVARAES" vira "Travessa Santa Ana, S/N, Centro, Alvarães/AM, CEP 69475-000". ' +
-    'Se não houver talão de luz ou essas linhas estiverem ilegíveis, deixe o endereço vazio. ' +
-    '"uc" é o número da unidade consumidora: no talão da Amazonas Energia fica no quadro do canto superior direito (acima do código de barras), no formato 000000000-00. ' +
+    'Não leia a conta/talão de luz: deixe "endereco" e "uc" sempre vazios. ' +
     '"rg" no formato número com hífen antes do último dígito (ex.: 2960881-3); se não houver RG nos documentos, deixe vazio (o escritório usa o CPF). ' +
     'Deixe vazio o que não estiver legível; não invente. Em "observacao", avise em uma frase se houver divergência entre os documentos ou algo ilegível.' });
-  var soArquivos = conteudo.slice(0, conteudo.length - 1);
   var txt = perguntarIA(chave, conteudo, 900);
   var m = txt.match(/\{[\s\S]*\}/); if (!m) throw new Error('A IA não conseguiu ler os documentos.');
   var o = JSON.parse(m[0]);
@@ -455,118 +479,19 @@ function lerArquivos(arquivos){
   var tem = o.tem || {}; out.tem = { procuracao: tem.procuracao === true, rg: tem.rg === true, cpf: tem.cpf === true, luz: tem.luz === true };
   try { renomearArquivos(arquivos, o.tipos || []); } catch (x){ console.log('renomear: ' + x); }
   if (out.cpf && !cpfValido(out.cpf)) out.observacao = ('CPF lido (' + out.cpf + ') não confere: verifique no documento. ' + out.observacao).trim();
-  // endereço: só o que está impresso no talão, logo abaixo do nome do cliente (leitura própria, cópia literal das linhas)
-  try {
-    var tl = enderecoDoTalao(chave, soArquivos); out.endereco = tl.endereco; if (tl.uc) out.uc = tl.uc;
-    if (tl.fora) out.observacao = ('O talão não é de Alvarães (' + tl.fora + '): endereço não preenchido. ' + out.observacao).trim();
-  } catch (x){ console.log('talão: ' + x); out.endereco = ''; }
-  out.uc = formatarUC(out.uc);
+  // (04/12/2026) a IA não lê mais o talão de luz: endereço e UC ficam para a equipe preencher
+  out.endereco = ''; out.uc = '';
   return out;
 }
 
-/* Lê no talão da Amazonas Energia o endereço (linhas logo abaixo do nome do cliente) e a unidade consumidora (quadro do canto superior direito).
- * Nunca usa outro documento: se não achar o talão, devolve vazio (o escritório preenche). */
-// UC: 11 dígitos no formato 000000000-00
-function formatarUC(v){ var d = String(v || '').replace(/\D/g, ''); return d.length === 11 ? d.slice(0, 9) + '-' + d.slice(9) : limpa(v); }
-function enderecoDoTalao(chave, soArquivos){
-  var pedido = soArquivos.concat([{ type: 'text', text:
-    'Entre estes arquivos há uma conta de luz (talão) da Amazonas Energia. Procure SOMENTE nela. ' +
-    'O talão é sempre o mesmo modelo: no topo, à esquerda, o logotipo AMAZONAS ENERGIA e o endereço da empresa (ignore); no canto superior DIREITO, um quadro verde escrito "Para contato com a Amazonas Energia, informe o NÚMERO DA UC" com o número da UNIDADE CONSUMIDORA logo abaixo (ex.: 607722002-38 ou 1605765002-46), acima do QR code; ' +
-    'logo abaixo da faixa "CONTA MÊS" / "VENCIMENTO" / "CONSUMO" / "TOTAL A PAGAR", à ESQUERDA, fica o bloco do cliente: primeira linha é o NOME do cliente, e as linhas seguintes (2 a 4) são o endereço dele, terminando na linha que começa com "CEP" e o nome da cidade. ' +
-    'Copie essas linhas EXATAMENTE como estão impressas, letra por letra, sem corrigir, sem completar e sem usar nenhum outro documento (procuração, RG, CNH) nem outro endereço do talão (o da empresa, no topo). ' +
-    'Responda só com um JSON: {"achou":true,"linhas":["NOME DO CLIENTE","linha 2","linha 3","CEP ..."],"endereco":"","uc":"000000000-00","uc_duvida":false}. Em "uc", copie o número do quadro do canto superior direito, dígito por dígito. Se QUALQUER dígito da UC estiver cortado, apagado, borrado ou duvidoso, responda "uc_duvida": true (não adivinhe). ' +
-    'Em "endereco", escreva o endereço dessas linhas (sem o nome) de forma legível: abra as abreviações (R = Rua, TV = Travessa, AV = Avenida, EST = Estrada, RAM = Ramal), ignore o "AME" e o número repetido depois dele, ponha acentos nos nomes conhecidos, e termine com Cidade/AM e o CEP. ' +
-    'Ex.: linhas ["MARCELO RODRIGUES BEZERRA","R WENCESLAU FATIM 246 AME 246","SAO LAZARO","CEP 69.475-000 - ALVARAES"] → "Rua Wenceslau Fatim, 246, São Lázaro, Alvarães/AM, CEP 69475-000". ' +
-    'Se não houver talão ou o bloco estiver ilegível, responda {"achou":false,"linhas":[],"endereco":"","uc":""}.' }]);
-  var txt = perguntarIA(chave, pedido, 450);
-  var m = txt.match(/\{[\s\S]*\}/); if (!m) return { endereco: '', uc: '' };
-  var o = JSON.parse(m[0]);
-  var linhas = (o.linhas || []).map(function(l){ return String(l || '').trim(); }).filter(String);
-  var uc = o.uc_duvida === true ? '' : formatarUC(o.uc);   // dígito duvidoso: não grava (alguém preenche olhando o talão)
-  if (!o.achou || linhas.length < 2) return { endereco: '', uc: uc };
-  var montado = montarEndereco(linhas.slice(1));
-  var bonito = limpa(o.endereco);
-  // só aceita o texto "bonito" se a rua das linhas copiadas estiver nele (senão usa o montado aqui)
-  var semAcento = function(s){ return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
-  var rua = semAcento(linhas[1]).replace(/\s+ame\b.*$/, '').replace(/^(r|rua|tv|trav|travessa|av|avenida|est|estrada|ram|ramal|al|beco|bc|pc|praca|com)\.?\s+/, '').replace(/\s+(\d+|s\/?n)$/, '').trim();
-  var palavras = rua.split(/\s+/).filter(function(p){ return p.length > 2; });
-  var confere = bonito && palavras.length && palavras.every(function(p){ return semAcento(bonito).indexOf(p) >= 0; });
-  // ação de queda de energia: o endereço tem que ser de Alvarães (CEP 69475-000); outro município não é preenchido
-  var deAlvaraes = /alvaraes/.test(semAcento(linhas.slice(1).join(' '))) || /69\.?475-?\d{3}/.test(linhas.slice(1).join(' '));
-  if (!deAlvaraes) return { endereco: '', uc: uc, fora: linhas.slice(1).join(' / ') };
-  var end = (confere ? bonito : montado).replace(/(^|[^a-zà-ú])[aáÁA]lvar[aã]?es\b(\s*[\/-]\s*AM)?/ig, '$1Alvarães/AM').replace(/(Alvarães\/AM,\s*)+Alvarães\/AM/g, 'Alvarães/AM');
-  if (!/Alvarães/.test(end)) end = end.replace(/,?\s*CEP\s/i, ', Alvarães/AM, CEP ');
-  if (!/Alvarães/.test(end)) end += ', Alvarães/AM';
-  return { endereco: end, uc: uc };
-}
-// monta "Rua X, 246, Bairro, Cidade/AM, CEP 69475-000" a partir das linhas do talão (sem o nome)
-function montarEndereco(linhas){
-  var titulo = function(s){ return String(s).toLowerCase().replace(/(^|\s)(\S)/g, function(m, a, b){ return a + b.toUpperCase(); }).replace(/\s(De|Da|Do|Dos|Das|E)(?=\s)/g, function(m){ return m.toLowerCase(); }); };
-  var ABR = { R: 'Rua', RUA: 'Rua', TV: 'Travessa', TRAV: 'Travessa', AV: 'Avenida', EST: 'Estrada', RAM: 'Ramal', AL: 'Alameda', BC: 'Beco', PC: 'Praça', COM: 'Comunidade' };
-  var cepL = '', partes = [];
-  linhas.forEach(function(l){ if (/^CEP\b/i.test(l)) cepL = l; else partes.push(l); });
-  var out = [];
-  if (partes.length){
-    var rua = partes[0].replace(/\s+AME\b.*$/i, '').trim();
-    var num = (rua.match(/\s(\d+[A-Z]?|S\/?N)$/i) || [])[1] || '';
-    if (num) rua = rua.slice(0, rua.length - num.length).trim();
-    var t = rua.split(/\s+/), pre = ABR[String(t[0]).toUpperCase().replace(/\.$/, '')];
-    if (pre) t.shift();
-    out.push((pre ? pre + ' ' : '') + titulo(t.join(' ')));
-    if (num) out.push(num.toUpperCase().replace('SN', 'S/N'));
-    partes.slice(1).forEach(function(p){ out.push(titulo(p)); });
-  }
-  if (cepL){
-    var cep = (cepL.match(/(\d{2})\.?(\d{3})-?(\d{3})/) || []), cid = (cepL.split('-').slice(-1)[0] || '').trim();
-    var CIDADES = { ALVARAES: 'Alvarães', TEFE: 'Tefé', UARINI: 'Uarini', MARAA: 'Maraã', COARI: 'Coari', MANAUS: 'Manaus' };
-    if (cid && !/^\d/.test(cid)) out.push((CIDADES[cid.toUpperCase().replace(/\s+/g, '')] || titulo(cid)) + '/AM');
-    if (cep[0]) out.push('CEP ' + cep[1] + cep[2] + '-' + cep[3]);
-  }
-  return out.join(', ');
-}
 // botão "Ler documentos da pasta" no cadastro do BI
 function lerPastaDoCadastro(p){
-  equipeLogada(p.jwt);
-  var pasta; try { pasta = DriveApp.getFolderById(String(p.pastaId || '')); } catch (x){ throw new Error('Pasta do cliente não encontrada no Drive.'); }
+  var pasta = pastaDoClienteLogado(p.jwt, p.pastaId);
   var arq = arquivosDaPasta(pasta);
-  if (p.soTalao) return { ok: true, dados: lerTalaoDaPasta(arq) || {}, arquivos: arq.length };   // a mesma leitura do automático
+  if (p.soTalao) throw new Error('A leitura do talão de luz pela IA foi retirada. Preencha endereço e UC olhando o talão.');
   return { ok: true, dados: lerArquivos(arq), arquivos: arq.length };
 }
-/* automático e econômico: manda à IA só o arquivo do talão (uma consulta), para tirar endereço e UC.
- * O aplicativo junta RG, CPF e talão em "DOCUMENTOS PESSOAIS"; arquivo com nome de talão/residência tem preferência. */
-function lerTalaoDaPasta(arquivos){
-  var chave = chaveClaude(); if (!chave) return null;
-  var nome = function(a){ return a.getName().toUpperCase(); };
-  var talao = arquivos.filter(function(a){ return /LUZ|ENERGIA|CONTA|FATURA|TAL[AÃ]O|RESID/.test(nome(a)); })[0] ||
-              arquivos.filter(function(a){ return /DOCUMENTOS PESSOAIS/.test(nome(a)); })[0];
-  if (!talao) return null;
-  // a foto do talão vai como imagem em alta resolução (o PDF do aplicativo é uma foto por página; o talão é a última)
-  var fotos = []; try { fotos = jpegsDe_(talao); } catch (x){}
-  var img = function(f){ return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: Utilities.base64Encode(f.dados) } }; };
-  var tl = { endereco: '', uc: '' };
-  if (fotos.length){
-    tl = enderecoDoTalao(chave, [img(fotos[fotos.length - 1])]);
-    if (!tl.endereco && !tl.uc && fotos.length > 1) tl = enderecoDoTalao(chave, fotos.map(img));   // talão em outra página
-  } else if (talao.getMimeType() !== 'application/pdf'){
-    tl = enderecoDoTalao(chave, [{ type: 'image', source: { type: 'base64', media_type: talao.getMimeType(), data: Utilities.base64Encode(talao.getBlob().getBytes()) } }]);
-  }
-  return { endereco: tl.endereco || '', uc: tl.uc || '' };
-}
-// automático: pastas em PENDENTES DE PROTOCOLO com arquivo novo desde a última leitura (até 4 por vez)
-function lerPendentes(){
-  var props = PropertiesService.getScriptProperties(), seg = props.getProperty('SEGREDO_SISTEMA');
-  if (!seg || !chaveClaude()) return 0;
-  var pend = subpasta(DriveApp.getFolderById(PASTA_CLIENTES), PENDENTES), it = pend.getFolders(), lidas = 0;
-  while (it.hasNext() && lidas < 4){
-    var f = it.next(), arq = arquivosDaPasta(f); if (!arq.length) continue;
-    var ultimo = Math.max.apply(null, arq.map(function(a){ return a.getLastUpdated().getTime(); }));
-    var k = 'lido_' + f.getId(); if (Number(props.getProperty(k) || 0) >= ultimo) continue;
-    // sempre registra a leitura (leituraIA), mesmo sem talão: o sistema avisa quando endereço ou UC ficaram sem preencher
-    try { rpc('campo_preencher_pasta', { p_segredo: seg, p_pasta: f.getId(), p_dados: lerTalaoDaPasta(arq) || {} }); } catch (x){ console.log(f.getName() + ': ' + x); }
-    props.setProperty(k, String(ultimo)); lidas++;
-  }
-  return lidas;
-}
+/* (04/12/2026) leitura do talão de luz pela IA retirada: endereço e UC são preenchidos pela equipe */
 
 /* arquivos jogados na pasta ganham nome padrão pelo tipo: DOCUMENTOS PESSOAIS, PROCURAÇÃO, COMPROVANTE DE RESIDÊNCIA */
 var NOME_TIPO = { pessoais: 'DOCUMENTOS PESSOAIS', procuracao: 'PROCURAÇÃO', residencia: 'COMPROVANTE DE RESIDÊNCIA', arogo: 'DOCUMENTOS A ROGO' };

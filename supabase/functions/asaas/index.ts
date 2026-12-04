@@ -45,10 +45,10 @@ async function todosClientes() {
   }
   return out;
 }
-async function gravarCliente(id: string, atual: any, mudar: Record<string, unknown>) {
-  const data = { ...atual, ...mudar, atualizadoEm: new Date().toISOString() };
-  const { error } = await adm.from('clientes').update({ data, atualizado_em: new Date().toISOString() }).eq('id', id);
-  if (error) throw error;
+// grava só os campos que mudam (junta aos que já estão no banco): não desfaz o que a equipe alterou enquanto a função rodava
+async function gravarCliente(id: string, _atual: any, mudar: Record<string, unknown>) {
+  const { error } = await adm.rpc('atualizar_doc', { p_tabela: 'clientes', p_id: id, p_campos: { ...mudar, atualizadoEm: new Date().toISOString() } });
+  if (error) throw new Error('Não consegui gravar no cliente ' + id + ': ' + error.message);
 }
 
 // Lê o extrato e guarda as entradas (créditos). Liga sozinho quando a descrição traz o nº do processo ou o CPF.
@@ -134,20 +134,43 @@ async function pagar(key: string, body: any, email: string) {
   const { data: c, error } = await adm.from('clientes').select('id,data').eq('id', String(body.clienteId || '')).maybeSingle();
   if (error) throw error;
   if (!c) throw new Error('Cliente não encontrado.');
-  const ant = c.data?.repasse;
-  if (ant?.data && !(ant.asaas && FINAL.slice(1).includes(ant.asaas.status))) throw new Error('Este cliente já tem repasse registrado. Desfaça o anterior antes de pagar de novo.');
-  const r = await asaas(key, 'POST', '/transfers', {
-    value: valor, operationType: 'PIX', pixAddressKey: chavePix, pixAddressKeyType: tipo,
-    description: String(body.descricao || ('Repasse ' + (c.data?.nome || ''))).slice(0, 140), externalReference: c.id,
-  });
-  if (!r.ok) throw new Error('O Asaas não fez o Pix: ' + erroAsaas(r));
-  const t = r.dados;
-  const rp = aplicarStatus({
+  // não paga mais do que caiu na conta deste cliente
+  const caiu = Number(c.data?.recebimento?.valor) || 0;
+  if (caiu > 0 && valor > caiu + 0.009) throw new Error('O valor do Pix é maior do que caiu na conta para este cliente.');
+  // 1) reserva o repasse no banco ANTES de chamar o Asaas (trava a linha do cliente): um segundo clique,
+  //    outra aba ou outro administrador recebem "já tem repasse" e o Pix não sai duas vezes
+  const pedido = crypto.randomUUID();
+  const base = {
     data: hoje(), valor, forma: body.terceiroNome ? 'pix_terceiro' : 'pix_cliente', chavePix, tipoChave: body.tipoChave,
     terceiroNome: body.terceiroNome || '', terceiroCpf: body.terceiroCpf || '', terceiroParentesco: body.terceiroParentesco || '',
-    pagoPor: email, asaas: { id: t.id },
-  }, t);
-  await gravarRepasse(c, rp);
+    pagoPor: email,
+  };
+  const { data: reserva, error: eRes } = await adm.rpc('asaas_reservar_repasse', { p_cliente: c.id, p_rp: { ...base, asaas: { status: 'ENVIANDO', pedido } } });
+  if (eRes) throw new Error('Não consegui reservar o repasse: ' + eRes.message);
+  if (reserva === 'nao_encontrado') throw new Error('Cliente não encontrado.');
+  if (reserva !== 'ok') throw new Error('Este cliente já tem repasse registrado (ou um Pix em andamento). Confira no Asaas e desfaça o anterior antes de pagar de novo.');
+  // 2) pede o Pix
+  let r: { ok: boolean; status: number; dados: any };
+  try {
+    r = await asaas(key, 'POST', '/transfers', {
+      value: valor, operationType: 'PIX', pixAddressKey: chavePix, pixAddressKeyType: tipo,
+      description: String(body.descricao || ('Repasse ' + (c.data?.nome || ''))).slice(0, 140), externalReference: c.id + ':' + pedido,
+    });
+  } catch (e) {
+    // sem resposta: o Pix pode ter sido criado. A reserva fica "ENVIANDO" e bloqueia outro Pix até alguém conferir no Asaas.
+    throw new Error('O Asaas não respondeu. Confira no Asaas se o Pix foi criado antes de tentar de novo (referência ' + pedido + ').');
+  }
+  if (!r.ok) {
+    if (r.status >= 500) throw new Error('O Asaas deu erro (' + r.status + '). Confira no Asaas se o Pix foi criado antes de tentar de novo (referência ' + pedido + ').');
+    // recusa clara do Asaas (dados inválidos, saldo): nenhum dinheiro saiu, libera para tentar de novo
+    const motivo = erroAsaas(r);
+    await gravarCliente(c.id, null, { repasse: { ...base, asaas: { status: 'FAILED', pedido, motivo } } }).catch(() => {});
+    throw new Error('O Asaas não fez o Pix: ' + motivo);
+  }
+  const t = r.dados;
+  const rp = aplicarStatus({ ...base, asaas: { id: t.id, pedido } }, t);
+  try { await gravarRepasse(c, rp); }
+  catch (e) { throw new Error('O Pix foi criado no Asaas (' + t.id + '), mas não consegui gravar no BI. Não pague de novo: confira no Asaas. ' + (e as Error).message); }
   return { ok: true, status: t.status, favorecido: rp.asaas.favorecido, comprovante: rp.asaas.comprovante, autorizar: t.authorized === false };
 }
 

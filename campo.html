@@ -527,6 +527,10 @@ html[data-tema="dark"] .abas button{color:#b3b6bd!important}
 html[data-tema="dark"] .abas button[aria-current="true"]{color:var(--acc-soft)!important}
 html[data-tema="dark"] ::placeholder{color:#b3b6bd!important}
 
+/* ---------- identidade: RG + CPF ou CIN ---------- */
+.ident{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px;font-size:14px;color:var(--ink2)}
+.ident button{font:inherit;font-weight:600;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.ident button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
 /* ---------- documentos: obrigatórios e "quando possível" ---------- */
 .grupo-opc{margin-top:22px}
 .grupo-opc .rot small{font-weight:500;color:var(--ink2);margin-left:6px}
@@ -1258,6 +1262,16 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
     { k: 'arogo', arq: 'Documentos de quem assina a rogo', t: 'A rogo', s: 'RG e CPF de quem assina pelo cliente', ic: 'i-dedo', fala: 'Tire a foto do RG e do CPF da pessoa que assina pelo cliente.', multi: true },
     { k: 'outro', arq: 'Outro documento', t: 'Outros', s: 'outros documentos', ic: 'i-mais', fala: 'Foto de outro documento.', multi: true }
   ];
+  // documento de identidade do cliente: RG + CPF (padrão) ou CIN, a Carteira de Identidade Nacional, que já traz o CPF (sem foto do CPF à parte)
+  var identidade = 'rg';
+  function aplicarIdentidade(){
+    var cin = identidade === 'cin';
+    DOCS.forEach(function(d){
+      if (d.k === 'rg_frente'){ d.t = cin ? 'CIN' : 'RG'; d.arq = cin ? 'CIN - frente' : 'RG - frente'; d.s = cin ? 'Carteira de Identidade Nacional, frente e verso' : 'frente e verso'; d.fala = cin ? 'Tire a foto da frente da CIN, o lado com a foto.' : 'Tire a foto da frente do RG, o lado com a foto.'; }
+      if (d.k === 'rg_verso'){ d.t = cin ? 'CIN' : 'RG'; d.arq = cin ? 'CIN - verso' : 'RG - verso'; d.fala = cin ? 'Agora o verso da CIN.' : 'Agora o verso do RG.'; }
+      if (d.k === 'cpf') d.oculto = cin;
+    });
+  }
   // formato do enquadramento: cartão (RG/CPF, deitado), folha (A4, em pé) ou rosto (oval)
   var MOLDURA = { procuracao: 'folha', rg_frente: 'cartao', rg_verso: 'cartao', luz: 'folha', cpf: 'cartao', arogo: 'cartao', outro: 'folha', cliente: 'livre' };
   // talão: a IA lê o endereço e a UC desta foto
@@ -1518,7 +1532,7 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
           '<label class="fone"><svg viewBox="0 0 24 24"><use href="#i-id"/></svg><input id="eq-cpf" inputmode="numeric" maxlength="14" placeholder="' + (eqAvulso ? 'CPF (opcional)' : 'CPF (é o login dele)') + '"></label>' +
           '<label class="fone"><svg viewBox="0 0 24 24"><use href="#i-fone"/></svg><input id="eq-tel" inputmode="tel" placeholder="+55 (97) 99999-9999"></label>' +
         '</div>' +
-        '<p class="eq-nota">' + (eqAvulso ? 'Fica na lista do "Cadastro para" e em Pagamentos, mas não entra no aplicativo.' : 'Ele entra no aplicativo com este CPF e a senha 123456, e depois cria a senha dele.') + '</p>' +
+        '<p class="eq-nota">' + (eqAvulso ? 'Fica na lista do "Cadastro para" e em Pagamentos, mas não entra no aplicativo.' : 'Ele entra no aplicativo com este CPF e o código de 6 números que aparece ao cadastrar (vale 7 dias), e depois cria a senha dele.') + '</p>' +
         '<div class="eq-bts"><button type="button" class="eq-cancel" id="eq-cancel">Cancelar</button><button type="button" class="enviar eq-salvar" id="eq-salvar">Salvar</button></div>'
       : '<button type="button" class="eq-novo" id="eq-novo">+ Novo prospectador ou indicação</button>') +
       '<div class="rot">Prospectadores · ' + app.length + '</div>' + (app.length ? '<div class="lista gp-l">' + app.map(linha).join('') + '</div>' : '<div class="vazio">' + (equipe ? 'Nenhum prospectador.' : 'Carregando…') + '</div>') +
@@ -1539,7 +1553,7 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
       b.disabled = true; b.textContent = 'Salvando…';
       rpc('campo_gestor_novo_prosp', { p_token: token, p_nome: nome, p_cpf: cpf, p_telefone: tel, p_avulso: eqAvulso }).then(function(d){
         if (d && d.ok){
-          alert(eqAvulso ? nome + ' foi cadastrado. Já aparece no "Cadastro para" do Novo cadastro.' : nome + ' foi cadastrado. Ele entra no aplicativo com o CPF ' + cpf + ' e a senha 123456.');
+          alert(eqAvulso ? nome + ' foi cadastrado. Já aparece no "Cadastro para" do Novo cadastro.' : nome + ' foi cadastrado. Ele entra no aplicativo com o CPF ' + cpf + ' e o código ' + (d.codigo || '(peça ao escritório)') + ' no lugar da senha (vale 7 dias).');
           eqForm = false; lsSet('campo_atribuir', d.id);
           return Promise.all([carregarEquipe(), carregarGPainel(true)]).then(desenharEquipe);
         }
@@ -1783,7 +1797,7 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
   }
   // renovação: o CPF digitado já teve ação protocolada no escritório
   function renovAgora(){ var d = String(($('cpf') || {}).value || lsGet('campo_cpf') || '').replace(/\D/g, ''); return !!(cpfConf.renov && cpfConf.v === d && !completando); }
-  function docObrig(d){ return d.req && (!renovAgora() || d.k === 'luz'); }
+  function docObrig(d){ return d.req && !(d.k === 'cpf' && identidade === 'cin') && (!renovAgora() || d.k === 'luz'); }
   function marcarObrigatorios(){
     Array.prototype.forEach.call(document.querySelectorAll('.doc[data-k]'), function(b){
       var d = DOCS.filter(function(x){ return x.k === b.dataset.k; })[0]; if (!d) return;
@@ -1798,6 +1812,7 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
   function campoOk(c, v){ v = String(v || '').trim(); return c.k === 'cpf' ? cpfCerto(v) : c.k === 'endereco' ? v.length >= 8 : v.replace(/\D/g, '').length >= 4; }
   function vistaNovo(){
     guardarRascunho();
+    if (!completando){ var li = lsGet('campo_ident') === 'cin' ? 'cin' : 'rg'; if (li !== identidade){ identidade = li; aplicarIdentidade(); } }
     var n = Object.keys(fotos).length;
     var falta = DOCS.filter(function(d){ return docObrig(d) && !fotos[d.k]; });
     var visiveis = DOCS.filter(function(d){ return !d.oculto && (!completando || completando.faltaDocs.indexOf(d.k) >= 0); });
@@ -1812,10 +1827,12 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
         }).join('') +
         '<label class="fone"><svg viewBox="0 0 24 24"><use href="#i-fone"/></svg><input id="fone" inputmode="tel" placeholder="+55 (97) 99999-9999" value="' + esc(mascaraTel(lsGet('campo_fone')) === '+55 ' ? '' : mascaraTel(lsGet('campo_fone'))) + '"></label>' +
       '</div>') +
-      '<div class="rot">' + (completando ? 'Documentos que faltam' : 'Documentos') + '</div><div class="grid">' + visiveis.map(function(d){
+      '<div class="rot">' + (completando ? 'Documentos que faltam' : 'Documentos') + '</div>' +
+      (completando ? '' : '<div class="ident" role="group" aria-label="Documento de identidade"><span>Identidade:</span><button type="button" data-ident="rg" aria-pressed="' + (identidade === 'rg') + '">RG + CPF</button><button type="button" data-ident="cin" aria-pressed="' + (identidade === 'cin') + '">CIN</button></div>') +
+      '<div class="grid">' + visiveis.map(function(d){
         var f = d.k === 'rg_frente' ? rgFotos() : fotos[d.k];
         if (d.k === 'rg_frente' && f.length) return '<button class="doc feito" data-k="' + d.k + '"><div class="thumbs">' + f.map(miniatura).join('') + '</div>' +
-          '<span class="apagar" data-apagar="' + d.k + '" aria-label="Apagar">×</span><div class="marca"><svg viewBox="0 0 24 24"><use href="#i-ok"/></svg>' + (fotos.rg_frente && fotos.rg_verso ? 'RG · frente e verso' : fotos.rg_frente ? 'RG · falta o verso' : 'RG · falta a frente') + '</div></button>';
+          '<span class="apagar" data-apagar="' + d.k + '" aria-label="Apagar">×</span><div class="marca"><svg viewBox="0 0 24 24"><use href="#i-ok"/></svg>' + (function(i){ return fotos.rg_frente && fotos.rg_verso ? i + ' · frente e verso' : fotos.rg_frente ? i + ' · falta o verso' : i + ' · falta a frente'; })(identidade === 'cin' ? 'CIN' : 'RG') + '</div></button>';
         if (f && f.length) return '<button class="doc feito" data-k="' + d.k + '"><div class="thumbs">' + f.slice(0, 3).map(miniatura).join('') + '</div>' +
           '<span class="apagar" data-apagar="' + d.k + '" aria-label="Apagar">×</span><div class="marca"><svg viewBox="0 0 24 24"><use href="#i-ok"/></svg>' + esc(d.t) + (f.length > 1 ? ' · ' + f.length : '') + ' · ver' + '</div></button>';
         return '<button class="doc' + (docObrig(d) ? ' req' : '') + '" data-k="' + d.k + '">' + (d.req ? '<span class="estrela"' + (docObrig(d) ? '' : ' style="display:none!important"') + '></span>' : '') + '<svg><use href="#' + d.ic + '"/></svg><span class="t">' + esc(d.t) + '</span><span class="s">' + esc(d.s) + '</span></button>';
@@ -1850,6 +1867,9 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
         if (fotos[d.k] && fotos[d.k].length) return conferir(d);
         escolher(d);
       });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ident]'), function(b){
+      b.addEventListener('click', function(){ identidade = b.dataset.ident; lsSet('campo_ident', identidade); aplicarIdentidade(); vistaNovo(); });
     });
     $('enviar').addEventListener('click', enviar);
     mostrarFila();
@@ -2096,7 +2116,7 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
   }
   // tirar foto agora ou anexar o que o cliente mandou (WhatsApp, galeria, arquivos)
   function escolher(d){
-    var t = tela('<b>' + esc(d.k === 'rg_frente' ? 'RG' : d.t) + '</b><p>Como quer colocar este documento?</p>' +
+    var t = tela('<b>' + esc(d.k === 'rg_frente' ? (identidade === 'cin' ? 'CIN' : 'RG') : d.t) + '</b><p>Como quer colocar este documento?</p>' +
       '<button id="t-foto">Tirar foto agora</button><button class="sec2" id="t-anexo">Anexar (galeria, WhatsApp ou PDF)</button><button class="sec2" id="t-cancela">Cancelar</button>');
     t.querySelector('#t-foto').onclick = function(){ t.remove(); fotografar(d); };
     t.querySelector('#t-anexo').onclick = function(){ t.remove(); anexar(d); };
@@ -2148,7 +2168,7 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
       c.innerHTML = '<video playsinline autoplay muted' + (frente ? ' class="espelho"' : '') + '></video>' +
         '<div class="moldura' + (tipo === 'livre' ? ' oval' : ' guia') + '"><i></i><i></i><i></i><i></i></div>' +
         (tipo !== 'livre' ? '<svg class="deteccao"><polygon></polygon></svg>' : '') +
-        '<div class="dica">' + esc(d.lado ? 'RG' : d.t + (d.s && d.k !== 'cliente' ? ' · ' + d.s : '')) + '<small>' + (d.k === 'luz' ? DICA_LUZ : DICA[tipo]) + '</small>' +
+        '<div class="dica">' + esc(d.lado ? (identidade === 'cin' ? 'CIN' : 'RG') : d.t + (d.s && d.k !== 'cliente' ? ' · ' + d.s : '')) + '<small>' + (d.k === 'luz' ? DICA_LUZ : DICA[tipo]) + '</small>' +
           (d.lado ? '<div class="lados"><button type="button" data-lado="rg_frente">Frente</button><button type="button" data-lado="rg_verso">Verso</button></div>' : '') + '</div>' +
         '<button type="button" class="xis" aria-label="Fechar">×</button>' +
         '<div class="ctl"><button type="button" class="fechar">Voltar</button><button type="button" class="disparo" aria-label="Tirar foto"></button><button type="button" class="galeria">Galeria</button></div>';
@@ -2636,7 +2656,7 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
       cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); fotoMini = cv.toDataURL('image/jpeg', 0.72);
     }).catch(function(){}); });
     p     .then(function(){
-       var envio = { id: id, token: token, atribuirA: !comp && quem && quem.gestor ? atribuidoA() : '', criado: new Date().toISOString(), completar: comp ? comp.id : '', foto: fotoMini, contato: ($('fone') || {}).value || '', cpf: comp ? '' : (($('cpf') || {}).value || '').trim(), rg: comp ? '' : (($('rg') || {}).value || '').trim(), endereco: comp ? '' : (($('endereco') || {}).value || '').trim(), cliente: comp ? comp.nome : (($('nome') || {}).value || '').replace(/\s+/g, ' ').trim().toUpperCase(), local: local, faltam: falta.map(function(d){ return d.k; }),
+       var envio = { id: id, token: token, atribuirA: !comp && quem && quem.gestor ? atribuidoA() : '', criado: new Date().toISOString(), completar: comp ? comp.id : '', foto: fotoMini, contato: ($('fone') || {}).value || '', cpf: comp ? '' : (($('cpf') || {}).value || '').trim(), rg: comp ? '' : (($('rg') || {}).value || '').trim(), endereco: comp ? '' : (($('endereco') || {}).value || '').trim(), cliente: comp ? comp.nome : (($('nome') || {}).value || '').replace(/\s+/g, ' ').trim().toUpperCase(), local: local, identidade: comp ? '' : identidade, faltam: falta.map(function(d){ return d.k; }),
          docs: DOCS.filter(function(d){ return fotos[d.k]; }).map(function(d){ return d.k; }), arquivos: [] };
        return Promise.all(arquivos.map(function(a){ return paraBytes(a.blob).then(function(b){ return { nome: a.nome, mime: a.mime, buf: b, tam: b.byteLength, ok: false }; }, function(){ return { nome: a.nome, mime: a.mime, blob: a.blob, tam: a.blob.size, ok: false }; }); }))
          .then(function(l){ envio.arquivos = l; return filaPor(envio); }).then(function(){ return histPor({ id: envio.id, token: token, cliente: envio.cliente + (comp ? ' · documentos' : ''), clienteId: comp ? comp.id : '', criado: envio.criado, enviado: null }); }).then(function(){ return envio; });
@@ -2644,7 +2664,7 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
      .then(function(envio){
        fotos = {}; local = null;
        if (comp){ completando = null; lsSet('campo_completando', ''); if (painel) painel.clientes.forEach(function(c){ if (c.id === comp.id) c.faltaDocs = comp.faltaDocs.filter(function(k){ return envio.docs.indexOf(k) < 0; }); }); }
-       else { ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco'].forEach(function(k){ lsSet(k, ''); }); }
+       else { ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident'].forEach(function(k){ lsSet(k, ''); }); identidade = 'rg'; aplicarIdentidade(); }
        t.remove(); aba = comp ? 'painel' : 'novo'; telaInicial(); window.scrollTo(0, 0);
        var ok = tela('<svg viewBox="0 0 24 24" style="stroke:var(--ok)"><use href="#i-ok"/></svg><b>' + (comp ? 'Documentos guardados' : 'Cadastro guardado') + '</b><p>' + esc(envio.cliente || '') + '<br>' + (comp ? 'Vão para a pasta do cliente sozinhos quando tiver internet.' : 'Está sendo enviado agora: acompanhe na barra azul embaixo. Pode cadastrar o próximo cliente.') + '</p><button id="t-ok">' + (comp ? 'Entendi' : 'Cadastrar o próximo') + '</button>');
        ok.querySelector('#t-ok').onclick = function(){ ok.remove(); };
@@ -2727,7 +2747,7 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
     return p.then(function(){
         barraEnvio({ nome: envio.cliente, pct: 0.99, passo: 'registrando no sistema' });
         if (envio.completar) return post({ acao: 'completar', token: envio.token, envio: envio.id, completar: envio.completar, docs: envio.docs });
-        return post({ acao: 'fechar', token: envio.token, envio: envio.id, atribuirA: envio.atribuirA || '', cliente: envio.cliente || '', contato: envio.contato, cpf: envio.cpf || '', rg: envio.rg || '', endereco: envio.endereco || '', local: envio.local, docs: envio.docs, faltam: envio.faltam, foto: envio.foto || '' }); })
+        return post({ acao: 'fechar', token: envio.token, envio: envio.id, atribuirA: envio.atribuirA || '', cliente: envio.cliente || '', contato: envio.contato, cpf: envio.cpf || '', rg: envio.rg || '', endereco: envio.endereco || '', local: envio.local, docs: envio.docs, faltam: envio.faltam, identidade: envio.identidade || '', foto: envio.foto || '' }); })
       .then(function(d){
         // só tira da fila depois de ver o cliente no sistema
         if (envio.completar) return d;
@@ -2837,7 +2857,7 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
   }
 
   var APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-  // entrada: CPF do prospectador e senha (a primeira é 123456; depois a pessoa cria a sua, de 6 números)
+  // entrada: CPF do prospectador e senha (a primeira é o código de 6 números do escritório; depois a pessoa cria a sua)
   var SENHA_INI = '123456';
   function campoSenha(id, ph, ac){
     return '<label class="fone" style="margin:0"><svg viewBox="0 0 24 24"><use href="#i-cadeado"/></svg><input id="' + id + '" class="senha6" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="' + ph + '" autocomplete="' + ac + '"><button type="button" class="ver-senha" data-ver="' + id + '" style="border:0;background:none;color:var(--ink2);font:inherit;font-size:14px">mostrar</button></label>';
@@ -2852,7 +2872,7 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
   function pedirLink(msg){
     lsSet('campo_trocar', '');
     $('app').innerHTML = '<div class="login"><div class="entrar"><img class="login-logo" src="img/icone-energia.png" alt="Luz de Volta"><b class="login-app">Luz de Volta</b><span class="login-esc">Rodrigues Litaiff Advogados</span>' +
-      '<b class="login-t">Acesse sua conta</b><p class="login-s">' + esc(msg || 'Entre com o seu CPF. No primeiro acesso a senha é 123456.') + '</p>' +
+      '<b class="login-t">Acesse sua conta</b><p class="login-s">' + esc(msg || 'Entre com o seu CPF. No primeiro acesso, use o código de 6 números que o escritório mandou.') + '</p>' +
       '<label class="login-rot" for="usuario">CPF</label><label class="fone" style="margin:0 0 14px"><svg viewBox="0 0 24 24"><use href="#i-pessoa"/></svg><input id="usuario" inputmode="numeric" placeholder="000.000.000-00" autocomplete="username" maxlength="14"></label>' +
       '<label class="login-rot" for="senha">Senha</label>' + campoSenha('senha', '6 números', 'current-password') +
       '<button class="enviar" id="entrar">Entrar</button>' +
@@ -2882,7 +2902,7 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
     };
     var uu = lsGet('campo_usuario'); if (uu && uu.replace(/\D/g, '').length === 11) $('usuario').value = mascaraCPF(uu);
   }
-  // depois do primeiro acesso (senha 123456): a pessoa cria a própria senha de 6 números
+  // depois do primeiro acesso (código do escritório): a pessoa cria a própria senha de 6 números
   function criarSenha(msg){
     $('app').innerHTML = '<div class="login"><div class="entrar"><img class="login-logo" src="img/icone-energia.png" alt="Luz de Volta"><b class="login-app">Luz de Volta</b><span class="login-esc">Rodrigues Litaiff Advogados</span>' +
       '<b class="login-t">Crie a sua senha</b><p class="login-s">' + esc(msg || 'Escolha 6 números que só você saiba. Vai usar essa senha para entrar no aplicativo.') + '</p>' +

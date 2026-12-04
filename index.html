@@ -2485,9 +2485,9 @@ a.rep-st.ok{text-decoration:none}
   <form class="f" method="dialog">
     <div class="f-head"><div class="ph-tile" style="margin:0"><svg class="i"><use href="#i-phone"/></svg></div><h2 id="cp-title">Acesso do prospectador</h2></div>
     <div class="f-body">
-      <div class="field full"><div class="sec-rot" style="margin:0">Aplicativo (Android)</div><span class="hint">O prospectador instala o aplicativo <b>RL Advogados</b> e entra com o <b>CPF</b> dele. No primeiro acesso a senha é <b>123456</b>; logo em seguida o aplicativo pede para ele criar a própria senha de 6 números. Depois cadastra os clientes mesmo sem internet. Os cadastros sobem sozinhos quando tiver sinal e aparecem em <b>Cadastro</b>, na conta deste prospectador.</span></div>
+      <div class="field full"><div class="sec-rot" style="margin:0">Aplicativo (Android)</div><span class="hint">O prospectador instala o aplicativo <b>RL Advogados</b> e entra com o <b>CPF</b> dele. No primeiro acesso ele usa o <b>código de 6 números</b> que aparece aqui (vale 7 dias) no lugar da senha; logo em seguida o aplicativo pede para ele criar a própria senha de 6 números. Depois cadastra os clientes mesmo sem internet. Os cadastros sobem sozinhos quando tiver sinal e aparecem em <b>Cadastro</b>, na conta deste prospectador.</span></div>
       <div class="field"><label for="cp-cpf">CPF (login)</label><input id="cp-cpf" readonly placeholder="cadastre em Editar prospectador"></div>
-      <div class="field"><label>Senha</label><div style="display:flex;gap:6px;align-items:center"><span class="small" id="cp-senha-sit" style="flex:1">…</span><button class="btn" type="button" id="cp-zerar" title="A senha volta a ser 123456 e o aplicativo pede uma nova">Zerar senha</button></div></div>
+      <div class="field"><label>Senha</label><div style="display:flex;gap:6px;align-items:center"><span class="small" id="cp-senha-sit" style="flex:1">…</span><button class="btn" type="button" id="cp-zerar" title="Gera um código novo de primeiro acesso e desconecta o aplicativo dele">Zerar senha</button></div></div>
       <div class="field full"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" type="button" id="cp-whats-app">Mandar acesso no WhatsApp</button><a class="btn" id="cp-apk" target="_blank" rel="noopener">Baixar o aplicativo</a></div><span class="small" id="cp-login-status"></span></div>
       <div class="field full" style="margin-top:6px"><div class="sec-rot" style="margin:0">Ou pelo navegador (link)</div><span class="hint">Quem tem o link cadastra em nome deste prospectador, sem senha.</span></div>
       <div class="field full"><label for="cp-link">Link</label><input id="cp-link" readonly></div>
@@ -2890,7 +2890,7 @@ a.rep-st.ok{text-decoration:none}
   function rgDoc(r){ return String(r.rg || '').trim() || String(r.cpf || '').trim(); }
   document.addEventListener('blur', function(e){ if (e.target && e.target.id === 'f-rg' && e.target.value.trim()) e.target.value = formatarRG(e.target.value); }, true);
   // documentos que o prospectador não fotografou (o aplicativo grava em faltaDocs)
-  var DOC_FALTA = { procuracao: 'Procuração', rg_frente: 'RG', cpf: 'CPF', luz: 'Talão de luz', cliente: 'Foto do cliente' };
+  var DOC_FALTA = { procuracao: 'Procuração', rg_frente: 'RG ou CIN', cpf: 'CPF', luz: 'Talão de luz', cliente: 'Foto do cliente' };
   // renovação: o mesmo CPF já teve ação protocolada antes desta (os documentos pessoais estão na pasta da ação anterior)
   var renovCache = { arr: null, map: null };
   function acaoAnterior(r){
@@ -3660,7 +3660,7 @@ a.rep-st.ok{text-decoration:none}
   /* Cadastro: clientes ainda sem protocolo */
   var cadQ = '', cadSit = '', cadAberto = {};
   // tudo o que falta para protocolar, na ordem em que se resolve: dados da petição, documentos, pasta
-  var DOC_ROT = { procuracao: 'procuração', rg_frente: 'foto do RG', cpf: 'foto do CPF', luz: 'talão de luz', cliente: 'foto do cliente' };
+  var DOC_ROT = { procuracao: 'procuração', rg_frente: 'foto do RG ou CIN', cpf: 'foto do CPF', luz: 'talão de luz', cliente: 'foto do cliente' };
   function faltasCad(r){
     var f = [], tem = function(k){ return !!String(r[k] || '').trim(); };
     if (!tem('cpf')) f.push(['d-cpf', 'nº do CPF']); else if (!cpfValido(r.cpf)) f.push(['d-cpfinv', 'CPF inválido']);
@@ -3682,7 +3682,7 @@ a.rep-st.ok{text-decoration:none}
   }
   // grade de conferência do Cadastro: um ✓ / ✗ por item, alinhado como planilha (? = documento ainda não conferido)
   var CHK_DADOS = [['CPF', 'nº do CPF'], ['END', 'endereço'], ['UC', 'unidade consumidora'], ['PER', 'período da ação']];
-  var CHK_DOCS = [['PROC', 'procuracao', 'procuração'], ['RG', 'rg_frente', 'foto do RG'], ['CPF', 'cpf', 'foto do CPF'], ['TAL', 'luz', 'talão de luz'], ['FOTO', 'cliente', 'foto do cliente']];
+  var CHK_DOCS = [['PROC', 'procuracao', 'procuração'], ['RG', 'rg_frente', 'foto do RG ou CIN'], ['CPF', 'cpf', 'foto do CPF'], ['TAL', 'luz', 'talão de luz'], ['FOTO', 'cliente', 'foto do cliente']];
   var IC_OK = '<svg class="i"><use href="#i-check"/></svg>', IC_NAO = '<svg viewBox="0 0 24 24" class="i"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>';
   function chkHead(){
     return '<div class="chk-g chk-h"><b class="chk-t" style="grid-column:1/5">Dados</b><b class="chk-t" style="grid-column:6/11">Documentos</b>' +
@@ -4810,7 +4810,7 @@ a.rep-st.ok{text-decoration:none}
   pintarInteg();
 
   /* ---------- cadastro pelo celular ---------- */
-  var cpProsp = null;
+  var cpProsp = null, cpCodigo = '';
   function linkCampo(t){ return location.origin + location.pathname.replace(/[^/]*$/, '') + 'campo.html#t=' + t; }
   async function abrirLinkCampo(p, novo){
     cpProsp = p;
@@ -4827,8 +4827,11 @@ a.rep-st.ok{text-decoration:none}
       $('cp-apk').href = APK_URL;
       $('cp-cpf').value = p.cpf ? maskCPF(p.cpf) : '';
       var lg = await SB.rpc('campo_login_status', { p_prosp: p.id }), d = lg.data;
-      $('cp-zerar').hidden = !p.cpf || !d || !d.senhaPropria;
-      $('cp-senha-sit').textContent = !p.cpf ? 'Sem CPF: cadastre em Editar' : !d || !d.senhaPropria ? 'Primeiro acesso: 123456' : (d.bloqueado ? 'Bloqueado 15 min (senha errada)' : 'Criada pelo prospectador');
+      // primeiro acesso: código de 6 números gerado pelo banco (vale 7 dias); "Zerar senha" gera outro
+      cpCodigo = d && !d.senhaPropria ? (d.codigo || '') : '';
+      $('cp-zerar').hidden = !p.cpf;
+      $('cp-zerar').textContent = d && d.senhaPropria ? 'Zerar senha' : 'Gerar código novo';
+      $('cp-senha-sit').textContent = !p.cpf ? 'Sem CPF: cadastre em Editar' : !d || !d.senhaPropria ? (cpCodigo ? 'Primeiro acesso: código ' + cpCodigo + (d.codigoExpira ? ' (vale até ' + new Date(d.codigoExpira).toLocaleDateString('pt-BR') + ')' : '') : 'Primeiro acesso: gere um código') : (d.bloqueado ? 'Bloqueado 15 min (senha errada)' : 'Criada pelo prospectador');
       $('cp-login-status').textContent = lg.error ? 'Rode o arquivo supabase/21_login_cpf.sql no Supabase.' : !p.cpf ? 'Cadastre o CPF do prospectador (botão Editar no cartão dele) para ele entrar no aplicativo.' : '';
       if (!$('dlg-campo').open) $('dlg-campo').showModal();
       if (novo) toast('Link novo gerado. O antigo não funciona mais.');
@@ -4836,16 +4839,16 @@ a.rep-st.ok{text-decoration:none}
   }
   var APK_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'app/download/rl-advogados.apk';
   $('cp-zerar').addEventListener('click', async function(){
-    if (!cpProsp || !confirm('Zerar a senha de ' + cpProsp.nome + '? Ela volta a ser 123456 e o aplicativo pede uma senha nova no próximo acesso.')) return;
+    if (!cpProsp || !confirm('Gerar um código novo de primeiro acesso para ' + cpProsp.nome + '? A senha atual deixa de valer, o aplicativo dele é desconectado e ele entra com o código novo.')) return;
     var r = await SB.rpc('campo_zerar_senha', { p_prosp: cpProsp.id });
     if (r.error) return toast(errMsg(r.error));
-    toast('Senha zerada: agora é 123456'); abrirLinkCampo(cpProsp);
+    toast('Código novo: ' + r.data + ' (vale 7 dias)'); abrirLinkCampo(cpProsp);
   });
   $('cp-whats-app').addEventListener('click', function(){
     if (!cpProsp) return;
     if (!cpProsp.cpf) return toast('Cadastre o CPF do prospectador primeiro (Editar)');
     var dig = String(cpProsp.telefone || cpProsp.contato || '').replace(/\D/g, '');
-    var txt = 'Olá, ' + String(cpProsp.nome || '').split(' ')[0] + '! Este é o aplicativo para cadastrar os clientes, funciona mesmo sem internet.\n\n1. Baixe e instale: ' + APK_URL + '\n2. Abra o aplicativo RL Advogados e entre com o seu CPF e a senha 123456.\n3. Em seguida crie a sua senha de 6 números.';
+    var txt = 'Olá, ' + String(cpProsp.nome || '').split(' ')[0] + '! Este é o aplicativo para cadastrar os clientes, funciona mesmo sem internet.\n\n1. Baixe e instale: ' + APK_URL + '\n2. Abra o aplicativo RL Advogados e entre com o seu CPF e, no lugar da senha, o código ' + (cpCodigo || '(peça o código ao escritório)') + '.\n3. Em seguida crie a sua senha de 6 números.';
     window.open('https://wa.me/' + (dig.length >= 10 ? '55' + dig.replace(/^55/, '') : '') + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
   });
   $('cp-copiar').addEventListener('click', function(){ var v = $('cp-link').value; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function(){ toast('Link copiado'); }, function(){ $('cp-link').select(); document.execCommand('copy'); toast('Link copiado'); }); });
