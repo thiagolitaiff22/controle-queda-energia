@@ -4274,6 +4274,7 @@ td.nome.com-av > .cli-mini{float:left;margin:2px 10px 0 0;background-size:cover;
   document.addEventListener('click', function(e){
     var b;
     if ((b = e.target.closest('[data-robo-lote]'))){ roboComecar(state.rows.filter(function(r){ return noCadastro(r) && situacaoCad(r)[0] === 'pronto'; }).map(function(r){ return r.id; })); return; }
+    if ((b = e.target.closest('[data-robo-instalar]'))){ roboInstalar(); return; }
     if ((b = e.target.closest('[data-robo-um]'))){ roboComecar([b.dataset.roboUm]); return; }
     if ((b = e.target.closest('[data-robo-log]'))){ roboVerLog(b.dataset.roboLog); return; }
     if ((b = e.target.closest('[data-robo-pausa]'))){
@@ -4511,6 +4512,7 @@ td.nome.com-av > .cli-mini{float:left;margin:2px 10px 0 0;background-size:cover;
       var g = grupos[bl[0]]; if (!g) return;
       var aptos = bl[0] === 'pronto' && roboExtensaoOk() ? g.filter(function(r){ return !roboProblemas(r).length && !roboAtivo(r); }).length : 0;
       html += '<div class="cad-grupo" style="--cor-g:var(' + bl[3] + ')"><i></i><b>' + bl[1] + '</b><span class="tnum">' + g.length + '</span><em>' + bl[2] + '</em>' +
+        (bl[0] === 'pronto' && !roboExtensaoOk() ? '<button type="button" class="btn robo-lote" data-robo-instalar title="Instale a extensão do escritório neste Chrome para o robô protocolar sozinho">' + ROBO_ICO + 'Instalar o robô de protocolo</button>' : '') +
         (aptos ? '<button type="button" class="btn primary robo-lote" data-robo-lote title="O robô abre o PROJUDI numa aba e protocola um cliente por vez, sozinho">' + ROBO_ICO + 'Robô: protocolar ' + aptos + (aptos === 1 ? ' cliente' : ' clientes') + '</button>' : '') + '</div>';
       g.forEach(linhaCad);
     });

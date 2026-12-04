@@ -59,6 +59,8 @@ function doPost(e){
     if (p.acao === 'lerPasta') return saida(lerPastaDoCadastro(p));
     if (p.acao === 'conferirDocs') return saida(conferirDocsDaPasta(p));
     if (p.acao === 'peticao') return saida(peticaoInicial(p));
+    if (p.acao === 'pacote') return saida(pacoteProtocolo(p));
+    if (p.acao === 'telaProtocolo') return saida(telaProtocolo(p));
     if (p.acao === 'organizarFotos') return saida(organizarFotos(p));
     var quem = validar(p.token);
     if (!/^[A-Za-z0-9_-]{8,64}$/.test(p.envio || '')) throw new Error('Envio inválido.');
@@ -398,6 +400,40 @@ function peticaoInicial(p){
     var arq = pasta.createFile(pdf);
   } finally { prov.setTrashed(true); }
   return { ok: true, id: arq.getId(), url: arq.getUrl(), nome: nome, sexo: fem ? 'F' : 'M' };
+}
+/* ---------- robô de protocolo: entrega ao BI os PDFs que vão para o PROJUDI ---------- */
+/* petição inicial, procuração e documentos pessoais da pasta do cliente, em base64, na ordem da juntada.
+   Complementos (" - complemento dd-mm-aaaa") entram depois dos documentos pessoais. */
+var PACOTE_ORDEM = [['peticao', /^PETI[ÇC][ÃA]O INICIAL.*\.pdf$/i], ['procuracao', /^PROCURA[ÇC][ÃA]O.*\.pdf$/i], ['documentos', /^DOCUMENTOS PESSOAIS.*\.pdf$/i]];
+function pacoteProtocolo(p){
+  var pasta = pastaDoClienteLogado(p.jwt, p.pastaId);
+  var arq = [], it = pasta.getFiles();
+  while (it.hasNext()){ var a = it.next(); if (!a.isTrashed() && a.getMimeType() === 'application/pdf') arq.push(a); }
+  var falta = [], saidaArq = [];
+  PACOTE_ORDEM.forEach(function(o){
+    var achados = arq.filter(function(a){ return o[1].test(a.getName()); }).sort(function(x, y){ return x.getName().length - y.getName().length || x.getLastUpdated() - y.getLastUpdated(); });
+    if (!achados.length){ falta.push(o[0]); return; }
+    achados.forEach(function(a){
+      var b = a.getBlob();
+      saidaArq.push({ tipo: o[0], nome: a.getName(), tamanho: b.getBytes().length, base64: Utilities.base64Encode(b.getBytes()) });
+    });
+  });
+  var total = saidaArq.reduce(function(s, x){ return s + x.tamanho; }, 0);
+  return { ok: !falta.length, falta: falta, arquivos: saidaArq, total: total, pasta: pasta.getName() };
+}
+/* registro do robô: guarda a tela de cada passo do PROJUDI (HTML, só texto, sem scripts) na pasta do cliente,
+   em PROTOCOLO PROJUDI, para conferir depois o que foi preenchido e o comprovante final */
+function telaProtocolo(p){
+  var pasta = pastaDoClienteLogado(p.jwt, p.pastaId);
+  var html = String(p.html || '');
+  if (!html || html.length > 3 * 1024 * 1024) throw new Error('Tela vazia ou grande demais.');
+  html = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, '');
+  var sub = pasta.getFoldersByName('PROTOCOLO PROJUDI');
+  var dest = sub.hasNext() ? sub.next() : pasta.createFolder('PROTOCOLO PROJUDI');
+  var quando = Utilities.formatDate(new Date(), 'America/Manaus', 'yyyy-MM-dd HH-mm-ss');
+  var nome = quando + ' ' + String(p.nome || 'tela').replace(/[^\wÀ-ú .-]/g, '').slice(0, 60) + '.html';
+  var arq = dest.createFile(Utilities.newBlob(html, 'text/html', nome));
+  return { ok: true, url: arq.getUrl() };
 }
 function equipeLogada(jwt){
   var r = UrlFetchApp.fetch(SUPABASE_URL + '/rest/v1/rpc/minha_funcao', {
