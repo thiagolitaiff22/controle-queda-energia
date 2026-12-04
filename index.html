@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Queda de Energia · Rodrigues Litaiff</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
 <style>
 :root{
   --bg:#ffffff; --panel:#ffffff; --soft:#f4f4f5; --hover:#f4f4f5; --active:#f4f4f5;
@@ -2228,11 +2225,11 @@ td.nome.com-av > .cli-mini{float:left;margin:2px 10px 0 0;background-size:cover;
 /* =====================================================================
    Sistema de design · Rodrigues Litaiff · Queda de Energia
    Preto de verdade, superfícies em camadas finas, um só acento (azul claro),
-   Geist na interface com números tabulares, Newsreader só nos títulos.
+   Fonte do sistema (a mesma de antes), com números tabulares.
    ===================================================================== */
 :root{
-  --font:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-  --font-tit:"Newsreader",Georgia,"Times New Roman",serif;
+  --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --font-tit:var(--font);
   --ease:cubic-bezier(.2,.7,.2,1); --t:150ms;
   --r-card:12px; --r-ctl:8px; --r-pill:999px;
 }
@@ -2248,14 +2245,14 @@ td.nome.com-av > .cli-mini{float:left;margin:2px 10px 0 0;background-size:cover;
 }
 html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 body,#app,button,input,select,textarea{font-family:var(--font)!important}
-body{font-feature-settings:"ss01","cv11";letter-spacing:-.003em}
+body{font-feature-settings:"ss01","cv11"}
 .tnum,.stat-v,.cli-kpi-v,.pn-kpi .stat-v,.etapas-lista b,td.n,.cl-proc{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 
 /* títulos: a única voz serifada do sistema */
 #app .ph{padding-bottom:20px!important;border-bottom:1px solid var(--line)!important;margin-bottom:8px!important;align-items:flex-end!important}
-#app .ph h1,#pg-tit{font-family:var(--font-tit)!important;font-weight:500!important;font-size:30px!important;line-height:1.1!important;letter-spacing:-.012em!important;font-optical-sizing:auto;color:var(--ink)}
+#app .ph h1,#pg-tit{font-family:var(--font-tit)!important;font-weight:700!important;font-size:24px!important;line-height:1.1!important;letter-spacing:-.012em!important;font-optical-sizing:auto;color:var(--ink)}
 #app .ph p,#pg-sub{font-size:13px!important;color:var(--ink-3)!important;margin-top:6px!important;max-width:72ch}
-.cc-tit h2{font-family:var(--font-tit)!important;font-weight:500!important;font-size:26px!important;letter-spacing:-.01em!important}
+.cc-tit h2{font-family:var(--font-tit)!important;font-weight:700!important;font-size:26px!important;letter-spacing:-.01em!important}
 #app h2,#app h3,.pn-card h3,.funil-h b,.cad-sec-t{font-weight:600;letter-spacing:-.006em}
 
 /* superfícies: bordas finas, sem sombra, cantos por hierarquia (cartão 12, controle 8, selo redondo) */
@@ -2341,7 +2338,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 /* ===== Painel: abertura, tendência nos KPIs e caminho do processo ===== */
 .pn-hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:stretch}
 .pn-hero-a{padding:6px 2px 4px;display:flex;flex-direction:column;justify-content:center}
-.pn-hero-a h2{margin:0;font-family:var(--font-tit);font-weight:400;font-size:40px;line-height:1.05;letter-spacing:-.02em;color:var(--ink)}
+.pn-hero-a h2{margin:0;font-family:var(--font-tit);font-weight:700;font-size:30px;line-height:1.05;letter-spacing:-.02em;color:var(--ink)}
 .pn-hero-a p{margin:8px 0 0;color:var(--ink-3);font-size:14px}
 .pn-hero-fatos{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .pn-hero-fatos span{display:inline-flex;align-items:baseline;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;color:var(--ink-3)}
@@ -2400,8 +2397,8 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 @media (max-width:560px){ .cc-passos{grid-template-columns:1fr;gap:10px} .cc-passos li{padding:0 0 0 24px} .cc-passos li::before{display:none} }
 /* card: cabeçalho maior */
 .cc .cc-foto{width:104px!important;height:104px!important;border-radius:18px!important}
-.cc .cc-ini{font-family:var(--font-tit);font-size:38px!important;font-weight:400!important}
-.cc .cc-tit h2{font-size:32px!important;line-height:1.05}
+.cc .cc-ini{font-family:var(--font-tit);font-size:34px!important;font-weight:700!important}
+.cc .cc-tit h2{font-size:26px!important;line-height:1.05}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -7144,7 +7141,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if (!window.Chart || estiloGraficos.ok) return; estiloGraficos.ok = 1;
     var cs = function(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); };
     var D = Chart.defaults;
-    D.font.family = '"Geist", ' + (D.font.family || 'system-ui, sans-serif'); D.font.size = 11.5;
+    D.font.family = D.font.family || 'system-ui, sans-serif'; D.font.size = 11.5;
     D.color = cs('--ink-3') || '#999';
     D.borderColor = cs('--line') || 'rgba(255,255,255,.08)';
     D.animation.duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450; D.animation.easing = 'easeOutQuart';
