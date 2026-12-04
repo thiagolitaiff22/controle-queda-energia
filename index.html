@@ -1831,6 +1831,11 @@ a.rep-st.ok{text-decoration:none}
 .cli-var.up{color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent)}
 .cli-var.down{color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
 .cli-kpi-c{font-size:12px;color:var(--ink-3)}
+.cli-kpi-acoes{font-size:12px;font-weight:500;color:var(--ink-3);letter-spacing:0}
+.cli-acoes-tag{border:1px solid var(--line-2);background:none;color:var(--ink-2);font:inherit;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;cursor:pointer;margin-left:6px}
+.cli-acoes-tag:hover,.cli-acoes-tag[aria-expanded="true"]{color:var(--ink);border-color:var(--ink-3)}
+#cl-list .row.cli-sub{background:var(--soft);font-size:12px;min-height:36px}
+#cl-list .row.cli-sub .name{font-size:12.5px;font-weight:500;padding-left:14px}
 .cli-perfil{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:24px}
 .cli-col{display:flex;flex-direction:column;gap:12px;min-width:0}
 .cli-col-t{font-size:13px;font-weight:600;color:var(--ink)}
@@ -4139,7 +4144,21 @@ a.rep-st.ok{text-decoration:none}
   /* Clientes: todos os clientes do escritório (cadastro único) */
   function cliBase(){ return todasRows().filter(function(r){ return !r.descartado; }); }
   function cliAtivo(r){ return !!String(r.processo || '').trim() && !r.arquivado; }
-  function cliBaseFiltrada(){ return cliBase().filter(function(r){ return !clAtivo || (clAtivo === 'ativo') === cliAtivo(r); }); }
+  // uma pessoa por CPF: a ação original e as renovações ficam agrupadas; a linha mostra a ação mais recente
+  var clPessoaAberta = {};
+  function dataAcao(r){ return String(r.protocolo || r.criadoEm || '').slice(0, 10); }
+  function cliPessoas(){
+    var g = {}, ordem = [];
+    cliBase().forEach(function(r){ var d = digits(r.cpf), k = d.length === 11 ? 'cpf:' + d : 'id:' + r.id; if (!g[k]){ g[k] = []; ordem.push(k); } g[k].push(r); });
+    return ordem.map(function(k){
+      var acoes = g[k].slice().sort(function(a, b){ return dataAcao(b).localeCompare(dataAcao(a)); });
+      var p = Object.assign({}, acoes[0]);
+      p._chave = k; p._acoes = acoes; p._ativo = acoes.some(cliAtivo);
+      p._entrada = acoes.map(function(x){ return String(x.criadoEm || ''); }).filter(Boolean).sort()[0] || '';
+      return p;
+    });
+  }
+  function cliBaseFiltrada(){ return cliPessoas().filter(function(p){ return !clAtivo || (clAtivo === 'ativo') === p._ativo; }); }
   function cliIdade(r){
     var s = String(r.nascimento || '').trim(), m, d;
     if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) d = new Date(+m[3], +m[2] - 1, +m[1]);
@@ -4151,17 +4170,17 @@ a.rep-st.ok{text-decoration:none}
   }
   function renderClientesTopo(){
     if (!$('cli-kpis')) return;
-    var todos = cliBase(), ativos = todos.filter(cliAtivo).length;
+    var todos = cliPessoas(), ativos = todos.filter(function(p){ return p._ativo; }).length, nAcoes = cliBase().length;
     var hoje = new Date(), mesAt = hoje.getFullYear() + '-' + ('0' + (hoje.getMonth() + 1)).slice(-2);
     var ant = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1), mesAnt = ant.getFullYear() + '-' + ('0' + (ant.getMonth() + 1)).slice(-2);
-    var nAt = todos.filter(function(r){ return String(r.criadoEm || '').slice(0, 7) === mesAt; }).length;
-    var nAnt = todos.filter(function(r){ return String(r.criadoEm || '').slice(0, 7) === mesAnt; }).length;
+    var nAt = todos.filter(function(r){ return r._entrada.slice(0, 7) === mesAt; }).length;
+    var nAnt = todos.filter(function(r){ return r._entrada.slice(0, 7) === mesAnt; }).length;
     // o selo só aparece quando os dois meses têm cadastros (0 no mês corrente não vira "-100%")
     var vr = nAnt >= 3 && nAt > 0 ? Math.round((nAt - nAnt) / nAnt * 100) : null;
-    var nDesc = todasRows().length - todos.length;
+    var nDesc = todasRows().length - nAcoes;
     var card = function(k, ico, rot, v, extra, cap){ return '<button type="button" class="card cli-kpi' + (clAtivo === k ? ' on' : '') + '" data-cliativo="' + k + '"><div class="cli-kpi-h"><svg class="i"><use href="#' + ico + '"/></svg>' + rot + '</div><div class="cli-kpi-v tnum">' + v + extra + '</div><div class="cli-kpi-c">' + cap + '</div></button>'; };
     $('cli-kpis').innerHTML =
-      card('', 'i-users', 'Clientes cadastrados', todos.length, vr == null ? '' : '<span class="cli-var ' + (vr >= 0 ? 'up' : 'down') + '">' + (vr >= 0 ? '+' : '') + vr + '%</span>', nAt + ' neste mês · no mês anterior: ' + nAnt + (nDesc ? ' · ' + nDesc + (nDesc === 1 ? ' descartado fica' : ' descartados ficam') + ' fora' : '')) +
+      card('', 'i-users', 'Clientes cadastrados', todos.length, (vr == null ? '' : '<span class="cli-var ' + (vr >= 0 ? 'up' : 'down') + '">' + (vr >= 0 ? '+' : '') + vr + '%</span>') + (nAcoes > todos.length ? '<span class="cli-kpi-acoes">' + nAcoes + ' ações</span>' : ''), 'Uma pessoa por CPF · ' + nAt + ' novas neste mês · no mês anterior: ' + nAnt + (nDesc ? ' · ' + nDesc + (nDesc === 1 ? ' descartado fica' : ' descartados ficam') + ' fora' : '')) +
       card('ativo', 'i-scale', 'Com processo ativo', ativos, '', clAtivo === 'ativo' ? 'Mostrando só estes · clique para ver todos' : 'Protocolados e não arquivados · mostrar clientes') +
       card('sem', 'i-clock', 'Sem processo ativo', todos.length - ativos, '', clAtivo === 'sem' ? 'Mostrando só estes · clique para ver todos' : 'Em cadastro ou arquivados · mostrar clientes');
     if (state.view === 'l') renderClientesPerfil(todos);
@@ -4178,7 +4197,7 @@ a.rep-st.ok{text-decoration:none}
       (comIdade < todos.length ? '<div class="small" style="color:var(--ink-3)">' + (todos.length - comIdade) + ' sem data de nascimento</div>' : '');
     var meses = [], h = new Date();
     for (var i = 5; i >= 0; i--){ var d = new Date(h.getFullYear(), h.getMonth() - i, 1); meses.push(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2)); }
-    var nM = meses.map(function(m){ return todos.filter(function(r){ return String(r.criadoEm || '').slice(0, 7) === m; }).length; });
+    var nM = meses.map(function(m){ return todos.filter(function(r){ return r._entrada.slice(0, 7) === m; }).length; });
     try { await loadChart(); } catch(e){ $('cli-erro').hidden = false; return; }
     if (state.view !== 'l') return;
     $('cli-erro').hidden = true;
@@ -4222,21 +4241,35 @@ a.rep-st.ok{text-decoration:none}
       if (clEtapa === '__novidade') return !!r.tribunalNovidade;
       if (clEtapa && etapa(r) !== clEtapa) return false;
       if (!q) return true;
-      return buscaCliente(r, clQ) || (qd.length >= 3 && (digits(r.processo).indexOf(qd) >= 0 || digits(r.uc).indexOf(qd) >= 0));
+      return r._acoes.some(function(x){ return buscaCliente(x, clQ) || (qd.length >= 3 && (digits(x.processo).indexOf(qd) >= 0 || digits(x.uc).indexOf(qd) >= 0)); });
     }).sort(function(a, b){ return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'); });
+    var subLinhas = function(p){
+      return p._acoes.map(function(x, k){
+        var ren = x.renovacao || k < p._acoes.length - 1;
+        return '<div class="row cli-sub">' +
+          '<div class="c-name"><div class="name">' + (ren ? 'Renovação' : 'Ação original') + (k === 0 ? ' · mais recente' : '') + '</div></div>' +
+          '<div><span class="lbl">Protocolo</span><div class="val">' + (x.protocolo ? fmtDate(String(x.protocolo).slice(0, 10)) : '—') + '</div></div>' +
+          '<div><span class="lbl">Processo</span><div class="val" style="font-size:12.5px">' + esc(x.processo || '—') + '</div></div>' +
+          '<div></div>' +
+          '<div><span class="lbl">Audiência</span><div class="val">' + (x.audData ? fmtShort(x.audData) : '—') + '</div></div>' +
+          '<div><span class="lbl">Situação</span><div class="val" style="font-size:12.5px">' + esc(situacaoTexto(x)) + '</div></div>' +
+          '<div class="c-act"><button type="button" class="ico-btn" data-act="edit" data-id="' + esc(x.id) + '" title="Editar esta ação" aria-label="Editar esta ação"><svg class="i"><use href="#i-pencil"/></svg></button></div>' +
+        '</div>';
+      }).join('');
+    };
     $('cl-count').textContent = lista.length + (lista.length === 1 ? ' cliente' : ' clientes') + (clEtapa ? ' em ' + nomeEtapa(clEtapa).toLowerCase() : ' no total');
     box.innerHTML = '<div class="row head"><div>Cliente</div><div>CPF</div><div>Processo</div><div>Contato</div><div>Audiência</div><div>Situação</div><div></div></div>' +
       (lista.length ? '' : '<div class="empty">Nenhum cliente encontrado.</div>') +
       lista.map(function(r){
         return '<div class="row">' +
-          '<div class="c-name"><div class="name"><span>' + esc(r.nome) + '</span>' + pastaIco(r) + (r.conferirDados ? '<span class="campo-tag" title="Cadastrado pelo celular do prospectador. Confira nome, CPF e endereço com os documentos da pasta e salve o cadastro.">Celular · conferir</span>' : '') + '</div><div class="addr">' + esc(r.endereco || 'Endereço não informado') + '</div></div>' +
+          '<div class="c-name"><div class="name"><span>' + esc(r.nome) + '</span>' + (r._acoes.length > 1 ? '<button type="button" class="cli-acoes-tag" data-acoes="' + esc(r._chave) + '" aria-expanded="' + !!clPessoaAberta[r._chave] + '" title="Ver a ação original e as renovações">' + r._acoes.length + ' ações</button>' : '') + pastaIco(r) + (r.conferirDados ? '<span class="campo-tag" title="Cadastrado pelo celular do prospectador. Confira nome, CPF e endereço com os documentos da pasta e salve o cadastro.">Celular · conferir</span>' : '') + '</div><div class="addr">' + esc(r.endereco || 'Endereço não informado') + '</div></div>' +
           '<div><span class="lbl">CPF</span><div class="val">' + esc(r.cpf || '—') + '</div></div>' +
           '<div><span class="lbl">Processo</span><div class="val" style="font-size:12.5px">' + esc(r.processo || '—') + '</div></div>' +
           '<div><span class="lbl">Contato</span>' + telCell(r) + '</div>' +
           '<div><span class="lbl">Audiência</span><div class="val">' + (r.audData ? fmtShort(r.audData) + (r.audHora ? ' · ' + esc(r.audHora) : '') : '—') + '</div>' + (r.online ? '<div class="mini roxo">Online</div>' : '') + '</div>' +
           '<div><span class="lbl">Situação</span><div class="val" style="font-size:12.5px">' + esc(situacaoTexto(r)) + '</div>' + tribunalLinha(r) + '</div>' +
           '<div class="c-act"><button type="button" class="ico-btn" data-act="edit" data-id="' + esc(r.id) + '" title="Editar cadastro" aria-label="Editar ' + esc(r.nome) + '"><svg class="i"><use href="#i-pencil"/></svg></button></div>' +
-        '</div>';
+        '</div>' + (r._acoes.length > 1 && clPessoaAberta[r._chave] ? subLinhas(r) : '');
       }).join('');
   }
   function isAdmin(){ return !!(state.me && state.me.funcao === 'admin'); }
@@ -6211,6 +6244,7 @@ a.rep-st.ok{text-decoration:none}
   }
   ['list', 'p-list', 'r-list', 'cl-list'].forEach(function(id){ $(id).addEventListener('click', listClick); });
   $('cl-q').addEventListener('input', function(e){ clQ = e.target.value.trim(); renderLista(); });
+  $('cl-list').addEventListener('click', function(e){ var b = e.target.closest('[data-acoes]'); if (!b) return; var k = b.dataset.acoes; if (clPessoaAberta[k]) delete clPessoaAberta[k]; else clPessoaAberta[k] = 1; renderLista(); });
   $('cli-kpis').addEventListener('click', function(e){ var b = e.target.closest('[data-cliativo]'); if (!b) return; var k = b.dataset.cliativo; clAtivo = k && clAtivo !== k ? k : ''; clEtapa = ''; renderLista(); });
   $('cl-etapas').addEventListener('click', function(e){ var b = e.target.closest('[data-etapa]'); if (!b) return; clEtapa = clEtapa === b.dataset.etapa ? '' : b.dataset.etapa; renderLista(); });
 
