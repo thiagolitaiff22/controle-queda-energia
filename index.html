@@ -1820,7 +1820,7 @@ a.rep-st.ok{text-decoration:none}
 #view-painel .pn-kpi .stat-h{font-size:13px;font-weight:600;color:var(--ink);text-transform:none;letter-spacing:0}
 #view-painel .pn-kpi .stat-v{font-size:26px;margin-top:8px}
 #view-painel .pn-kpi .stat-c{font-family:var(--font);font-size:12px;color:var(--ink-3);margin-top:2px}
-.cli-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cli-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .cli-kpi{text-align:left;font:inherit;color:inherit;cursor:pointer;padding:16px 18px;border:1px solid var(--line)!important;background:var(--panel)!important;border-radius:8px!important;display:flex;flex-direction:column;gap:6px}
 .cli-kpi:hover{border-color:var(--line-2)!important}
 .cli-kpi.on{border-color:var(--ink)!important;box-shadow:0 0 0 1px var(--ink) inset}
@@ -1834,7 +1834,12 @@ a.rep-st.ok{text-decoration:none}
 .cli-kpi-acoes{font-size:12px;font-weight:500;color:var(--ink-3);letter-spacing:0}
 .cli-acoes-tag{border:1px solid var(--line-2);background:none;color:var(--ink-2);font:inherit;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;cursor:pointer;margin-left:6px}
 .cli-acoes-tag:hover,.cli-acoes-tag[aria-expanded="true"]{color:var(--ink);border-color:var(--ink-3)}
-#cl-list .row{grid-template-columns:minmax(0,2.4fr) minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1.4fr) 28px!important;align-items:center}
+#cl-list .row{grid-template-columns:minmax(0,2.4fr) minmax(0,1.1fr) minmax(0,1.1fr) 64px minmax(0,1.5fr) 28px!important;align-items:center}
+.cli-n-acoes{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:999px;background:var(--soft);font-weight:700;font-size:13px;color:var(--ink-2)}
+.cli-n-acoes.mais{background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--ink)}
+.cli-renov{font-size:11.5px;color:var(--ink-3);margin-top:4px}
+.cli-renov.ok{color:var(--green);font-weight:600}
+.com-foto{background-size:cover!important;background-position:50% 30%!important;color:transparent!important}
 #cl-list .row.cli-row{cursor:pointer;min-height:56px;transition:background .12s}
 #cl-list .row.cli-row:hover{background:var(--soft)}
 #cl-list .row.cli-row:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
@@ -4098,7 +4103,7 @@ a.rep-st.ok{text-decoration:none}
     });
     function linhaCad(r){
       html += '<div class="row' + (cadAberto[r.id] ? ' aberto' : '') + '" data-linha="' + esc(r.id) + '">' +
-        '<div class="c-name"><div class="name">' + (/^data:image\/(jpeg|png);base64,/.test(r.fotoCliente || '') ? '<img class="av-foto" src="' + r.fotoCliente + '" alt="">' : '<span class="av-ini" aria-hidden="true">' + esc(iniciais(r.nome)) + '</span>') +
+        '<div class="c-name"><div class="name">' + miniHtml(/^data:image\/(jpeg|png);base64,/.test(r.fotoCliente || '') ? r.id : '', r.nome, 'av-ini') +
           // clicar no nome copia o nome; clicar no CPF copia o CPF (sem botõezinhos); a pasta fica na ficha (só aparece aqui quando falta ligar)
           '<button type="button" class="nome-abrir copiavel" data-copiar-nome="' + esc(r.nome) + '" title="Clique para copiar o nome">' + esc(r.nome) + '</button>' +
           (function(){ if (!ehRenovacao(r)) return ''; var a = acaoAnterior(r); return a && a.pastaUrl ? '<a class="tag-renov" href="' + esc(a.pastaUrl) + '" target="_blank" rel="noopener" title="Cliente de renovação: abrir a pasta da ação anterior (' + esc(a.processo || '') + ') com os documentos">Renovação</a>' : '<span class="tag-renov" title="Cliente de renovação">Renovação</span>'; })() +
@@ -4220,7 +4225,10 @@ a.rep-st.ok{text-decoration:none}
       return p;
     });
   }
-  function cliBaseFiltrada(){ return cliPessoas().filter(function(p){ return !clAtivo || (clAtivo === 'ativo') === p._ativo; }); }
+  // renovação: conta a ação mais recente da pessoa (regra da tela Nova ação: 5 meses do protocolo; quem faltou, desde a audiência)
+  function aptoRenovarEm(p){ var u = p._acoes ? p._acoes[0] : p; if (!u.protocolo || u.naoRenovou) return ''; return retornoEm(u) || ''; }
+  function podeRenovar(p){ var d = aptoRenovarEm(p); return !!d && d <= iso(new Date()); }
+  function cliBaseFiltrada(){ return cliPessoas().filter(function(p){ if (clAtivo === 'renovar') return podeRenovar(p); return !clAtivo || (clAtivo === 'ativo') === p._ativo; }); }
   function cliIdade(r){
     var s = String(r.nascimento || '').trim(), m, d;
     if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) d = new Date(+m[3], +m[2] - 1, +m[1]);
@@ -4244,7 +4252,9 @@ a.rep-st.ok{text-decoration:none}
     $('cli-kpis').innerHTML =
       card('', 'i-users', 'Clientes cadastrados', todos.length, (vr == null ? '' : '<span class="cli-var ' + (vr >= 0 ? 'up' : 'down') + '">' + (vr >= 0 ? '+' : '') + vr + '%</span>') + (nAcoes > todos.length ? '<span class="cli-kpi-acoes">' + nAcoes + ' ações</span>' : ''), 'Uma pessoa por CPF · ' + nAt + ' novas neste mês · no mês anterior: ' + nAnt + (nDesc ? ' · ' + nDesc + (nDesc === 1 ? ' descartado fica' : ' descartados ficam') + ' fora' : '')) +
       card('ativo', 'i-scale', 'Com processo ativo', ativos, '', clAtivo === 'ativo' ? 'Mostrando só estes · clique para ver todos' : 'Protocolados e não arquivados · mostrar clientes') +
-      card('sem', 'i-clock', 'Sem processo ativo', todos.length - ativos, '', clAtivo === 'sem' ? 'Mostrando só estes · clique para ver todos' : 'Em cadastro ou arquivados · mostrar clientes');
+      card('sem', 'i-clock', 'Sem processo ativo', todos.length - ativos, '', clAtivo === 'sem' ? 'Mostrando só estes · clique para ver todos' : 'Em cadastro ou arquivados · mostrar clientes') +
+      (function(){ var hj = iso(new Date()), em30 = addMonths(hj, 1), aptos = todos.filter(podeRenovar).length, logo = todos.filter(function(p){ var d = aptoRenovarEm(p); return d && d > hj && d <= em30; }).length;
+        return card('renovar', 'i-repeat', 'Podem renovar', aptos, '', clAtivo === 'renovar' ? 'Mostrando só estes · clique para ver todos' : (logo ? '+' + logo + ' nos próximos 30 dias · ' : '') + '5 meses do protocolo'); })();
     if (state.view === 'l') renderClientesPerfil(todos);
   }
   async function renderClientesPerfil(todos){
@@ -4308,18 +4318,21 @@ a.rep-st.ok{text-decoration:none}
     clVisiveis = {};
     lista.forEach(function(p){ clVisiveis[p._chave] = p; });
     $('cl-count').textContent = lista.length + (lista.length === 1 ? ' cliente' : ' clientes') + (clEtapa ? ' em ' + nomeEtapa(clEtapa).toLowerCase() : ' no total');
-    box.innerHTML = '<div class="row head"><div>Cliente</div><div>CPF</div><div>Prospectador</div><div>Situação</div><div></div></div>' +
+    if (clAtivo === 'renovar') lista.sort(function(a, b){ return aptoRenovarEm(a).localeCompare(aptoRenovarEm(b)); });
+    box.innerHTML = '<div class="row head"><div>Cliente</div><div>CPF</div><div>Prospectador</div><div>Ações</div><div>Situação</div><div></div></div>' +
       (lista.length ? '' : '<div class="empty">Nenhum cliente encontrado.</div>') +
       lista.map(function(r){
         var cid = cliCidade(r);
         return '<div class="row cli-row" role="button" tabindex="0" data-cli="' + esc(r._chave) + '" title="Abrir o card de ' + esc(r.nome) + '">' +
-          '<div class="c-name cli-pessoa">' + (fotoPessoa(r) ? '<img class="cli-mini" src="' + fotoPessoa(r) + '" alt="" loading="lazy">' : '<span class="cli-mini">' + esc(iniciais(r.nome).toUpperCase()) + '</span>') + '<div class="cli-pessoa-t"><div class="name"><span>' + esc(r.nome) + '</span>' + (r._acoes.length > 1 ? '<span class="cli-acoes-tag" title="Ação original e renovações">' + r._acoes.length + ' ações</span>' : '') + (r.conferirDados ? '<span class="campo-tag">Conferir</span>' : '') + '</div>' + (cid ? '<div class="addr">' + esc(cid) + '</div>' : '') + '</div></div>' +
+          '<div class="c-name cli-pessoa">' + miniHtml(fotoRowId(r), r.nome, 'cli-mini') + '<div class="cli-pessoa-t"><div class="name"><span>' + esc(r.nome) + '</span>' + (r.conferirDados ? '<span class="campo-tag">Conferir</span>' : '') + '</div>' + (cid ? '<div class="addr">' + esc(cid) + '</div>' : '') + '</div></div>' +
           '<div><span class="lbl">CPF</span><div class="val tnum">' + esc(r.cpf || '—') + '</div></div>' +
           '<div><span class="lbl">Prospectador</span><div class="val">' + esc(primeiroUltimo(prospName(r.responsavelId) || '') || '—') + '</div></div>' +
-          '<div><span class="lbl">Situação</span>' + etapaPill(r) + '</div>' +
+          '<div><span class="lbl">Ações</span><span class="cli-n-acoes' + (r._acoes.length > 1 ? ' mais' : '') + '" title="' + (r._acoes.length > 1 ? 'A ação original e ' + (r._acoes.length - 1) + (r._acoes.length > 2 ? ' renovações' : ' renovação') : 'Só a ação original') + '">' + r._acoes.length + '</span></div>' +
+          '<div><span class="lbl">Situação</span>' + etapaPill(r) + (function(){ var d = aptoRenovarEm(r); if (!d) return ''; var ja = d <= iso(new Date()); return (ja || clAtivo === 'renovar') ? '<div class="cli-renov' + (ja ? ' ok' : '') + '">' + (ja ? 'Pode renovar desde ' : 'Pode renovar a partir de ') + fmtDate(d) + '</div>' : ''; })() + '</div>' +
           '<div class="c-act cli-seta" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></div>' +
         '</div>';
       }).join('');
+    ligarMinis(box);
   }
   var clVisiveis = {};
   function cliCidade(r){
@@ -4330,6 +4343,30 @@ a.rep-st.ok{text-decoration:none}
   function etapaPill(r){
     var k = etapa(r), e = ETAPAS.filter(function(x){ return x[0] === k; })[0] || ETAPAS[0];
     return '<span class="cli-etapa" style="--c:var(' + e[2] + ')"><i></i>' + esc(e[1]) + '</span>';
+  }
+  // miniaturas: a lista não leva a foto inteira no HTML; só as linhas que aparecem na tela geram uma miniatura leve (96 px), guardada na memória
+  var miniCache = {}, miniObs = null;
+  function fotoRowId(p){ var a = (p._acoes || [p]).filter(function(x){ return /^data:image\/(jpeg|png);base64,/.test(x.fotoCliente || ''); })[0]; return a ? a.id : ''; }
+  function miniHtml(id, nome, cls){ return '<span class="' + cls + '"' + (id ? ' data-mini="' + esc(id) + '"' : '') + ' aria-hidden="true">' + esc(String(iniciais(nome) || '?').toUpperCase()) + '</span>'; }
+  function miniDe(id){
+    var r = todasRows().find(function(x){ return x.id === id; }); var src = r && r.fotoCliente; if (!src) return Promise.reject();
+    var c = miniCache[id]; if (c && c.n === src.length) return c.p;
+    var p = new Promise(function(ok, no){
+      var im = new Image();
+      im.onload = function(){ var s = 96, cv = document.createElement('canvas'); cv.width = cv.height = s; var k = Math.min(im.width, im.height), x = (im.width - k) / 2, y = Math.max(0, (im.height - k) * .3);
+        cv.getContext('2d').drawImage(im, x, y, k, k, 0, 0, s, s); cv.toBlob(function(b){ b ? ok(URL.createObjectURL(b)) : no(); }, 'image/jpeg', .82); };
+      im.onerror = no; im.src = src;
+    });
+    miniCache[id] = { n: src.length, p: p }; return p;
+  }
+  function ligarMinis(root){
+    var els = (root || document).querySelectorAll('[data-mini]'); if (!els.length) return;
+    if (!miniObs){
+      if (!('IntersectionObserver' in window)) return;
+      miniObs = new IntersectionObserver(function(ents){ ents.forEach(function(e){ if (!e.isIntersecting) return; var el = e.target; miniObs.unobserve(el);
+        miniDe(el.dataset.mini).then(function(u){ el.style.backgroundImage = 'url(' + u + ')'; el.classList.add('com-foto'); }, function(){}); }); }, { rootMargin: '300px 0px' });
+    }
+    Array.prototype.forEach.call(els, function(el){ miniObs.observe(el); });
   }
   // foto do rosto: fica no próprio cadastro (só quem está logado lê), em qualquer uma das ações da pessoa
   function fotoPessoa(p){ var a = (p._acoes || [p]).filter(function(x){ return /^data:image\/(jpeg|png);base64,/.test(x.fotoCliente || ''); })[0]; return a ? a.fotoCliente : ''; }
@@ -7321,7 +7358,8 @@ a.rep-st.ok{text-decoration:none}
   function watchTable(table, onRows, onErr, mapRow, key){
     key = key || 'id'; mapRow = mapRow || function(x){ return Object.assign({ id: x.id }, x.data || {}); };
     var rows = new Map(), ready = false;
-    function emit(){ if (ready) onRows(Array.from(rows.values())); }
+    var emitT = 0;
+    function emit(ja){ if (!ready) return; clearTimeout(emitT); if (ja) return onRows(Array.from(rows.values())); emitT = setTimeout(function(){ onRows(Array.from(rows.values())); }, 250); }
     async function load(){
       var all = [], from = 0;
       for (;;){
@@ -7329,7 +7367,7 @@ a.rep-st.ok{text-decoration:none}
         if (r.error){ onErr && onErr(r.error); return; }
         all = all.concat(r.data); if (r.data.length < 1000) break; from += 1000;
       }
-      rows = new Map(all.map(function(x){ return [x[key], mapRow(x)]; })); ready = true; emit();
+      rows = new Map(all.map(function(x){ return [x[key], mapRow(x)]; })); ready = true; emit(true);
     }
     SB.channel('rt-' + table).on('postgres_changes', { event: '*', schema: 'public', table: table }, function(p){
       if (p.eventType === 'DELETE'){ if (p.old && p.old[key] != null) rows.delete(p.old[key]); }
