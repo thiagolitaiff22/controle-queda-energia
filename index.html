@@ -2206,6 +2206,14 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
 .cc-cad .falta-docs{margin:0 0 12px}
 .cc-cad .ficha-acoes{display:flex;flex-wrap:wrap;gap:8px}
 @media (max-width:600px){ .cc-cad-g{grid-template-columns:1fr} }
+
+/* ===== Foto do cliente em todas as listas ===== */
+.c-name.com-av{display:grid!important;grid-template-columns:32px minmax(0,1fr);column-gap:10px;align-items:center}
+.c-name.com-av > .cli-mini{grid-row:1 / span 3;grid-column:1;background-size:cover;background-position:50% 30%;cursor:pointer}
+.c-name.com-av > :not(.cli-mini){grid-column:2;min-width:0}
+td.nome.com-av > :not(.cli-mini){overflow:hidden}
+td.nome.com-av > .cli-mini{float:left;margin:2px 10px 0 0;background-size:cover;background-position:50% 30%;cursor:pointer}
+.cli-mini.com-foto{color:transparent}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -3739,7 +3747,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
       var res = RES[resAud(r)];
       var aviso = r.avisado ? 'Avisado' + (r.meioAviso ? ' por ' + (MEIOS[r.meioAviso] || r.meioAviso).toLowerCase() : '') : sit(r) === 'sem_contato' ? 'Sem contato' : 'Não avisado';
       html += '<div class="row">' +
-        '<div class="c-name"><div class="name">' + esc(r.nome) + pastaIco(r) + '</div><div class="addr">' + (r.cpf ? 'CPF ' + esc(r.cpf) : 'CPF não informado') + '</div></div>' +
+        '<div class="c-name com-av">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div class="name">' + esc(r.nome) + pastaIco(r) + '</div><div class="addr">' + (r.cpf ? 'CPF ' + esc(r.cpf) : 'CPF não informado') + '</div></div>' +
         '<div><span class="lbl">Processo</span><div class="val proc-l"><button type="button" class="copia" data-copiar="' + esc(r.processo) + '" title="Copiar o número do processo">' + esc(r.processo) + '<svg class="i"><use href="#i-copy"/></svg></button></div></div>' +
         '<div><span class="lbl">Audiência</span><div class="val">' + fmtDate(r.audData) + (r.audHora ? ' · ' + esc(r.audHora) : '') + '<div class="mini">' + (r.online ? 'online' : 'presencial') + '</div></div></div>' +
         '<div><span class="lbl">Aviso</span><div class="val">' + esc(aviso) + '</div></div>' +
@@ -3785,7 +3793,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
       }
       audAnt = ka;
       html += '<div class="row' + (clAberto[r.id] ? ' aberto' : '') + '" data-linha="' + esc(r.id) + '">' +
-        '<div class="c-name"><div class="name' + (r.online ? ' online' : '') + '"' + (r.online ? ' title="Audiência online"' : '') + '><button type="button" class="nome-abrir" data-act="abrir" data-id="' + esc(r.id) + '" aria-expanded="' + !!clAberto[r.id] + '" title="Ver os dados do cliente">' + esc(r.nome) + '</button>' + pastaIco(r) + (r.cpf && !cpfValido(r.cpf) ? '<span class="cpf-ruim" title="CPF inválido: confira os dígitos">CPF inválido</span>' : '') + '</div>' +
+        '<div class="c-name com-av">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div class="name' + (r.online ? ' online' : '') + '"' + (r.online ? ' title="Audiência online"' : '') + '><button type="button" class="nome-abrir" data-act="abrir" data-id="' + esc(r.id) + '" aria-expanded="' + !!clAberto[r.id] + '" title="Ver os dados do cliente">' + esc(r.nome) + '</button>' + pastaIco(r) + (r.cpf && !cpfValido(r.cpf) ? '<span class="cpf-ruim" title="CPF inválido: confira os dígitos">CPF inválido</span>' : '') + '</div>' +
           '<div class="addr">' + (r.cpf ? 'CPF ' + esc(r.cpf) : 'CPF não informado') + '</div></div>' +
         '<div><span class="lbl">Processo</span><div class="val proc-l">' + (r.processo ? '<button type="button" class="copia" data-copiar="' + esc(r.processo) + '" title="Copiar o número do processo">' + esc(r.processo) + '<svg class="i"><use href="#i-copy"/></svg></button>' : '—') + '</div></div>' +
         '<div><span class="lbl">Contato</span>' + telCell(r) + '</div>' +
@@ -3799,7 +3807,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
     }
     $('list').innerHTML = html;
   }
-  function nameCell(r){ return '<div class="c-name"><div class="name">' + esc(r.nome) + '</div><div class="small tnum">' + esc(r.cpf || '') + '</div></div>'; }
+  function nameCell(r){ return '<div class="c-name com-av">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div class="name">' + esc(r.nome) + '</div><div class="small tnum">' + esc(r.cpf || '') + '</div></div>'; }
   function editCell(r){ return '<div class="c-act"><button type="button" class="edit" data-act="edit" data-id="' + esc(r.id) + '">Editar</button></div>'; }
 
   function compCell(r){
@@ -3949,7 +3957,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
       var jaRen = renovou(r);
       var quando = !ret ? '' : r.naoRenovou ? '<span class="ret-q nq">não quis renovar</span>' : jaRen ? '<span class="ret-q ok">renovou</span>' : r.contatadoRetorno ? '' : n <= 0 ? '<span class="ret-q ok">já pode entrar</span>' : '<span class="ret-q' + (n <= 30 ? ' warn' : '') + '">em ' + n + (n === 1 ? ' dia' : ' dias') + '</span>';
       html += '<div class="row ret-row">' +
-        '<div class="c-name"><div class="name">' + esc(r.nome) + (r.arquivado ? ' <span class="pill ok">Pago</span>' : '') + '</div><div class="addr">' + esc(r.cpf ? 'CPF ' + r.cpf : '') + '</div></div>' +
+        '<div class="c-name com-av">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div class="name">' + esc(r.nome) + (r.arquivado ? ' <span class="pill ok">Pago</span>' : '') + '</div><div class="addr">' + esc(r.cpf ? 'CPF ' + r.cpf : '') + '</div></div>' +
         '<div><span class="lbl">Última audiência</span><div class="val">' + (r.audData ? fmtDate(r.audData) + (r.audHora ? ' · ' + esc(r.audHora) : '') : '—') + '</div><div class="addr">' + (res ? '<span class="cad-sit ' + res[1] + '">' + res[0] + '</span>' : 'sem resultado') + '</div></div>' +
         '<div><span class="lbl">Protocolo</span><div class="val">' + (r.protocolo ? fmtDate(r.protocolo) : '—') + '</div><div class="addr tnum">' + esc(r.processo || '') + '</div></div>' +
         '<div><span class="lbl">Nova ação a partir de</span><div class="val" style="font-weight:600">' + (ret ? fmtDate(ret) : '—') + '</div>' + (ret && !r.contatadoRetorno && !r.naoRenovou && !jaRen ? termoMini(r) : '') + quando + '</div>' +
@@ -4840,6 +4848,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
     }
     Array.prototype.forEach.call(els, function(el){ miniObs.observe(el); });
   }
+  (function(){ var t = 0; new MutationObserver(function(){ clearTimeout(t); t = setTimeout(function(){ ligarMinis(document); }, 120); }).observe(document.body, { childList: true, subtree: true }); })();
   // foto do rosto: fica no próprio cadastro (só quem está logado lê), em qualquer uma das ações da pessoa
   function fotoPessoa(p){ var a = (p._acoes || [p]).filter(function(x){ return /^data:image\/(jpeg|png);base64,/.test(x.fotoCliente || ''); })[0]; return a ? a.fotoCliente : ''; }
   // card do cliente: perfil com foto, dados da pessoa e linha do tempo das ações (original e renovações)
@@ -5969,7 +5978,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
     $('ct-th-aud').textContent = ctSessao ? 'Tipo' : 'Audiência';
     $('ct-body').innerHTML = lista.slice(0, ctLimite).map(function(r){
       var t = tesesDe(r);
-      return '<tr data-ct="' + esc(r.id) + '"' + (ctAberto[r.id] ? ' class="aberto"' : '') + '><td class="nome' + (r.online ? ' online' : '') + '"' + (r.online ? ' title="Audiência online"' : '') + '><button type="button" class="nome-abrir" data-ct-abrir="' + esc(r.id) + '" title="Ver os dados do cliente">' + esc(r.nome) + '</button><div class="ct-sub">' + (r.cpf ? 'CPF ' + esc(r.cpf) : 'CPF não informado') + '</div></td><td class="n">' + (r.processo ? '<button type="button" class="copia" data-copiar="' + esc(r.processo) + '" title="Copiar o número do processo">' + esc(r.processo) + '<svg class="i"><use href="#i-copy"/></svg></button>' : '—') + '</td><td class="n">' + (!ctSessao && r.audData ? fmtShort(r.audData) + (r.audHora ? ' · ' + esc(r.audHora) : '') : '') + (r.audData ? modoSwitch(r) : '—') + '</td><td><div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span class="al">Sem tese</span>') + '</div></td><td><div class="res-rap" role="group" aria-label="Resultado de ' + esc(r.nome) + '">' + CT_RES.filter(function(x){ return x[0] !== 'improcedente'; }).map(function(x){ return '<button type="button" class="r-' + x[0] + '" data-res="' + x[0] + '" data-id="' + esc(r.id) + '" aria-pressed="' + (resAud(r) === x[0]) + '" title="' + (resAud(r) === x[0] ? 'Clique de novo para apagar' : 'Marcar ' + x[1].toLowerCase()) + '">' + x[1] + '</button>'; }).join('') + '</div>' + (resAud(r) === 'improcedente' ? '<span class="res-imp">Improcedente</span>' : '') + '</td></tr>' + (ctAberto[r.id] ? '<tr class="ct-ficha-row"><td colspan="5">' + fichaCliente(r) + '</td></tr>' : '');
+      return '<tr data-ct="' + esc(r.id) + '"' + (ctAberto[r.id] ? ' class="aberto"' : '') + '><td class="nome com-av' + (r.online ? ' online' : '') + '"' + (r.online ? ' title="Audiência online"' : '') + '>' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<button type="button" class="nome-abrir" data-ct-abrir="' + esc(r.id) + '" title="Abrir o card do cliente">' + esc(r.nome) + '</button><div class="ct-sub">' + (r.cpf ? 'CPF ' + esc(r.cpf) : 'CPF não informado') + '</div></td><td class="n">' + (r.processo ? '<button type="button" class="copia" data-copiar="' + esc(r.processo) + '" title="Copiar o número do processo">' + esc(r.processo) + '<svg class="i"><use href="#i-copy"/></svg></button>' : '—') + '</td><td class="n">' + (!ctSessao && r.audData ? fmtShort(r.audData) + (r.audHora ? ' · ' + esc(r.audHora) : '') : '') + (r.audData ? modoSwitch(r) : '—') + '</td><td><div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span class="al">Sem tese</span>') + '</div></td><td><div class="res-rap" role="group" aria-label="Resultado de ' + esc(r.nome) + '">' + CT_RES.filter(function(x){ return x[0] !== 'improcedente'; }).map(function(x){ return '<button type="button" class="r-' + x[0] + '" data-res="' + x[0] + '" data-id="' + esc(r.id) + '" aria-pressed="' + (resAud(r) === x[0]) + '" title="' + (resAud(r) === x[0] ? 'Clique de novo para apagar' : 'Marcar ' + x[1].toLowerCase()) + '">' + x[1] + '</button>'; }).join('') + '</div>' + (resAud(r) === 'improcedente' ? '<span class="res-imp">Improcedente</span>' : '') + '</td></tr>' + (ctAberto[r.id] ? '<tr class="ct-ficha-row"><td colspan="5">' + fichaCliente(r) + '</td></tr>' : '');
     }).join('') + (lista.length > ctLimite ? '<tr class="ct-mais-row"><td colspan="5" class="ct-mais"><button type="button" class="btn" id="ct-mais">Mostrar mais ' + Math.min(200, lista.length - ctLimite) + '</button></td></tr>' : '') +
       (!lista.length ? '<tr><td colspan="5" class="ct-mais small">Nenhum cliente encontrado.</td></tr>' : '');
   }
