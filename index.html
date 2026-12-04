@@ -2173,6 +2173,39 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
 .card-ver{display:inline-grid;place-items:center;width:22px;height:22px;padding:0;margin-right:6px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--ink-3);cursor:pointer;flex:none;vertical-align:middle}
 .card-ver:hover{color:var(--ink);border-color:var(--ink-3)}
 .card-ver .i{width:13px;height:13px}
+
+/* ===== Robô de protocolo ===== */
+.robo-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--blue) 40%,transparent);background:color-mix(in srgb,var(--blue) 9%,transparent);font-size:13px}
+.robo-barra .robo-txt{flex:1 1 280px}
+.robo-ic{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--soft);color:var(--ink-3)}
+.robo-ic.on{color:var(--blue)}
+.robo-ic.on .i{animation:robo-gira 1.6s linear infinite}
+@keyframes robo-gira{to{transform:rotate(360deg)}}
+.cad-grupo .robo-lote{margin-left:auto;padding:4px 12px;font-size:12px;min-height:0}
+.robo-cel{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.robo-btn{color:var(--blue)}
+.robo-btn[disabled]{opacity:.45;cursor:not-allowed}
+.robo-st{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--ink-2);border:0}
+.robo-st.rodando{color:var(--blue);background:color-mix(in srgb,var(--blue) 15%,transparent)}
+.robo-st.revisar{color:var(--amber);background:color-mix(in srgb,var(--amber) 15%,transparent);cursor:pointer}
+.robo-log{list-style:none;margin:10px 0;padding:0;max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.robo-log li{display:grid;grid-template-columns:92px 1fr;gap:8px}
+.robo-log time{color:var(--ink-3);font-variant-numeric:tabular-nums}
+
+/* ===== Card: ações do Cadastro e nome clicável ===== */
+.copiar-nome{display:inline-grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--ink-3);cursor:pointer;flex:none}
+.copiar-nome:hover{color:var(--ink);background:var(--soft)}
+.copiar-nome .i{width:13px;height:13px}
+#cad-list .row[data-linha],#list .row[data-linha],tr[data-ct]{cursor:pointer}
+.cc-cad .cc-st{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cc-cad .cc-st .cad-sit{margin-left:auto;text-transform:none;letter-spacing:0}
+.cc-cad-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin-bottom:12px}
+.cc-cad-g > div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cc-cad-g span{font-size:11.5px;color:var(--ink-3)}
+.cc-cad-g b{font-size:13px;font-weight:500}
+.cc-cad .falta-docs{margin:0 0 12px}
+.cc-cad .ficha-acoes{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:600px){ .cc-cad-g{grid-template-columns:1fr} }
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -2360,6 +2393,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
         </div>
         <div class="sec-rot">Clientes em cadastro</div>
         <div class="ia-alerta" id="cad-ia" hidden></div>
+        <div class="robo-barra" id="robo-barra" hidden></div>
         <div class="card list" id="cad-list"></div>
         <details class="card cad-desc" id="cad-desc" hidden><summary></summary><div id="cad-desc-list"></div></details>
       </section>
@@ -3445,8 +3479,11 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
     return '<div class="ficha"><div class="ficha-t">Dados do cliente</div>' + (fotoOk ? '<div class="ficha-foto"><img data-fotofull="' + esc(r.id) + '" alt="Foto de ' + esc(r.nome) + '"><span>Foto tirada pelo prospectador</span></div>' : '') + '<div class="ficha-g">' + campos.map(function(c){
       var v = c[1] == null ? '' : String(c[1]).trim();
       return '<div class="ficha-i">' + (v ? ok : nada) + '<div><span>' + c[0] + '</span><b>' + (v ? esc(v) : '—') + '</b></div></div>';
-    }).join('') + '</div>' +
-      (fl.length ? '<div class="falta-docs"><b>Faltam documentos</b><span>O prospectador ainda precisa mandar: ' + esc(faltaTexto(r)) + '. Ele vê esta lista no aplicativo e completa por lá. Se chegou por outro meio, marque como recebido:</span><div>' +
+    }).join('') + '</div>' + cadAcoesHtml(r, compacto) + '</div>';
+  }
+  function cadAcoesHtml(r, compacto){
+    var fl = faltaDocs(r);
+    return (fl.length ? '<div class="falta-docs"><b>Faltam documentos</b><span>O prospectador ainda precisa mandar: ' + esc(faltaTexto(r)) + '. Ele vê esta lista no aplicativo e completa por lá. Se chegou por outro meio, marque como recebido:</span><div>' +
         fl.map(function(k){ return '<button type="button" class="btn" data-act="recebido" data-id="' + esc(r.id) + '" data-doc="' + k + '"><svg class="i"><use href="#i-check"/></svg>Recebi ' + DOC_FALTA[k] + '</button>'; }).join('') + '</div></div>' :
         compacto && !docsConferidos(r) ? '<div class="falta-docs"><b>Documentação não conferida</b><span>Clique em Conferir documentos (a IA olha a pasta) ou abra a pasta no Drive e, se estiver tudo, marque:</span><div><button type="button" class="btn" data-act="docs-ok" data-id="' + esc(r.id) + '"><svg class="i"><use href="#i-check"/></svg>Documentação completa</button></div></div>' : '') +
       '<div class="ficha-acoes">' + (compacto ? '<button type="button" class="btn" data-descartar="' + esc(r.id) + '" title="Tirar do Cadastro (ex.: já tem processo com outro advogado)">Descartar</button>' : '') + '<button type="button" class="btn" data-act="edit" data-id="' + esc(r.id) + '"><svg class="i"><use href="#i-pencil"/></svg>Editar cadastro</button>' +
@@ -3454,7 +3491,8 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
       (compacto && r.pastaId ? '<button type="button" class="btn primary" data-act="docs-ia" data-id="' + esc(r.id) + '" title="A IA olha a pasta e diz quais documentos estão lá (não preenche nada)">Conferir documentos</button>' +
         (function(){ var fp = faltaPeticao(r);
           return '<button type="button" class="btn" data-act="peticao" data-id="' + esc(r.id) + '"' + (fp.length ? ' disabled title="Para gerar, preencha no cadastro: ' + esc(fp.join(', ')) + '"' : ' title="Preenche o modelo com os dados do cliente e salva o PDF na pasta dele"') + '>Gerar petição inicial</button>'; })() +
-        (r.peticaoUrl ? '<a class="btn" href="' + esc(r.peticaoUrl) + '" target="_blank" rel="noopener">Abrir petição</a>' : '') : '') + '</div></div>';
+        (r.peticaoUrl ? '<a class="btn" href="' + esc(r.peticaoUrl) + '" target="_blank" rel="noopener">Abrir petição</a>' : '') : '') +
+        (compacto && situacaoCad(r)[0] === 'pronto' ? '<button type="button" class="btn" data-protocolar="' + esc(r.id) + '"><svg class="i"><use href="#i-check"/></svg>Protocolado</button>' : '') + '</div>';
   }
   function avisoCell(r){
     var n = daysUntil(r.audData), s = sit(r);
@@ -3747,7 +3785,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
       }
       audAnt = ka;
       html += '<div class="row' + (clAberto[r.id] ? ' aberto' : '') + '" data-linha="' + esc(r.id) + '">' +
-        '<div class="c-name"><div class="name' + (r.online ? ' online' : '') + '"' + (r.online ? ' title="Audiência online"' : '') + '>' + cardBtn(r) + '<button type="button" class="nome-abrir" data-act="abrir" data-id="' + esc(r.id) + '" aria-expanded="' + !!clAberto[r.id] + '" title="Ver os dados do cliente">' + esc(r.nome) + '</button>' + pastaIco(r) + (r.cpf && !cpfValido(r.cpf) ? '<span class="cpf-ruim" title="CPF inválido: confira os dígitos">CPF inválido</span>' : '') + '</div>' +
+        '<div class="c-name"><div class="name' + (r.online ? ' online' : '') + '"' + (r.online ? ' title="Audiência online"' : '') + '><button type="button" class="nome-abrir" data-act="abrir" data-id="' + esc(r.id) + '" aria-expanded="' + !!clAberto[r.id] + '" title="Ver os dados do cliente">' + esc(r.nome) + '</button>' + pastaIco(r) + (r.cpf && !cpfValido(r.cpf) ? '<span class="cpf-ruim" title="CPF inválido: confira os dígitos">CPF inválido</span>' : '') + '</div>' +
           '<div class="addr">' + (r.cpf ? 'CPF ' + esc(r.cpf) : 'CPF não informado') + '</div></div>' +
         '<div><span class="lbl">Processo</span><div class="val proc-l">' + (r.processo ? '<button type="button" class="copia" data-copiar="' + esc(r.processo) + '" title="Copiar o número do processo">' + esc(r.processo) + '<svg class="i"><use href="#i-copy"/></svg></button>' : '—') + '</div></div>' +
         '<div><span class="lbl">Contato</span>' + telCell(r) + '</div>' +
@@ -4076,6 +4114,166 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
     var b = e.target.closest('[data-protocolar]'); if (!b) return;
     var r = state.rows.filter(function(x){ return x.id === b.dataset.protocolar; })[0]; if (r) abrirProtocolo(r);
   });
+  /* ===== Robô de protocolo no PROJUDI =====
+     O BI abre o PROJUDI numa aba (com a extensão do escritório instalada no Chrome de qualquer computador).
+     A extensão entra com a senha salva no Chrome, pede ao BI um cliente por vez e preenche a ação.
+     O BI manda os dados e os PDFs da pasta (petição, procuração, documentos) e grava cada passo no log do cliente.
+     Travas: só entra quem passou por toda a validação; um cliente por vez; qualquer campo que não bata para e marca "Revisar"; botão Pausar. */
+  var ROBO_VERSAO = '2.0', ROBO_ICO = '<svg class="i"><use href="#i-sync"/></svg>';
+  // valores fixos da ação (classe, assunto, valor da causa...): preenchidos depois do ensaio
+  var ROBO_PADRAO = { comarca: 'Alvarães', area: '', classe: '', assunto: '', valorCausa: '', rito: '' };
+  var robo = { fila: [], atual: null, pausado: false, win: null, feitos: 0, total: 0 };
+  function roboAtivo(r){ return robo.atual === r.id || robo.fila.indexOf(r.id) >= 0; }
+  function normPeriodo(p){ return String(p || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  // tudo o que precisa estar certo antes do robô protocolar
+  function roboProblemas(r){
+    var p = [];
+    if (situacaoCad(r)[0] !== 'pronto') p.push(situacaoCad(r)[1]);
+    if (!r.pastaId) p.push('sem pasta no Drive');
+    if (!(r.peticaoUrl && r.peticaoChave === chavePeticao(r))) p.push('petição ainda não gerada com os dados atuais');
+    if (String(r.processo || '').trim()) p.push('já tem processo');
+    if (digits(r.cpf).length !== 11 || !cpfValido(r.cpf)) p.push('CPF inválido');
+    if (r.robo && r.robo.st === 'feito') p.push('o robô já protocolou');
+    var d = digits(r.cpf), per = normPeriodo(r.periodo);
+    var dup = todasRows().filter(function(x){ return x.id !== r.id && !x.descartado && digits(x.cpf) === d && normPeriodo(x.periodo) === per; })[0];
+    if (dup) p.push('mesmo CPF e mesmo período de ' + (dup.processo ? 'processo ' + dup.processo : 'outro cadastro'));
+    return p;
+  }
+  function roboSelo(r){
+    var st = robo.atual === r.id ? 'rodando' : robo.fila.indexOf(r.id) >= 0 ? 'fila' : r.robo && r.robo.st;
+    var prob = roboProblemas(r);
+    var botao = !st || st === 'revisar' ? '<button type="button" class="tb-btn pet-btn robo-btn" data-robo-um="' + esc(r.id) + '"' + (prob.length ? ' disabled title="O robô não protocola ainda: ' + esc(prob.join('; ')) + '"' : ' title="Protocolar este cliente no PROJUDI com o robô"') + '>' + ROBO_ICO + 'Robô</button>' : '';
+    var selo = st === 'rodando' ? '<span class="robo-st rodando">Protocolando…</span>' :
+      st === 'fila' ? '<span class="robo-st">Na fila</span>' :
+      st === 'revisar' ? '<button type="button" class="robo-st revisar" data-robo-log="' + esc(r.id) + '" title="' + esc(r.robo.msg || '') + '">Revisar</button>' : '';
+    return selo + (roboExtensaoOk() ? botao : '');
+  }
+  function roboExtensaoOk(){ var v = document.documentElement.getAttribute('data-qe-projudi') || ''; return parseFloat(v) >= parseFloat(ROBO_VERSAO); }
+  function roboInstalar(){
+    pjInstalar();
+    $('pj-titulo').textContent = 'Instalar o robô do PROJUDI';
+    $('pj-body').insertAdjacentHTML('afterbegin', '<p style="margin:0 0 10px"><b>O robô de protocolo precisa da extensão nova (versão ' + ROBO_VERSAO + ').</b> Se a antiga já está instalada, remova-a em chrome://extensions antes.</p>');
+    dlgPj.showModal();
+  }
+  function roboLogar(id, msg, extra){
+    var r = todasRows().filter(function(x){ return x.id === id; })[0]; if (!r) return Promise.resolve();
+    var ant = r.robo || {}, log = (ant.log || []).concat([{ em: new Date().toISOString(), msg: msg, url: extra && extra.url || '' }]).slice(-40);
+    return patchRow(id, { robo: Object.assign({}, ant, extra && extra.st ? { st: extra.st, msg: msg } : {}, { log: log, em: new Date().toISOString() }) }).catch(function(){});
+  }
+  function roboComecar(ids){
+    if (!roboExtensaoOk()){ roboInstalar(); return; }
+    var ok = ids.filter(function(id){ var r = todasRows().filter(function(x){ return x.id === id; })[0]; return r && !roboProblemas(r).length && !roboAtivo(r); });
+    if (!ok.length){ toast('Nenhum cliente passou na validação para o robô.'); return; }
+    // a aba abre já no clique (senão o navegador bloqueia)
+    if (!robo.win || robo.win.closed){
+      robo.win = window.open(PJ_ORIGEM + '/projudi/#qe-protocolo&bi=' + encodeURIComponent(location.origin), 'qe_projudi_robo');
+      if (!robo.win){ toast('O navegador bloqueou a nova aba. Permita pop-ups deste site e clique de novo.'); return; }
+    }
+    robo.fila = robo.fila.concat(ok); robo.total += ok.length; robo.pausado = false;
+    toast('Robô: ' + ok.length + (ok.length === 1 ? ' cliente na fila.' : ' clientes na fila.') + ' O PROJUDI abriu numa aba nova.');
+    renderCad();
+  }
+  async function roboProximo(){
+    if (robo.atual || robo.pausado || !robo.win || robo.win.closed) return;
+    var id = robo.fila.shift();
+    if (!id){ robo.win.postMessage({ tipo: 'qe-prot-fim' }, PJ_ORIGEM); toast('Robô: fila terminada. ' + robo.feitos + ' protocolado(s).'); robo.total = 0; robo.feitos = 0; renderCad(); return; }
+    var r = todasRows().filter(function(x){ return x.id === id; })[0];
+    var prob = r ? roboProblemas(r) : ['cliente não encontrado'];
+    if (prob.length){ if (r) await roboLogar(id, 'Não enviado ao PROJUDI: ' + prob.join('; '), { st: 'revisar' }); return roboProximo(); }
+    robo.atual = id; renderCad();
+    await roboLogar(id, 'Juntando os PDFs da pasta');
+    try {
+      var url = await urlDoScript();
+      var ses = await SB.auth.getSession(), jwt = ses && ses.data && ses.data.session ? ses.data.session.access_token : '';
+      var pc = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao: 'pacote', jwt: jwt, pastaId: r.pastaId }) }).then(function(x){ return x.json(); });
+      if (!pc || pc.erro) throw new Error(pc && pc.erro || 'não consegui ler a pasta');
+      if (!pc.ok) throw new Error('falta na pasta: ' + pc.falta.map(function(k){ return { peticao: 'PETIÇÃO INICIAL.pdf', procuracao: 'PROCURAÇÃO.pdf', documentos: 'DOCUMENTOS PESSOAIS.pdf' }[k] || k; }).join(', '));
+      var dados = {};
+      ['nome', 'cpf', 'rg', 'nascimento', 'endereco', 'uc', 'periodo', 'contato', 'profissao', 'estadoCivil', 'nacionalidade'].forEach(function(k){ if (r[k]) dados[k] = String(r[k]).trim(); });
+      robo.win.postMessage({ tipo: 'qe-prot-job', job: { id: id, dados: dados, padrao: ROBO_PADRAO, arquivos: pc.arquivos } }, PJ_ORIGEM);
+      await roboLogar(id, 'Enviado ao PROJUDI: ' + pc.arquivos.map(function(a){ return a.nome; }).join(', '));
+    } catch(err){
+      robo.atual = null;
+      await roboLogar(id, 'Revisar: ' + (err.message || err), { st: 'revisar' });
+      renderCad(); setTimeout(roboProximo, 500);
+    }
+  }
+  // registro de cada passo (o conteúdo da tela vai para a pasta do cliente, em PROTOCOLO PROJUDI)
+  async function roboGuardarTela(id, nome, html){
+    var r = todasRows().filter(function(x){ return x.id === id; })[0]; if (!r || !r.pastaId || !html) return '';
+    try {
+      var url = await urlDoScript();
+      var ses = await SB.auth.getSession(), jwt = ses && ses.data && ses.data.session ? ses.data.session.access_token : '';
+      var d = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao: 'telaProtocolo', jwt: jwt, pastaId: r.pastaId, nome: nome, html: html }) }).then(function(x){ return x.json(); });
+      return d && d.url || '';
+    } catch(e){ return ''; }
+  }
+  window.addEventListener('message', async function(e){
+    if (e.origin !== PJ_ORIGEM || !e.data || !/^qe-prot-/.test(e.data.tipo || '')) return;
+    if (!robo.win || e.source !== robo.win) return;   // só a aba que o robô abriu
+    var m = e.data;
+    if (m.tipo === 'qe-prot-pronto'){ if (robo.pausado) robo.win.postMessage({ tipo: 'qe-prot-pausa' }, PJ_ORIGEM); else roboProximo(); return; }
+    if (!m.id || m.id !== robo.atual) return;
+    var u = m.html ? await roboGuardarTela(m.id, m.passo || 'tela', m.html) : '';
+    if (m.tipo === 'qe-prot-passo'){ await roboLogar(m.id, m.msg, { url: u }); return; }
+    if (m.tipo === 'qe-prot-revisar'){
+      robo.atual = null; await roboLogar(m.id, 'Revisar: ' + m.msg, { st: 'revisar', url: u });
+      toast('Robô parou em um cliente: ' + m.msg); renderCad(); setTimeout(roboProximo, 1500); return;
+    }
+    if (m.tipo === 'qe-prot-feito'){
+      var num = mascaraProc(m.processo || '');
+      if (digits(num).length !== 20){ robo.atual = null; await roboLogar(m.id, 'Revisar: protocolou, mas não li o número do processo. Confira no PROJUDI.', { st: 'revisar', url: u }); renderCad(); robo.pausado = true; roboBarra(); return; }
+      var outro = todasRows().filter(function(x){ return x.id !== m.id && digits(x.processo) === digits(num); })[0];
+      try {
+        await patchRow(m.id, { processo: num, protocolo: iso(new Date()), atualizadoEm: new Date().toISOString() });
+        await roboLogar(m.id, 'Protocolado: processo ' + num + (outro ? ' (atenção: o mesmo número está em ' + outro.nome + ')' : ''), { st: 'feito', url: u });
+        robo.feitos++;
+      } catch(err){ await roboLogar(m.id, 'Revisar: protocolado ' + num + ', mas não gravou no BI (' + errMsg(err) + ')', { st: 'revisar' }); robo.pausado = true; }
+      robo.atual = null; renderCad(); setTimeout(roboProximo, 3000);
+    }
+  });
+  function roboBarra(){
+    var b = $('robo-barra'); if (!b) return;
+    var ligado = robo.atual || robo.fila.length;
+    var rev = state.rows.filter(function(r){ return noCadastro(r) && r.robo && r.robo.st === 'revisar'; });
+    if (!ligado && !rev.length){ b.hidden = true; return; }
+    var atual = robo.atual && todasRows().filter(function(x){ return x.id === robo.atual; })[0];
+    b.hidden = false;
+    b.innerHTML = '<span class="robo-ic' + (ligado && !robo.pausado ? ' on' : '') + '">' + ROBO_ICO + '</span>' +
+      '<span class="robo-txt">' + (ligado ? '<b>Robô de protocolo ' + (robo.pausado ? 'pausado' : 'ligado') + '</b> · ' + (atual ? 'protocolando ' + esc(atual.nome) + ' · ' : '') + robo.fila.length + ' na fila · ' + robo.feitos + ' protocolado(s)' :
+        '<b>' + rev.length + (rev.length === 1 ? ' cliente para revisar' : ' clientes para revisar') + '</b> · o robô parou neles; abra o log para ver o motivo') + '</span>' +
+      (ligado ? '<button type="button" class="btn" data-robo-pausa>' + (robo.pausado ? 'Continuar' : 'Pausar') + '</button><button type="button" class="btn" data-robo-parar>Parar</button>' : '') +
+      (rev.length ? '<button type="button" class="btn" data-robo-log="' + esc(rev[0].id) + '">Ver log</button>' : '');
+  }
+  function roboVerLog(id){
+    var r = todasRows().filter(function(x){ return x.id === id; })[0]; if (!r) return;
+    var dl = $('dlg-robo');
+    if (!dl){ dl = document.createElement('dialog'); dl.id = 'dlg-robo'; dl.className = 'prot-card'; document.body.appendChild(dl); dl.addEventListener('click', function(e){ if (e.target === dl || e.target.closest('[data-fechar]')) dl.close(); }); }
+    var log = (r.robo && r.robo.log || []).slice().reverse();
+    dl.innerHTML = '<h3>Robô · ' + esc(r.nome) + '</h3>' +
+      (roboProblemas(r).length ? '<p class="prot-erro">Antes de o robô tentar de novo: ' + esc(roboProblemas(r).join('; ')) + '</p>' : '') +
+      '<ol class="robo-log">' + (log.length ? log.map(function(l){ return '<li><time>' + esc(new Date(l.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '</time><span>' + esc(l.msg) + (l.url ? ' · <a href="' + esc(l.url) + '" target="_blank" rel="noopener">ver tela</a>' : '') + '</span></li>'; }).join('') : '<li>Sem registros.</li>') + '</ol>' +
+      '<div class="prot-acoes"><button type="button" class="btn" data-fechar>Fechar</button></div>';
+    dl.showModal();
+  }
+  document.addEventListener('click', function(e){
+    var b;
+    if ((b = e.target.closest('[data-robo-lote]'))){ roboComecar(state.rows.filter(function(r){ return noCadastro(r) && situacaoCad(r)[0] === 'pronto'; }).map(function(r){ return r.id; })); return; }
+    if ((b = e.target.closest('[data-robo-um]'))){ roboComecar([b.dataset.roboUm]); return; }
+    if ((b = e.target.closest('[data-robo-log]'))){ roboVerLog(b.dataset.roboLog); return; }
+    if ((b = e.target.closest('[data-robo-pausa]'))){
+      robo.pausado = !robo.pausado;
+      if (robo.win && !robo.win.closed) robo.win.postMessage({ tipo: robo.pausado ? 'qe-prot-pausa' : 'qe-prot-continua' }, PJ_ORIGEM);
+      if (!robo.pausado) roboProximo();
+      roboBarra(); return;
+    }
+    if ((b = e.target.closest('[data-robo-parar]'))){
+      robo.fila = []; robo.pausado = true;
+      if (robo.win && !robo.win.closed) robo.win.postMessage({ tipo: 'qe-prot-pausa' }, PJ_ORIGEM);
+      toast(robo.atual ? 'Robô: a fila foi esvaziada; o cliente atual termina o passo em que está e o robô para.' : 'Robô parado.');
+      roboBarra(); renderCad();
+    }
+  });
   /* aba Novo cliente: mesmo cadastro do aplicativo, sem fotos (documentação já ok) */
   function ncMascaraCPF(v){ var d = String(v || '').replace(/\D/g, '').slice(0, 11); return d.length > 9 ? d.replace(/^(\d{3})(\d{3})(\d{3})(\d{1,2})$/, '$1.$2.$3-$4') : d.length > 6 ? d.replace(/^(\d{3})(\d{3})(\d{1,3})$/, '$1.$2.$3') : d.length > 3 ? d.replace(/^(\d{3})(\d{1,3})$/, '$1.$2') : d; }
   function ncMascaraTel(v){
@@ -4277,6 +4475,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
       // mais recente primeiro (pelo dia do cadastro); no mesmo dia, em ordem alfabética
       .sort(function(a, b){ var da = String(a.dataCadastro || a.criadoEm || '').slice(0, 10), db = String(b.dataCadastro || b.criadoEm || '').slice(0, 10); return db.localeCompare(da) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
     $('cad-count').textContent = lista.length + (lista.length === 1 ? ' cliente' : ' clientes');
+    roboBarra(); cardAtualizar();
     // alerta: a IA leu a pasta mas não conseguiu tirar endereço ou UC do talão
     var semLeitura = todos.filter(function(r){ return iaNaoLeu(r).length; });
     var fora = todos.filter(endForaAlvaraes);
@@ -4295,16 +4494,18 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
     var grupos = {}; lista.slice(0, 300).forEach(function(r){ var k = situacaoCad(r)[0]; (grupos[k] = grupos[k] || []).push(r); });
     BLOCOS.forEach(function(bl){
       var g = grupos[bl[0]]; if (!g) return;
-      html += '<div class="cad-grupo" style="--cor-g:var(' + bl[3] + ')"><i></i><b>' + bl[1] + '</b><span class="tnum">' + g.length + '</span><em>' + bl[2] + '</em></div>';
+      var aptos = bl[0] === 'pronto' && roboExtensaoOk() ? g.filter(function(r){ return !roboProblemas(r).length && !roboAtivo(r); }).length : 0;
+      html += '<div class="cad-grupo" style="--cor-g:var(' + bl[3] + ')"><i></i><b>' + bl[1] + '</b><span class="tnum">' + g.length + '</span><em>' + bl[2] + '</em>' +
+        (aptos ? '<button type="button" class="btn primary robo-lote" data-robo-lote title="O robô abre o PROJUDI numa aba e protocola um cliente por vez, sozinho">' + ROBO_ICO + 'Robô: protocolar ' + aptos + (aptos === 1 ? ' cliente' : ' clientes') + '</button>' : '') + '</div>';
       g.forEach(linhaCad);
     });
     function linhaCad(r){
       html += '<div class="row' + (cadAberto[r.id] ? ' aberto' : '') + '" data-linha="' + esc(r.id) + '">' +
         '<div class="c-name"><div class="name">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'av-ini') +
           // clicar no nome copia o nome; clicar no CPF copia o CPF (sem botõezinhos); a pasta fica na ficha (só aparece aqui quando falta ligar)
-          '<button type="button" class="nome-abrir copiavel" data-copiar-nome="' + esc(r.nome) + '" title="Clique para copiar o nome">' + esc(r.nome) + '</button>' +
+          '<button type="button" class="nome-abrir" data-card-cpf="' + esc(r.cpf || '') + '" data-card-nome="' + esc(r.nome || '') + '" data-card-id="' + esc(r.id) + '" title="Abrir o card do cliente">' + esc(r.nome) + '</button>' +
+          '<button type="button" class="copiar-nome" data-copiar-nome="' + esc(r.nome) + '" title="Copiar o nome" aria-label="Copiar o nome de ' + esc(r.nome) + '"><svg class="i"><use href="#i-copy"/></svg></button>' +
           (function(){ if (!ehRenovacao(r)) return ''; var a = acaoAnterior(r); return a && a.pastaUrl ? '<a class="tag-renov" href="' + esc(a.pastaUrl) + '" target="_blank" rel="noopener" title="Cliente de renovação: abrir a pasta da ação anterior (' + esc(a.processo || '') + ') com os documentos">Renovação</a>' : '<span class="tag-renov" title="Cliente de renovação">Renovação</span>'; })() +
-          cardBtn(r) +
           (r.identidade === 'cin' ? '<span class="tag-renov" title="Identidade: CIN (Carteira de Identidade Nacional). A foto do CPF não é cobrada.">CIN</span>' : '') +
           (r.pastaUrl ? pastaIco(r) : '<button type="button" class="pasta-falta" data-pasta-cad="' + esc(r.id) + '" title="Pasta não ligada ao cadastro: clique para procurar a pasta dela no Drive" aria-label="Ligar pasta de ' + esc(r.nome) + '"><svg class="i"><use href="#i-folder"/></svg>+</button>') + '</div><div class="addr">' + (r.cpf ? '<button type="button" class="copiavel cpf-txt" data-copiar-cpf="' + esc(r.cpf) + '" title="Clique para copiar o CPF">CPF ' + esc(r.cpf) + '</button>' : 'CPF não informado') + '</div></div>' +
         '<div><span class="lbl">Celular</span>' + telCell(r, true) + '</div>' +
@@ -4312,7 +4513,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
         '<div><span class="lbl">Documentos</span>' + docCurto(r) + '</div>' +
         '<div><span class="lbl">Petição</span>' + petCell(r) + '</div>' +
         // botão Protocolado só para quem está pronto para protocolar
-        '<div><span class="lbl">Protocolo</span>' + (situacaoCad(r)[0] === 'pronto' ? '<button type="button" class="tb-btn pet-btn prot-btn" data-protocolar="' + esc(r.id) + '" title="Já protocolou no PROJUDI? Registre o número do processo"><svg class="i"><use href="#i-check"/></svg>Protocolado</button>' : '<span class="pet-st" title="Aparece quando o cliente estiver pronto para protocolar">—</span>') + '</div>' +
+        '<div><span class="lbl">Protocolo</span>' + (situacaoCad(r)[0] === 'pronto' ? '<div class="robo-cel">' + roboSelo(r) + '<button type="button" class="tb-btn pet-btn prot-btn" data-protocolar="' + esc(r.id) + '" title="Já protocolou no PROJUDI à mão? Registre o número do processo"><svg class="i"><use href="#i-check"/></svg>Protocolado</button></div>' : '<span class="pet-st" title="Aparece quando o cliente estiver pronto para protocolar">—</span>') + '</div>' +
         '<div class="c-act"><button type="button" class="desc-btn" data-descartar="' + esc(r.id) + '" title="Descartar (ex.: já tem processo com outro advogado)">Descartar</button><button type="button" class="ico-btn" data-act="edit" data-id="' + esc(r.id) + '" title="Editar cadastro" aria-label="Editar ' + esc(r.nome) + '"><svg class="i"><use href="#i-pencil"/></svg></button></div>' +
       '</div>' + (cadAberto[r.id] ? fichaCliente(r, true) : '');
     }
@@ -4357,8 +4558,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
     if (b && b.dataset.act !== 'abrir') return;
     var ln = b ? { dataset: { linha: b.dataset.id } } : e.target.closest('[data-linha]');
     if (!ln || (!b && e.target.closest('a,button,select,input,label,.ficha'))) return;
-    if (cadAberto[ln.dataset.linha]) delete cadAberto[ln.dataset.linha]; else cadAberto[ln.dataset.linha] = 1;
-    renderCad();
+    cardDe(ln.dataset.linha);   // a linha abre o card do cliente (com as ações do Cadastro dentro)
   });
   /* Antigos x Novos: o cliente vira antigo quando a audiência dele já aconteceu (ou o processo foi arquivado); até lá é novo, venha de onde vier */
   function ehNovo(r){ return !(r.arquivado || (r.audData && jaRealizada(r))); }
@@ -4683,6 +4883,10 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
         (p.pastaUrl ? bt(p.pastaUrl, 'i-folder', 'Pasta no Drive') : '') +
         '<button type="button" class="cc-bt prim" data-act="edit" data-id="' + esc(p.id) + '">' + ico('i-pencil') + '<span>Editar cadastro</span></button>' +
       '</div>' +
+      (function(){ var c = p._acoes.filter(noCadastro)[0]; if (!c) return ''; var s = situacaoCad(c);
+        return '<div class="cc-sec cc-cad"><div class="cc-st">' + ico('i-clip') + 'No Cadastro · ainda sem protocolo<span class="cad-sit ' + s[2] + '">' + esc(s[1]) + '</span></div>' +
+          '<div class="cc-cad-g"><div><span>Documentos</span>' + docCurto(c) + '</div><div><span>Petição inicial</span>' + petCell(c) + '</div><div><span>Período da ação</span><b>' + esc(c.periodo || 'Falta preencher') + '</b></div><div><span>Unidade consumidora</span><b>' + esc(c.uc || 'Falta preencher') + '</b></div></div>' +
+          cadAcoesHtml(c, true).replace(/<button type="button" class="btn" data-act="edit"[\s\S]*?<\/button>/, '').replace(/<a class="btn" href="[^"]*" target="_blank" rel="noopener"><svg class="i"><use href="#i-folder"\/><\/svg>Pasta no Drive<\/a>/, '') + '</div>'; })() +
       '<div class="cc-sec"><div class="cc-st">' + ico('i-users') + 'Dados pessoais</div><div class="cc-g">' +
         item('i-phone', 'Telefone', tel) + item('i-cal', 'Nascimento', p.nascimento ? fmtAny(String(p.nascimento).slice(0, 10)) + (idade != null ? ' · ' + idade + ' anos' : '') : '') +
         item('i-file', 'RG', p.rg) + item('i-users', 'Prospectador', prospName(p.responsavelId)) +
@@ -4691,8 +4895,10 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
       '</div></div>' +
       '<div class="cc-sec"><div class="cc-st">' + ico('i-scale') + (p._acoes.length > 1 ? 'Linha do tempo · ' + p._acoes.length + ' ações' : 'Ação') + '</div><ol class="cc-tl">' + acoes + '</ol></div>' +
     '</div>';
+    var reabrir = dlgC.open && dlgC.dataset.chave === chave, rolagem = dlgC.scrollTop;
+    dlgC.dataset.chave = chave;
     if (!dlgC.open) dlgC.showModal();
-    dlgC.scrollTop = 0; encherFotos(dlgC);
+    dlgC.scrollTop = reabrir ? rolagem : 0; encherFotos(dlgC);
   }
   function isAdmin(){ return !!(state.me && state.me.funcao === 'admin'); }
 
@@ -4797,7 +5003,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
       if (r.embargos === 'opostos') linhas.push(['Embargos', 'opostos pela requerida']);
       if (r.pagamento && PAG[r.pagamento]) linhas.push(['Pagamento', PAG[r.pagamento][0]]);
       if (r.tribunal && r.tribunal.ultimo) linhas.push(['Tribunal', r.tribunal.ultimo.nome + (r.tribunal.ultimo.data ? ' · ' + fmtShort(r.tribunal.ultimo.data) : '')]);
-      return '<div class="bc-item"><div class="bc-top"><span class="bc-nome">' + cardBtn(r) + esc(r.nome) + '</span><span class="bc-etapa" style="--c:var(' + e[2] + ')">' + esc(e[1] || nomeEtapa(etapa(r))) + '</span></div>' +
+      return '<div class="bc-item"><div class="bc-top"><span class="bc-nome">' + esc(r.nome) + '</span><span class="bc-etapa" style="--c:var(' + e[2] + ')">' + esc(e[1] || nomeEtapa(etapa(r))) + '</span></div>' +
         '<dl class="bc-grid">' + linhas.map(function(l){ return '<dt>' + l[0] + '</dt><dd>' + esc(l[1]) + '</dd>'; }).join('') +
         '<dt>Teses</dt><dd><div class="bc-pills">' + (ks.length ? ks.map(function(k){ return '<span>' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span>sem tese registrada</span>') + '</div></dd></dl>' +
         '<button type="button" class="btn bc-acao" data-bc="' + esc(r.id) + '"><svg class="i"><use href="#i-pencil"/></svg>Abrir cadastro</button></div>';
@@ -4956,7 +5162,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
   }
   var repCli = null;
   var dlgRec = $('dlg-rec'), dlgRep = $('dlg-rep');
-  function repInfo(r){ return '<b>' + cardBtn(r) + esc(r.nome) + '</b><span>CPF ' + esc(r.cpf || '—') + ' · Processo ' + esc(r.processo || '—') + '</span>'; }
+  function repInfo(r){ return '<b>' + esc(r.nome) + '</b><span>CPF ' + esc(r.cpf || '—') + ' · Processo ' + esc(r.processo || '—') + '</span>'; }
   function contaRec(v){ var e = v * FIN_ESCRITORIO; return '<div><span>Honorários do escritório (' + Math.round(FIN_ESCRITORIO * 100) + '%)</span><b>' + moedaTxt(e) + '</b></div><div><span>Valor do cliente</span><b>' + moedaTxt(v - e) + '</b></div>'; }
   function abrirRec(r){
     repCli = r; var rc = r.recebimento || {};
@@ -5659,7 +5865,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
       if (aberto) html += '<div class="au-clientes">' + rs.filter(bate).sort(function(a, b){ return String(a.nome).localeCompare(String(b.nome), 'pt'); }).map(function(r){
         var x = RES[resAud(r)];
         var tc = comboDe(r);
-        return '<div class="au-cli"><span>' + cardBtn(r) + esc(r.nome) + '</span><span class="au-tese">' + (tc ? nomeComboHtml(tc) : '<span class="small">sem tese</span>') + '</span><span class="small tnum">' + esc(r.processo || '') + '</span><span class="cad-sit ' + x[1] + '">' + x[0] + '</span></div>';
+        return '<div class="au-cli"><span>' + esc(r.nome) + '</span><span class="au-tese">' + (tc ? nomeComboHtml(tc) : '<span class="small">sem tese</span>') + '</span><span class="small tnum">' + esc(r.processo || '') + '</span><span class="cad-sit ' + x[1] + '">' + x[0] + '</span></div>';
       }).join('') + '</div>';
     });
     box.innerHTML = html;
@@ -5763,7 +5969,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
     $('ct-th-aud').textContent = ctSessao ? 'Tipo' : 'Audiência';
     $('ct-body').innerHTML = lista.slice(0, ctLimite).map(function(r){
       var t = tesesDe(r);
-      return '<tr data-ct="' + esc(r.id) + '"' + (ctAberto[r.id] ? ' class="aberto"' : '') + '><td class="nome' + (r.online ? ' online' : '') + '"' + (r.online ? ' title="Audiência online"' : '') + '>' + cardBtn(r) + '<button type="button" class="nome-abrir" data-ct-abrir="' + esc(r.id) + '" title="Ver os dados do cliente">' + esc(r.nome) + '</button><div class="ct-sub">' + (r.cpf ? 'CPF ' + esc(r.cpf) : 'CPF não informado') + '</div></td><td class="n">' + (r.processo ? '<button type="button" class="copia" data-copiar="' + esc(r.processo) + '" title="Copiar o número do processo">' + esc(r.processo) + '<svg class="i"><use href="#i-copy"/></svg></button>' : '—') + '</td><td class="n">' + (!ctSessao && r.audData ? fmtShort(r.audData) + (r.audHora ? ' · ' + esc(r.audHora) : '') : '') + (r.audData ? modoSwitch(r) : '—') + '</td><td><div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span class="al">Sem tese</span>') + '</div></td><td><div class="res-rap" role="group" aria-label="Resultado de ' + esc(r.nome) + '">' + CT_RES.filter(function(x){ return x[0] !== 'improcedente'; }).map(function(x){ return '<button type="button" class="r-' + x[0] + '" data-res="' + x[0] + '" data-id="' + esc(r.id) + '" aria-pressed="' + (resAud(r) === x[0]) + '" title="' + (resAud(r) === x[0] ? 'Clique de novo para apagar' : 'Marcar ' + x[1].toLowerCase()) + '">' + x[1] + '</button>'; }).join('') + '</div>' + (resAud(r) === 'improcedente' ? '<span class="res-imp">Improcedente</span>' : '') + '</td></tr>' + (ctAberto[r.id] ? '<tr class="ct-ficha-row"><td colspan="5">' + fichaCliente(r) + '</td></tr>' : '');
+      return '<tr data-ct="' + esc(r.id) + '"' + (ctAberto[r.id] ? ' class="aberto"' : '') + '><td class="nome' + (r.online ? ' online' : '') + '"' + (r.online ? ' title="Audiência online"' : '') + '><button type="button" class="nome-abrir" data-ct-abrir="' + esc(r.id) + '" title="Ver os dados do cliente">' + esc(r.nome) + '</button><div class="ct-sub">' + (r.cpf ? 'CPF ' + esc(r.cpf) : 'CPF não informado') + '</div></td><td class="n">' + (r.processo ? '<button type="button" class="copia" data-copiar="' + esc(r.processo) + '" title="Copiar o número do processo">' + esc(r.processo) + '<svg class="i"><use href="#i-copy"/></svg></button>' : '—') + '</td><td class="n">' + (!ctSessao && r.audData ? fmtShort(r.audData) + (r.audHora ? ' · ' + esc(r.audHora) : '') : '') + (r.audData ? modoSwitch(r) : '—') + '</td><td><div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span class="al">Sem tese</span>') + '</div></td><td><div class="res-rap" role="group" aria-label="Resultado de ' + esc(r.nome) + '">' + CT_RES.filter(function(x){ return x[0] !== 'improcedente'; }).map(function(x){ return '<button type="button" class="r-' + x[0] + '" data-res="' + x[0] + '" data-id="' + esc(r.id) + '" aria-pressed="' + (resAud(r) === x[0]) + '" title="' + (resAud(r) === x[0] ? 'Clique de novo para apagar' : 'Marcar ' + x[1].toLowerCase()) + '">' + x[1] + '</button>'; }).join('') + '</div>' + (resAud(r) === 'improcedente' ? '<span class="res-imp">Improcedente</span>' : '') + '</td></tr>' + (ctAberto[r.id] ? '<tr class="ct-ficha-row"><td colspan="5">' + fichaCliente(r) + '</td></tr>' : '');
     }).join('') + (lista.length > ctLimite ? '<tr class="ct-mais-row"><td colspan="5" class="ct-mais"><button type="button" class="btn" id="ct-mais">Mostrar mais ' + Math.min(200, lista.length - ctLimite) + '</button></td></tr>' : '') +
       (!lista.length ? '<tr><td colspan="5" class="ct-mais small">Nenhum cliente encontrado.</td></tr>' : '');
   }
@@ -6097,7 +6303,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
         '<span class="pt-aviso"><span class="pt-aviso-t"><b class="tnum">' + av + '</b> de ' + rs.length + ' avisados' + (rs.length - av ? ' · <em>' + (rs.length - av) + ' faltam</em>' : '') + '</span><span class="pt-bar"><span style="width:' + pct + '%"></span></span></span>' +
         '<svg class="i pt-chev"><use href="#i-chev"/></svg></button>';
       if (aberto) h += '<div class="pt-clientes">' + rs.filter(bate).sort(function(a, b){ return String(a.nome).localeCompare(String(b.nome), 'pt'); }).map(function(r){
-        return '<div class="pt-cli"><span class="pt-nome">' + cardBtn(r) + esc(r.nome) + (r.online ? ' <span class="pt-tag">online</span>' : '') + '</span><span class="tnum pt-sub">' + esc(r.processo || '') + '</span>' +
+        return '<div class="pt-cli"><span class="pt-nome">' + esc(r.nome) + (r.online ? ' <span class="pt-tag">online</span>' : '') + '</span><span class="tnum pt-sub">' + esc(r.processo || '') + '</span>' +
           '<span class="tnum pt-sub">' + esc(r.contato || '') + '</span><span class="cad-sit ' + (r.avisado ? 'ok' : 'warn') + '">' + (r.avisado ? 'Avisado' : 'Não avisado') + '</span></div>';
       }).join('') + '</div>';
       h += '</div>';
@@ -6173,8 +6379,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
     if (ed){ var re = state.rows.filter(function(x){ return x.id === ed.dataset.id; })[0]; if (re) openForm(re); return; }
     if (e.target.closest('a,select,input,.ficha')) return;
     var tr = e.target.closest('[data-ct]'); if (!tr) return;
-    if (ctAberto[tr.dataset.ct]) delete ctAberto[tr.dataset.ct]; else ctAberto[tr.dataset.ct] = 1;
-    renderContest();
+    cardDe(tr.dataset.ct);
   });
 
   function renderEquipe(){
@@ -6563,11 +6768,10 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
       // a linha inteira funciona como botão: abre e fecha os dados do cliente
       var ln = e.target.closest('[data-linha]');
       if (!ln || e.target.closest('a,button,select,input,label,.ficha')) return;
-      if (clAberto[ln.dataset.linha]) delete clAberto[ln.dataset.linha]; else clAberto[ln.dataset.linha] = 1;
-      renderList(); return;
+      cardDe(ln.dataset.linha); return;
     }
     if (b.dataset.act === 'more'){ state.limit += 100; renderList(); return; }
-    if (b.dataset.act === 'abrir'){ if (clAberto[b.dataset.id]) delete clAberto[b.dataset.id]; else clAberto[b.dataset.id] = 1; renderList(); return; }
+    if (b.dataset.act === 'abrir'){ cardDe(b.dataset.id); return; }
     var r = state.rows.find(function(x){ return x.id === b.dataset.id; }); if (!r) return;
     if (b.dataset.act === 'edit') return openForm(r);
     if (b.dataset.act === 'pasta'){
@@ -6670,9 +6874,13 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
   }
   ['list', 'p-list', 'r-list', 'cl-list'].forEach(function(id){ $(id).addEventListener('click', listClick); });
   $('cl-q').addEventListener('input', function(e){ clQ = e.target.value.trim(); renderLista(); });
+  var cardTimer = 0;
+  function cardAtualizar(){ clearTimeout(cardTimer); cardTimer = setTimeout(function(){ var d = $('dlg-cli'); if (d && d.open && d.dataset.chave && !document.querySelector('dialog[open]:not(#dlg-cli)')) abrirCardCliente(d.dataset.chave); }, 400); }
+  function cardDe(id){ var r = todasRows().filter(function(x){ return x.id === id; })[0]; if (r) abrirCardDe(r.cpf, r.nome, r.id); }
   function cardBtn(r){ return '<button type="button" class="card-ver" data-card-cpf="' + esc(r.cpf || '') + '" data-card-nome="' + esc(r.nome || '') + '" title="Abrir o card de ' + esc(r.nome || 'cliente') + '" aria-label="Abrir o card de ' + esc(r.nome || 'cliente') + '"><svg class="i"><use href="#i-users"/></svg></button>'; }
-  function abrirCardDe(cpf, nome){
+  function abrirCardDe(cpf, nome, id){
     var d = digits(cpf), pes = cliPessoas(), p = d.length === 11 ? pes.filter(function(x){ return x._chave === 'cpf:' + d; })[0] : null;
+    if (!p && id) p = pes.filter(function(x){ return x._acoes.some(function(a){ return a.id === id; }); })[0];
     if (!p && nome){ var n = semAcento(String(nome).trim()).toLowerCase(), c = pes.filter(function(x){ return semAcento(String(x.nome || '').trim()).toLowerCase() === n; }); if (c.length === 1) p = c[0]; }
     if (!p) return false;
     abrirCardCliente(p._chave); return true;
@@ -6680,7 +6888,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-card-cpf]'); if (!b) return;
     e.preventDefault(); e.stopPropagation();   // só abre o card (não abre a linha nem copia o nome)
-    if (!abrirCardDe(b.dataset.cardCpf, b.dataset.cardNome)) toast('Não achei o card deste cliente.');
+    if (!abrirCardDe(b.dataset.cardCpf, b.dataset.cardNome, b.dataset.cardId)) toast('Não achei o card deste cliente.');
   }, true);
   document.addEventListener('click', function(e){
     var cn = e.target.closest('.c-name'); if (!cn || cn.closest('#cl-list') || cn.closest('dialog')) return;
@@ -6845,7 +7053,7 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
       var c1 = '<label class="pag-ck" title="1ª parte, paga no protocolo"><input type="checkbox" data-pago="' + esc(r.id) + '" data-parte="1"' + (r.indicacaoPagaEm ? ' checked' : '') + '><span>Protocolo' + (r.indicacaoPagaEm ? '<i>' + fmtDate(r.indicacaoPagaEm) + '</i>' : '') + '</span></label>';
       var c2 = '<label class="pag-ck' + (saiu(r) || r.indicacao2PagaEm ? '' : ' nao-saiu') + '" title="2ª parte, paga quando sai (o cliente recebeu)"><input type="checkbox" data-pago="' + esc(r.id) + '" data-parte="2"' + (r.indicacao2PagaEm ? ' checked' : '') + '><span>Quando sai' + (r.indicacao2PagaEm ? '<i>' + fmtDate(r.indicacao2PagaEm) + '</i>' : saiu(r) ? '<i class="ja-saiu">já saiu</i>' : '<i>ainda não saiu</i>') + '</span></label>';
       return '<div class="pag-row">' +
-        '<span class="pag-nome"><b>' + cardBtn(r) + esc(r.nome) + '</b><span class="small">' + esc(r.processo) + (r.protocolo ? ' · protocolo ' + fmtDate(r.protocolo) : '') + (r.origem === 'campo' ? ' · aplicativo' : '') + '</span></span>' + c1 + c2 + '</div>';
+        '<span class="pag-nome"><b>' + esc(r.nome) + '</b><span class="small">' + esc(r.processo) + (r.protocolo ? ' · protocolo ' + fmtDate(r.protocolo) : '') + (r.origem === 'campo' ? ' · aplicativo' : '') + '</span></span>' + c1 + c2 + '</div>';
     }).join('') : '<div class="empty">' + (pagFiltro === 'pagas' ? 'Nenhuma indicação paga ainda.' : pagFiltro === 'apagar' ? 'Nada a pagar para este prospectador.' : 'Nenhum processo protocolado.') + '</div>';
   }
   var dlgP = $('dlg-prosp'), pEditing = null, pDelArmed = false;
