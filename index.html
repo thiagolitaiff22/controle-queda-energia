@@ -2094,6 +2094,14 @@ dialog{border-radius:20px!important;border-color:var(--line)!important}
   #app .side .nav button[aria-selected="true"]{background:var(--soft)!important;font-weight:600!important}
   #app .side .nav button[aria-selected="true"]::before{display:none!important}
 }
+
+/* ===== Tudo menor: o sistema inteiro em 80% (fonte-base ~13px), mantendo as proporções e o respiro ===== */
+:root{--z:.8}
+body{zoom:var(--z)}
+.side,#app .side{height:calc(100vh / var(--z))!important}
+dialog{width:min(680px,calc(100vw / var(--z) - 32px));max-height:calc(100dvh / var(--z) - 32px)}
+form.f{max-height:calc(100dvh / var(--z) - 34px)}
+.ct-tab:has(.fin-tbl){max-height:calc(100vh / var(--z) - 150px)}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -2975,6 +2983,7 @@ dialog{border-radius:20px!important;border-color:var(--line)!important}
     var p = k.split('|'), DL = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
     return DL[parseDate(p[0]).getDay()] + ', ' + fmtDate(p[0]) + (p[1] ? ' às ' + p[1] : '');
   }
+  function zoomTela(){ var z = parseFloat(getComputedStyle(document.body).zoom); return z > 0 ? z : 1; }
   function sortRows(rows){
     return rows.slice().sort(function(a, b){
       var fa = isFuture(a), fb = isFuture(b);
@@ -4250,9 +4259,9 @@ dialog{border-radius:20px!important;border-color:var(--line)!important}
     if (!alvo){ if (d) d.hidden = true; return; }
     if (!d){ d = document.createElement('div'); d.id = 'dica-docs'; document.body.appendChild(d); }
     d.textContent = alvo.querySelector('.docs-tip').textContent; d.hidden = false;
-    var r = alvo.getBoundingClientRect(), w = d.offsetWidth;
-    d.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
-    d.style.top = (r.bottom + 6 + d.offsetHeight > innerHeight ? r.top - d.offsetHeight - 6 : r.bottom + 6) + 'px';
+    var z = zoomTela(), r0 = alvo.getBoundingClientRect(), r = { left: r0.left / z, top: r0.top / z, bottom: r0.bottom / z }, w = d.offsetWidth, IW = innerWidth / z, IH = innerHeight / z;
+    d.style.left = Math.max(8, Math.min(r.left, IW - w - 8)) + 'px';
+    d.style.top = (r.bottom + 6 + d.offsetHeight > IH ? r.top - d.offsetHeight - 6 : r.bottom + 6) + 'px';
   }
   $('cad-list').addEventListener('mouseover', function(e){ dicaDocs(e.target.closest('.docs-pend')); });
   $('cad-list').addEventListener('mouseleave', function(){ dicaDocs(null); });
@@ -6343,9 +6352,9 @@ dialog{border-radius:20px!important;border-color:var(--line)!important}
     if (el.dataset.pHelp) html += '<button type="button" class="btn" data-ir="' + esc(el.dataset.pHelp) + '">' + esc(el.dataset.pRot || 'Ver na lista') + '</button>';
     helpPop = document.createElement('div'); helpPop.className = 'help-pop'; helpPop.setAttribute('role', 'dialog'); helpPop.innerHTML = html;
     document.body.appendChild(helpPop);
-    var r = el.getBoundingClientRect(), w = helpPop.offsetWidth, h = helpPop.offsetHeight;
-    var x = Math.min(Math.max(8, r.left - 12), window.innerWidth - w - 8), y = r.bottom + 8;
-    if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 8);
+    var z = zoomTela(), r0 = el.getBoundingClientRect(), r = { left: r0.left / z, top: r0.top / z, bottom: r0.bottom / z }, w = helpPop.offsetWidth, h = helpPop.offsetHeight;
+    var x = Math.min(Math.max(8, r.left - 12), window.innerWidth / z - w - 8), y = r.bottom + 8;
+    if (y + h > window.innerHeight / z - 8) y = Math.max(8, r.top - h - 8);
     helpPop.style.left = x + 'px'; helpPop.style.top = y + 'px';
     helpDe = el; el.setAttribute('aria-expanded', 'true');
     helpPop.addEventListener('click', function(e){
