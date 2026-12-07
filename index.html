@@ -2108,6 +2108,10 @@ dialog{width:min(680px,calc(100vw / var(--z) - 32px));max-height:calc(100dvh / v
 form.f{max-height:calc(100dvh / var(--z) - 34px)}
 .ct-tab:has(.fin-tbl){max-height:calc(100vh / var(--z) - 150px)}
 
+/* ===== Link de renovação: arquivos enviados pelo cliente ===== */
+.docs-link{display:flex;flex-direction:column;gap:8px;margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+.docs-link-l{display:flex;gap:8px;flex-wrap:wrap}
+.docs-link-pg{color:var(--ink-2)}
 /* ===== Renovação em Clientes ===== */
 .cli-renov-box{padding:16px 18px!important;display:flex;flex-direction:column;gap:12px;border-radius:var(--r-card,14px)}
 .cli-renov-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
@@ -2813,7 +2817,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
             <option value="renovou">Renovaram</option>
             <option value="naoquis">Não quis renovar</option>
           </select>
-          <span class="tb-fim" id="r-count"></span>
+          <span class="tb-fim"><span id="r-count"></span><button type="button" class="tb-btn" id="r-link" title="Copia o link que o cliente abre para mandar os dados, a procuração e o talão de luz da renovação"><svg class="i"><use href="#i-copy"/></svg>Link de renovação</button></span>
         </div>
         <div class="stats r-stats r-six">
           <button type="button" class="card stat r-card" data-rf="liberado" title="Mostrar só estes clientes"><div class="stat-h"><svg class="i"><use href="#i-check"/></svg>Podem entrar de novo<span class="help" title="Já passaram 5 meses desde o protocolo e ainda não foram contatados.">?</span></div><div class="stat-v tnum" id="r-s1">0</div><div class="stat-c" id="r-s1-c">aguardando nosso contato</div></button>
@@ -4599,6 +4603,28 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     else { t = 'Conferir'; cls = 'aviso-t'; }
     return '<button type="button" class="pet-st docs-btn ' + cls + '" data-docs-menu="' + esc(r.id) + '" title="' + esc(f.length ? 'Faltam: ' + faltaTexto(r) + '. ' : '') + 'Clique para marcar completa ou o que falta">' + t + '<svg class="i"><use href="#i-chev"/></svg></button>';
   }
+  // link de renovação: forma de pagamento informada pelo cliente e arquivos que ele mandou (guardados no banco)
+  function textoPagamento(pg){
+    if (!pg) return '';
+    if (pg.forma === 'pix') return 'Pix (' + ({ cpf: 'CPF', telefone: 'telefone', email: 'e-mail', aleatoria: 'aleatória' }[pg.tipoChave] || 'chave') + '): ' + (pg.chavePix || '');
+    if (pg.forma === 'conta') return [pg.banco, pg.agencia && 'ag. ' + pg.agencia, pg.conta && 'conta ' + pg.conta, pg.titular].filter(Boolean).join(' · ');
+    return pg.obs || '';
+  }
+  document.addEventListener('click', async function(e){
+    var b = e.target.closest('[data-link-doc]'); if (!b || b.disabled) return;
+    var w = window.open('', '_blank');
+    b.disabled = true;
+    try {
+      var r = await SB.rpc('renovacao_arquivo_ler', { p_id: b.dataset.linkDoc }); if (r.error) throw r.error;
+      if (!r.data) throw new Error('arquivo não encontrado');
+      var bin = atob(String(r.data.b64).replace(/\s+/g, '')), u8 = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([u8], { type: r.data.mime || 'application/pdf' }));
+      if (w) w.location.href = url; else window.open(url, '_blank');
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 120000);
+    } catch(err){ if (w) w.close(); toast(errMsg(err)); }
+    finally { b.disabled = false; }
+  });
   /* escolher: documentação completa (vai para Prontos para protocolar) ou o que falta (vai para Faltam documentos) */
   function abrirDocs(r){
     var dl = $('dlg-docs');
@@ -4609,6 +4635,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         '<label><input type="radio" name="docs-st" value="falta"> <b>Faltam documentos</b><span>vai para Faltam documentos</span></label></div>' +
         '<div class="docs-quais" id="docs-quais">' + Object.keys(DOC_FALTA).map(function(k){ return '<label><input type="checkbox" value="' + k + '"> ' + DOC_FALTA[k] + '</label>'; }).join('') + '</div>' +
         '<p class="prot-data" id="docs-nota"></p>' +
+        '<div class="docs-link" id="docs-link" hidden></div>' +
         '<div class="prot-acoes"><button type="button" class="tb-btn" id="docs-cancelar">Cancelar</button><button type="button" class="btn primary" id="docs-salvar">Salvar</button></div>';
       document.body.appendChild(dl);
       dl.addEventListener('change', function(e){ if (e.target.name === 'docs-st') $('docs-quais').hidden = e.target.value !== 'falta'; });
@@ -4634,6 +4661,10 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     Array.prototype.forEach.call(dl.querySelectorAll('#docs-quais input'), function(i){ i.checked = f.indexOf(i.value) >= 0; });
     $('docs-quais').hidden = !f.length;
     $('docs-nota').textContent = ren ? 'Cliente de renovação: os documentos pessoais estão na pasta da ação anterior; normalmente só falta o talão de luz atualizado.' : '';
+    var ld = Array.isArray(r.linkDocs) ? r.linkDocs : [];
+    $('docs-link').hidden = !ld.length && !r.pagamento;
+    $('docs-link').innerHTML = (ld.length ? '<b>Enviados pelo cliente no link de renovação</b><div class="docs-link-l">' + ld.map(function(a){ return '<button type="button" class="tb-btn" data-link-doc="' + esc(a.id) + '"><svg class="i"><use href="#i-file"/></svg>' + esc(a.tipo === 'luz' ? 'Talão de luz' : 'Procuração') + '</button>'; }).join('') + '</div>' : '') +
+      (r.pagamento ? '<span class="docs-link-pg">Pagamento: ' + esc(textoPagamento(r.pagamento)) + '</span>' : '');
     dl.showModal();
   }
   document.addEventListener('click', function(e){ var b = e.target.closest('[data-docs-menu]'); if (!b) return; var r = state.rows.filter(function(x){ return x.id === b.dataset.docsMenu; })[0]; if (r) abrirDocs(r); });
@@ -7350,6 +7381,10 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   $('f-conc').addEventListener('change', function(e){ $('f-mot-wrap').hidden = e.target.value !== 'sim'; if (e.target.value === 'sim') $('f-mot').focus(); });
   $('p-q').addEventListener('input', function(e){ state.p.q = e.target.value.trim(); renderPos(); });
   $('r-f').addEventListener('change', function(e){ state.r.f = e.target.value; renderRet(); });
+  $('r-link').addEventListener('click', function(){
+    var u = location.origin + location.pathname.replace(/[^/]*$/, '') + 'renovar.html';
+    copiarTexto(u).then(function(){ toast('Link de renovação copiado: ' + u); }, function(){ window.prompt('Copie o link de renovação:', u); });
+  });
   $('r-termo').addEventListener('click', function(e){
     if (e.target.closest('#t-clear')){ state.r.mes = ''; renderRet(); return; }
     var b = e.target.closest('.tcol'); if (!b || b.disabled) return;
