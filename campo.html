@@ -1790,7 +1790,7 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
   function avisoCpf(dup){
     var l = $('l-cpf'); if (!l) return;
     var a = $('cpf-aviso');
-    if (dup){ l.classList.add('falta'); if (!a){ a = document.createElement('div'); a.id = 'cpf-aviso'; a.className = 'cpf-aviso'; l.insertAdjacentElement('afterend', a); } a.textContent = 'Este cliente já é do escritório e ainda está no prazo' + (cpfConf.libera ? ': a nova ação só pode ser feita a partir de ' + cpfConf.libera : '') + '.'; }
+    if (dup){ l.classList.add('falta'); if (!a){ a = document.createElement('div'); a.id = 'cpf-aviso'; a.className = 'cpf-aviso'; l.insertAdjacentElement('afterend', a); } a.textContent = 'Este cliente já tem um cadastro em andamento no escritório, ainda sem ação protocolada.'; }
     else if (renovAgora()){ l.classList.remove('falta'); if (!a){ a = document.createElement('div'); a.id = 'cpf-aviso'; l.insertAdjacentElement('afterend', a); } a.className = 'cpf-aviso renov'; a.textContent = 'Cliente de renovação: tire só a foto do talão de luz atualizado. Os outros documentos já estão no escritório.'; }
     else if (a) a.remove();
     marcarObrigatorios();
@@ -2612,7 +2612,7 @@ html[data-tema] body .auds > div + div{border-top:1px solid var(--lv-l1)!importa
     // cliente já cadastrado no escritório: não deixa cadastrar de novo
     var cpfD = String($('cpf').value).replace(/\D/g, '');
     if (cpfConf.v !== cpfD && navigator.onLine !== false){ var bt = $('enviar'); if (bt) bt.disabled = true; return checarCpf(cpfD).then(function(){ if (bt) bt.disabled = false; enviar(); }); }
-    if (cpfConf.v === cpfD && cpfConf.dup){ avisoCpf(true); var m2 = 'Este cliente já é do escritório e ainda está no prazo' + (cpfConf.libera ? '. A nova ação só pode ser feita a partir de ' + cpfConf.libera : '') + '. Não dá para cadastrar agora.'; falar(m2); alert(m2); return; }
+    if (cpfConf.v === cpfD && cpfConf.dup){ avisoCpf(true); var m2 = 'Este cliente já tem um cadastro em andamento no escritório, ainda sem ação protocolada. Não precisa cadastrar de novo.'; falar(m2); alert(m2); return; }
     var falta = DOCS.filter(function(d){ return docObrig(d) && !fotos[d.k]; });
     if (falta.length){
       falar('Está faltando: ' + falta.map(function(d){ return d.t; }).join(', ') + '. Quer enviar assim mesmo?');
