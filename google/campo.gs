@@ -19,6 +19,7 @@ var SUPABASE_KEY = 'sb_publishable_0tH0slL5lOQ06uZadSb28A__DYpJs0r'; // chave p�
 var PASTA_CLIENTES = '1IqUpcNe7FCEdmVnfsLj0KP9k7K3Ck2dG'; // AMBAR ENERGIA › CLIENTES
 var PASTA_FOTO = 'FOTO DO CLIENTE';   // subpasta da foto dentro da pasta de cada cliente
 var PENDENTES = 'PENDENTES DE PROTOCOLO', PROTOCOLADOS = 'PROTOCOLADOS', ARQUIVADOS = 'ARQUIVADOS';
+var RENOVAR = 'RENOVAR';   // renovação (cliente que já teve ação): a pasta fica aqui até a nova ação ser protocolada
 var MODELO = 'claude-sonnet-5-5';
 var MODELO_GPT = 'gpt-4o';   // ChatGPT: lê fotos e PDFs
 
@@ -163,6 +164,11 @@ function fechar(p, quem){
   });
   // guarda que este envio já virou cliente (e mantém a pasta dele): qualquer reenvio usa a mesma pasta e não duplica
   props.setProperty('feito_' + p.envio, String(id || ('campo-' + p.envio)));
+  // renovação (o CPF já teve ação protocolada): a pasta vai para CLIENTES › RENOVAR. Se falhar, a conferência de hora em hora move.
+  try {
+    var st = rpc('campo_pastas_status', { p_ids: [pasta.getId()] }) || {};
+    if (st[pasta.getId()] === 'renovar') pasta.moveTo(subpasta(DriveApp.getFolderById(PASTA_CLIENTES), RENOVAR));
+  } catch (x){}
   return { ok: true, id: id, nome: dados.nome || '' };
 }
 
@@ -243,9 +249,9 @@ function gatilho(){
 }
 function moverProtocolados(){
   var raiz = DriveApp.getFolderById(PASTA_CLIENTES);
-  var destino = { pendente: subpasta(raiz, PENDENTES), protocolado: subpasta(raiz, PROTOCOLADOS), arquivado: subpasta(raiz, ARQUIVADOS) };
+  var destino = { pendente: subpasta(raiz, PENDENTES), protocolado: subpasta(raiz, PROTOCOLADOS), arquivado: subpasta(raiz, ARQUIVADOS), renovar: subpasta(raiz, RENOVAR) };
   var porId = {}, onde = {};
-  ['pendente', 'protocolado'].forEach(function(k){
+  ['pendente', 'protocolado', 'renovar'].forEach(function(k){
     var it = destino[k].getFolders();
     while (it.hasNext()){ var f = it.next(); porId[f.getId()] = f; onde[f.getId()] = k; }
   });
@@ -274,12 +280,12 @@ function pastaDoCadastro(p){
   var etapa = p.etapa === 'arquivado' ? ARQUIVADOS : p.etapa === 'protocolado' ? PROTOCOLADOS : PENDENTES;
   // evita pasta repetida: procura o mesmo nome nas três etapas antes de criar
   var achou = null;
-  [PENDENTES, PROTOCOLADOS, ARQUIVADOS].some(function(n){ var it = subpasta(raiz, n).getFoldersByName(nome); if (it.hasNext()){ achou = it.next(); return true; } return false; });
+  [PENDENTES, RENOVAR, PROTOCOLADOS, ARQUIVADOS].some(function(n){ var it = subpasta(raiz, n).getFoldersByName(nome); if (it.hasNext()){ achou = it.next(); return true; } return false; });
   // sem o nome exato: compara sem acento, maiúscula e espaços (ex.: "ZENEIDE  PAULINO ATRES" ou "Zeneide Paulino Atres")
   if (!achou){
     var chave = function(s){ return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); };
     var alvo = chave(nome);
-    [PENDENTES, PROTOCOLADOS, ARQUIVADOS].some(function(n){
+    [PENDENTES, RENOVAR, PROTOCOLADOS, ARQUIVADOS].some(function(n){
       var it = subpasta(raiz, n).getFolders();
       while (it.hasNext()){ var f0 = it.next(), k = chave(f0.getName()); if (k === alvo || k.indexOf(alvo + ' ') === 0){ achou = f0; return true; } }
       return false;
