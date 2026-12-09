@@ -2507,8 +2507,10 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 #app #cad-list .row{grid-template-columns:28px minmax(0,1.7fr) minmax(0,.8fr) minmax(0,2.4fr) 236px!important;gap:14px!important}
 #app #cad-list .row.sel{background:var(--blue-soft)}
 .cad-ck{width:15px;height:15px;cursor:pointer}
-.per-pick{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px}
-.per-pick select{width:100%;min-width:0}
+.per-pick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.per-pick input[type=date]{width:100%;min-width:0}
+.per-int{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;font-weight:500!important;font-size:13px;white-space:nowrap;cursor:pointer}
+.per-int input{width:16px!important;height:16px!important;padding:0!important}
 #h-per.erro{color:var(--red)}
 .c-cli{min-width:0;display:flex;flex-wrap:wrap;align-items:center;column-gap:8px}
 .c-cli b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -3084,7 +3086,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       <div class="section-lbl">Processo</div>
       <div class="field full"><label for="f-proc">Nº do processo</label><input id="f-proc" class="tnum" placeholder="0000000-00.0000.8.04.2000"></div>
       <div class="field"><label for="f-uc">UC (unidade consumidora)</label><input id="f-uc" class="tnum"></div>
-      <div class="field"><label for="f-per-mes">Período da ação</label><input id="f-periodo" type="hidden"><div class="per-pick"><select id="f-per-dia" aria-label="Dia de início"></select><select id="f-per-mes" aria-label="Mês de início"></select></div><span class="hint" id="h-per"></span></div>
+      <div class="field"><label for="f-per-mes">Período da ação</label><input id="f-periodo" type="hidden"><div class="per-pick"><input id="f-per-mes" type="date" aria-label="Data de início"><label class="per-int"><input id="f-per-dia" type="checkbox"> Mês inteiro</label></div><span class="hint" id="h-per"></span></div>
       <div class="field"><label for="f-dtcad">Data do cadastro</label><input id="f-dtcad" type="date"></div>
       <div class="field"><label for="f-protocolo">Data do protocolo</label><input id="f-protocolo" type="date"><span class="hint" id="h-prot"></span></div>
       <div class="field"><label for="f-contatado">Contato para nova ação</label>
@@ -4407,33 +4409,31 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   function perTexto(dia, ym){ if (!ym) return ''; var a = ym.split('-'); return (dia ? dia + ' DE ' : '') + MESES_PER[+a[1] - 1] + ' DE ' + a[0] + ' ATÉ A PRESENTE DATA'; }
   // o seletor existe em dois lugares: ficha completa (f-per-dia/f-per-mes/f-periodo/h-per) e quadro Preencher (pc-…)
   var perCli = {}, PER_IDS = { f: ['f-per-dia', 'f-per-mes', 'f-periodo', 'h-per'], pc: ['pc-per-dia', 'pc-per-mes', 'pc-periodo', 'pc-h-per'] };
+  // id[0] = "mês inteiro" (checkbox) · id[1] = data de início (calendário) · id[2] = texto que vai na petição · id[3] = aviso
   function perMontar(r, q){
     q = q || 'f'; var id = PER_IDS[q]; perCli[q] = r || null;
-    var atual = r ? String(r.periodo || '').trim() : '', lido = perLer(atual), hoje = new Date(), opts = [];
-    for (var y = hoje.getFullYear(), mm = hoje.getMonth(); y > 2024; mm--){ if (mm < 0){ mm = 11; y--; if (y < 2025) break; } opts.push(y + '-' + String(mm + 1).padStart(2, '0')); }
-    $(id[0]).innerHTML = '<option value="0">Mês inteiro</option>' + Array.from({ length: 31 }, function(_, i){ return '<option value="' + (i + 1) + '">Dia ' + (i + 1) + '</option>'; }).join('');
-    $(id[1]).innerHTML = '<option value="">Escolher o mês…</option>' + (atual && !lido ? '<option value="__x">' + esc(atual) + '</option>' : '') +
-      opts.map(function(ym){ var a = ym.split('-'); return '<option value="' + ym + '">' + MESES_PER[+a[1] - 1].charAt(0) + MESES_PER[+a[1] - 1].slice(1).toLowerCase() + ' de ' + a[0] + '</option>'; }).join('');
-    if (lido && opts.indexOf(lido.ym) < 0){ var a = lido.ym.split('-'); $(id[1]).insertAdjacentHTML('beforeend', '<option value="' + lido.ym + '">' + MESES_PER[+a[1] - 1] + ' de ' + a[0] + '</option>'); }
-    $(id[0]).value = lido ? String(lido.dia) : '0';
-    $(id[1]).value = lido ? lido.ym : atual ? '__x' : '';
-    $(id[2]).value = atual;
+    var atual = r ? String(r.periodo || '').trim() : '', lido = perLer(atual);
+    $(id[1]).value = lido ? lido.ym + '-' + String(lido.dia || 1).padStart(2, '0') : '';
+    $(id[1]).max = iso(new Date());
+    $(id[0]).checked = !!lido && !lido.dia;
+    $(id[2]).value = atual; $(id[2]).dataset.legado = atual && !lido ? '1' : '';
     perAviso(q);
   }
   function perAviso(q){
     q = q || 'f'; var id = PER_IDS[q], cli = perCli[q];
-    var ym = $(id[1]).value, dia = +$(id[0]).value, h = $(id[3]);
-    $(id[0]).disabled = ym === '__x';
-    if (ym !== '__x') $(id[2]).value = perTexto(dia, ym);
-    var txt = $(id[2]).value, ant = cli ? acaoAnterior(cli) : null, msg = txt ? txt : 'A petição só é gerada com o período escolhido.', erro = false;
-    if (ant && ym && ym !== '__x'){
-      var ini = ym + '-' + String(dia || 1).padStart(2, '0'), prot = String(ant.protocolo || '').slice(0, 10);
-      msg = 'Renovação · ação anterior: ' + (ant.periodo || 'sem período') + (prot ? ', protocolada em ' + fmtDate(prot) : '') + '.';
+    var dt = $(id[1]).value, inteiro = $(id[0]).checked, h = $(id[3]);
+    if (dt){ $(id[2]).value = perTexto(inteiro ? 0 : +dt.slice(8, 10), dt.slice(0, 7)); $(id[2]).dataset.legado = ''; }
+    else if (!$(id[2]).dataset.legado) $(id[2]).value = '';
+    var txt = $(id[2]).value, ant = cli ? acaoAnterior(cli) : null, erro = false;
+    var msg = txt ? 'Na petição: ' + txt + ($(id[2]).dataset.legado ? ' (escolha uma data para padronizar)' : '') : 'Escolha a data de início. A petição só é gerada com o período.';
+    if (ant && dt){
+      var ini = inteiro ? dt.slice(0, 8) + '01' : dt, prot = String(ant.protocolo || '').slice(0, 10);
+      msg += ' · Renovação: ação anterior ' + (ant.periodo || 'sem período') + (prot ? ', protocolada em ' + fmtDate(prot) : '') + '.';
       if (prot && ini <= prot && !String(cli.processo || '').trim()){ erro = true; msg += ' O início precisa ser depois do protocolo anterior.'; }
     }
     h.textContent = msg; h.classList.toggle('erro', erro);
   }
-  document.addEventListener('change', function(e){ var t = e.target.id; if (t === 'f-per-mes' || t === 'f-per-dia') perAviso('f'); if (t === 'pc-per-mes' || t === 'pc-per-dia') perAviso('pc'); });
+  ['change', 'input'].forEach(function(ev){ document.addEventListener(ev, function(e){ var t = e.target.id; if (t === 'f-per-mes' || t === 'f-per-dia') perAviso('f'); if (t === 'pc-per-mes' || t === 'pc-per-dia') perAviso('pc'); }); });
   /* Preencher (etapa Completar dados): quadro pequeno só com o que a petição usa: CPF, endereço, UC e período */
   function abrirPreencher(r){
     var dl = $('dlg-pc');
@@ -4443,12 +4443,13 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         '<label>CPF<input id="pc-cpf" class="tnum" inputmode="numeric" autocomplete="off"></label>' +
         '<label>Endereço<input id="pc-end" autocomplete="off" placeholder="Rua, nº, bairro, Alvarães/AM"></label>' +
         '<label>Unidade consumidora (UC)<input id="pc-uc" class="tnum" inputmode="numeric" autocomplete="off" placeholder="607722002-38"></label>' +
-        '<label>Período da ação<input id="pc-periodo" type="hidden"><span class="per-pick"><select id="pc-per-dia" aria-label="Dia de início"></select><select id="pc-per-mes" aria-label="Mês de início"></select></span><span class="hint" id="pc-h-per"></span></label>' +
+        '<label>Período da ação<input id="pc-periodo" type="hidden"><span class="per-pick"><input id="pc-per-mes" type="date" aria-label="Data de início"><span class="per-int"><input id="pc-per-dia" type="checkbox"> Mês inteiro</span></span><span class="hint" id="pc-h-per"></span></label>' +
         '<p class="prot-erro" hidden></p>' +
         '<div class="prot-acoes"><button type="button" class="tb-btn" id="pc-cancelar">Cancelar</button><button type="button" class="btn primary" id="pc-salvar">Salvar</button></div></form>';
       document.body.appendChild(dl);
       $('pc-cpf').addEventListener('input', function(){ this.value = maskCPF(this.value); });
       $('pc-cancelar').addEventListener('click', function(){ dl.close(); });
+      ['input', 'change'].forEach(function(ev){ dl.addEventListener(ev, function(){ dl.querySelector('.prot-erro').hidden = true; }); });
       $('pc-salvar').addEventListener('click', async function(){
         var rr = todasRows().filter(function(x){ return x.id === dl.dataset.id; })[0]; if (!rr) return dl.close();
         var erro = dl.querySelector('.prot-erro'), cpf = $('pc-cpf').value.trim(), end = normEnd($('pc-end').value), uc = normUC($('pc-uc').value), per = $('pc-periodo').value.trim();
