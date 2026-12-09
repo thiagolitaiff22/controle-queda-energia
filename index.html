@@ -1877,7 +1877,33 @@ a.rep-st.ok{text-decoration:none}
 .am-row{display:grid;grid-template-columns:34px minmax(180px,1.6fr) minmax(0,1.2fr) minmax(0,.9fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
 .am-row.am-head{border-top:0;background:var(--soft);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);font-weight:600;padding-block:10px}
 .am-row .am-nm b{display:block;cursor:pointer}.am-row .am-nm small,.am-row .am-sub{color:var(--ink-3);font-size:12px}
-.am-funil{grid-template-columns:repeat(4,minmax(0,1fr))!important;margin-bottom:14px}
+.am-topo{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:18px}
+.am-topo .am-tit{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:8px}.am-topo .am-tit h2{font-size:26px;letter-spacing:-.01em}
+.am-dias.seg{display:flex;flex-wrap:wrap;margin:0}.am-dias.seg button{padding:7px 14px;font-size:13px}.am-dias.seg small{color:var(--ink-3);margin-left:4px}
+.am-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.am-step{position:relative;display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto auto;column-gap:12px;row-gap:6px;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px 18px;font:inherit;color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
+.am-step:hover{border-color:var(--line-2)}
+.am-step.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 7%,var(--panel))}
+.am-step-n{grid-row:1/3;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-weight:700;font-size:14px;color:var(--ink-2)}
+.am-step.on .am-step-n{background:var(--blue);color:#fff}.am-step.feito .am-step-n{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.am-step-txt b{display:block;font-size:15px}.am-step-txt small{color:var(--ink-3);font-size:12px}
+.am-step-st{grid-column:2;font-size:12.5px;font-weight:600}.am-step-st.warn{color:var(--amber)}.am-step-st.ok{color:var(--green)}.am-step-st.neutro{color:var(--ink-3)}
+.am-step-bar{grid-column:1/3;height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:6px}.am-step-bar i{display:block;height:100%;background:var(--green)}
+.am-step:not(:last-child)::after{content:'›';position:absolute;right:-11px;top:50%;transform:translateY(-50%);color:var(--ink-3);font-size:16px;z-index:1}
+.am-painel{padding:0;overflow:hidden;border-radius:14px}
+.am-p-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 20px 14px}
+.am-p-head h3{margin:0 0 3px;font-size:17px}.am-p-head span{color:var(--ink-3);font-size:13px}
+.am-p-acoes{display:flex;gap:10px}
+.am-p-barra{padding:0 20px 16px;display:flex;flex-direction:column;gap:10px}
+.am-chips{display:flex;flex-wrap:wrap;gap:8px}
+.am-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;background:none;padding:6px 12px;font:inherit;font-size:12.5px;color:var(--ink-2);cursor:pointer}
+.am-chip b{font-weight:700;color:var(--ink)}.am-chip[aria-pressed="true"]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--ink)}
+.am-chip i,.am-leg i{width:8px;height:8px;border-radius:50%;display:inline-block}.am-chip i.lib,.am-leg i.lib{background:var(--green)}.am-chip i.perm,.am-leg i.perm{background:var(--amber)}.am-chip i.sem{background:var(--ink-3)}
+.am-leg{display:flex;gap:16px;color:var(--ink-3);font-size:12px}.am-leg span{display:inline-flex;align-items:center;gap:6px}
+.am-kpis{display:flex;gap:10px;flex-wrap:wrap}.am-kpis span{display:flex;align-items:baseline;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:12.5px;color:var(--ink-3)}
+.am-kpis b{font-size:18px;color:var(--ink)}.am-kpis .ok b{color:var(--green)}.am-kpis .warn b{color:var(--amber)}.am-kpis .crit b{color:var(--red)}
+.am-list .am-row:first-child{border-top:1px solid var(--line)}
+@media (max-width:1100px){ .am-steps{grid-template-columns:1fr 1fr} }
 .am-et{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;border:0;border-right:1px solid var(--line);background:none;padding:16px 20px}.am-et:last-child{border-right:0}.am-et.on{background:var(--soft)}
 .am-et-h{display:flex;align-items:center;gap:8px;font-weight:600}.am-n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--soft);font-size:11px}
 .am-et.on .am-n{background:var(--blue);color:#fff}.am-et-v{font-size:13px}.am-et-v.warn{color:var(--amber)}.am-et-v.ok{color:var(--green)}
@@ -7639,31 +7665,41 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var nCt = doDia.filter(function(r){ return !grupoCart(r); }).length;
     var nRes = doDia.filter(function(r){ return jaRealizada(r) && !resAud(r); }).length;
     var ganhos = doDia.filter(function(r){ return resAud(r) === 'procedente'; }), nFin = ganhos.filter(function(r){ return !(r.repasse && r.repasse.data); }).length;
-    var ET = [['aviso', 'Aviso', nAv ? nAv + ' a avisar' : 'todos avisados', nAv], ['contest', 'Contestação', nCt ? nCt + ' sem análise' : 'todas analisadas', nCt], ['res', 'Resultado', nRes ? nRes + ' sem resultado' : 'todos lançados', nRes], ['fin', 'Financeiro', ganhos.length ? (nFin ? nFin + ' a pagar' : 'todos pagos') : 'nenhum procedente', nFin]];
-    var h = '<button type="button" class="am-volta" data-am-volta>‹ Todos os meses</button>' +
-      '<div class="am-tit"><h2>' + nomeMes(audMes) + '</h2><span>· ' + rs.length + ' clientes</span></div>' +
-      '<div class="am-dias"><button type="button" class="am-dia" data-am-dia="" aria-pressed="' + !audDia + '">Todos os dias</button>' +
-      Object.keys(cont).sort().map(function(d){ return '<button type="button" class="am-dia tnum" data-am-dia="' + d + '" aria-pressed="' + (audDia === d) + '">' + fmtDate(d).slice(0, 5) + ' · ' + cont[d] + '</button>'; }).join('') + '</div>' +
-      '<div class="cad-funil am-funil">' + ET.map(function(e, i){ return '<button type="button" class="cf-et am-et' + (audEtapa === e[0] ? ' on' : '') + '" data-am-et="' + e[0] + '"><span class="am-et-h"><b class="am-n">' + (i + 1) + '</b>' + e[1] + '</span><span class="am-et-v ' + (e[3] ? 'warn' : 'ok') + '">' + e[2] + '</span></button>'; }).join('') + '</div>';
-    var lista = doDia, corpo = '', barra = '';
+    var realiz = doDia.filter(jaRealizada).length;
+    var ET = [
+      ['aviso', 'Aviso', 'avisar e gerar convites', doDia.length - nAv, doDia.length, nAv ? nAv + ' a avisar' : 'todos avisados', nAv],
+      ['contest', 'Contestação', 'genéricas × oitivas', doDia.length - nCt, doDia.length, nCt ? nCt + ' sem análise' : 'todas analisadas', nCt],
+      ['res', 'Resultado', 'conclusos, faltas, procedentes', realiz - nRes, realiz, !realiz ? 'audiência ainda não ocorreu' : nRes ? nRes + ' sem resultado' : 'todos lançados', nRes],
+      ['fin', 'Financeiro', 'indenização por Pix', ganhos.length - nFin, ganhos.length, ganhos.length ? (nFin ? nFin + ' a pagar' : 'todos pagos') : 'nenhum procedente', nFin]];
+    var nDias = Object.keys(cont).length;
+    var h = '<div class="am-topo"><div><button type="button" class="am-volta" data-am-volta>‹ Todos os meses</button>' +
+      '<div class="am-tit"><h2>' + nomeMes(audMes) + '</h2><span>' + rs.length + ' clientes · ' + nDias + (nDias === 1 ? ' dia' : ' dias') + ' de audiência</span></div></div>' +
+      '<div class="am-dias seg"><button type="button" data-am-dia="" aria-pressed="' + !audDia + '">Todos</button>' +
+      Object.keys(cont).sort().map(function(d){ return '<button type="button" class="tnum" data-am-dia="' + d + '" aria-pressed="' + (audDia === d) + '">' + fmtDate(d).slice(0, 5) + ' <small>' + cont[d] + '</small></button>'; }).join('') + '</div></div>' +
+      '<div class="am-steps">' + ET.map(function(e, i){
+        var pct = e[4] ? Math.round(e[3] / e[4] * 100) : 0, ok = e[4] && !e[6];
+        return '<button type="button" class="am-step' + (audEtapa === e[0] ? ' on' : '') + (ok ? ' feito' : '') + '" data-am-et="' + e[0] + '">' +
+          '<span class="am-step-n">' + (ok ? '✓' : i + 1) + '</span><span class="am-step-txt"><b>' + e[1] + '</b><small>' + e[2] + '</small></span>' +
+          '<span class="am-step-st ' + (!e[4] ? 'neutro' : e[6] ? 'warn' : 'ok') + '">' + e[5] + '</span><span class="am-step-bar"><i style="width:' + pct + '%"></i></span></button>';
+      }).join('') + '</div>';
+    var etA = ET.filter(function(e){ return e[0] === audEtapa; })[0];
+    var lista = doDia, corpo = '', barra = '', acoes = '';
     if (audEtapa === 'aviso'){
       var conv = doDia.filter(precisaConvite); state.convList = conv;
-      barra = '<button type="button" class="btn" data-am-conv' + (conv.length ? '' : ' disabled') + '><svg class="i"><use href="#i-file"/></svg>Gerar convites (' + conv.length + ')</button>';
-      var av = doDia.filter(function(r){ return r.avisado; }).length;
-      barra += '<span class="am-sub">' + av + ' de ' + doDia.length + ' avisados</span>';
+      acoes = '<button type="button" class="btn primary" data-am-conv' + (conv.length ? '' : ' disabled') + '><svg class="i"><use href="#i-file"/></svg>Gerar convites · ' + conv.length + '</button>';
       corpo = '<div class="am-row am-head am-c-av"><span>#</span><span>Cliente</span><span>Telefone</span><span>Audiência</span><span>Responsável</span><span>Aviso</span></div>' +
         lista.map(function(r, i){ return '<div class="am-row am-c-av">' + amNum(i) + amNome(r) + '<span>' + telCell(r) + '</span><span>' + amAud(r) + '</span><span class="am-sub">' + esc(primeiroUltimo(prospName(respAviso(r)) || '') || '—') + '</span><span>' + avisoCell(r) + '</span></div>'; }).join('');
     } else if (audEtapa === 'contest'){
       var gc = {}, sem = 0; GRUPOS_CART.forEach(function(x){ gc[x[0]] = 0; }); doDia.forEach(function(r){ var k = grupoCart(r); if (k) gc[k]++; else sem++; });
       if (amGrupo && amGrupo !== 'sem' && !gc[amGrupo]) amGrupo = '';
-      barra = '<div class="am-grupos">' + GRUPOS_CART.map(function(x, i){ return '<button type="button" class="am-gr" data-am-gr="' + x[0] + '" aria-pressed="' + (amGrupo === x[0]) + '"><span class="am-gr-t"><b>' + (i + 1) + '</b>' + x[1] + '</span><span class="am-gr-v tnum">' + gc[x[0]] + '</span><span class="ct-cart-tag ' + (x[3] === 'liberar' ? 'lib' : 'perm') + '">' + (x[3] === 'liberar' ? 'Liberar' : 'Permanecer') + '</span></button>'; }).join('') +
-        '<button type="button" class="am-gr" data-am-gr="sem" aria-pressed="' + (amGrupo === 'sem') + '"><span class="am-gr-t">Sem análise</span><span class="am-gr-v tnum">' + sem + '</span><span class="am-sub">lançar as alegações</span></button></div>';
+      barra = '<div class="am-chips"><button type="button" class="am-chip" data-am-gr="" aria-pressed="' + !amGrupo + '">Todos <b>' + doDia.length + '</b></button>' + GRUPOS_CART.map(function(x, i){ return '<button type="button" class="am-chip" data-am-gr="' + x[0] + '" aria-pressed="' + (amGrupo === x[0]) + '" title="' + esc(x[2]) + '"><i class="' + (x[3] === 'liberar' ? 'lib' : 'perm') + '"></i>' + x[1] + ' <b>' + gc[x[0]] + '</b></button>'; }).join('') +
+        '<button type="button" class="am-chip" data-am-gr="sem" aria-pressed="' + (amGrupo === 'sem') + '"><i class="sem"></i>Sem análise <b>' + sem + '</b></button></div><div class="am-leg"><span><i class="lib"></i>Liberar após identificação</span><span><i class="perm"></i>Permanecer</span></div>';
       lista = doDia.filter(function(r){ return !amGrupo || (amGrupo === 'sem' ? !grupoCart(r) : grupoCart(r) === amGrupo); });
       corpo = '<div class="am-row am-head am-c-ct"><span>#</span><span>Cliente</span><span>Processo</span><span>Audiência</span><span>Alegações da contestação</span><span>Grupo</span><span></span></div>' +
         lista.map(function(r, i){ var t = tesesDe(r); return '<div class="am-row am-c-ct">' + amNum(i) + amNome(r) + '<span class="am-sub tnum">' + esc(r.processo || '') + '</span><span>' + amAud(r) + '</span><div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span class="al">Sem tese</span>') + '</div><span>' + grupoCel(r) + '</span><span><button type="button" class="btn" data-act="edit" data-id="' + esc(r.id) + '">Editar</button></span></div>'; }).join('');
     } else if (audEtapa === 'res'){
       var cr = { procedente: 0, conclusos: 0, faltou: 0, improcedente: 0, '': 0 }; doDia.forEach(function(r){ cr[resAud(r)]++; });
-      barra = '<div class="am-tags"><span class="cad-sit ok">Procedentes ' + cr.procedente + '</span><span class="cad-sit warn">Conclusos ' + cr.conclusos + '</span><span class="cad-sit crit">Faltaram ' + cr.faltou + '</span><span class="cad-sit crit">Improcedentes ' + cr.improcedente + '</span><span class="cad-sit">Sem resultado ' + cr[''] + '</span></div>';
+      barra = '<div class="am-kpis"><span class="ok"><b>' + cr.procedente + '</b>procedentes</span><span class="warn"><b>' + cr.conclusos + '</b>conclusos</span><span class="crit"><b>' + cr.faltou + '</b>faltaram</span><span class="crit"><b>' + cr.improcedente + '</b>improcedentes</span><span><b>' + cr[''] + '</b>sem resultado</span></div>';
       corpo = '<div class="am-row am-head am-c-res"><span>#</span><span>Cliente</span><span>Processo</span><span>Audiência</span><span>Alegações</span><span>Resultado na audiência</span></div>' +
         lista.map(function(r, i){ var t = tesesDe(r); return '<div class="am-row am-c-res">' + amNum(i) + amNome(r) + '<span class="am-sub tnum">' + esc(r.processo || '') + '</span><span>' + amAud(r) + '</span><div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span class="am-sub">—</span>') + '</div><span><span class="res-rap" role="group">' +
           CT_RES.filter(function(x){ return x[0] !== 'improcedente'; }).map(function(x){ return '<button type="button" class="r-' + x[0] + '" data-res="' + x[0] + '" data-id="' + esc(r.id) + '" aria-pressed="' + (resAud(r) === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</span>' + (resAud(r) === 'improcedente' ? ' <span class="res-imp">Improcedente</span>' : '') + '</span></div>'; }).join('');
@@ -7671,13 +7707,15 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       lista = ganhos;
       if (!isAdmin()) corpo = '<div class="am-vazio">O financeiro é só para administradores.</div>';
       else {
-        barra = '<span class="am-sub">Só os procedentes deste ' + (audDia ? 'dia' : 'mês') + ': registre quando o dinheiro caiu e pague o cliente por Pix.</span>';
+
         corpo = '<div class="am-row am-head am-c-fin"><span>#</span><span>Cliente</span><span>Processo</span><span>Resultado</span><span>Previsão</span><span>Pagamento ao cliente</span></div>' +
           lista.map(function(r, i){ var rt = RES_TXT[r.resultado] || ['Procedente', 'ok']; return '<div class="am-row am-c-fin">' + amNum(i) + amNome(r) + '<span class="am-sub tnum">' + esc(r.processo || '') + '</span><span><span class="cad-sit ok">' + rt[0] + '</span></span><span class="am-sub tnum">' + (r.previsao ? fmtDate(r.previsao) : '—') + '</span><span>' + repasseCell(r) + '</span></div>'; }).join('');
       }
     }
     $('au-count').textContent = lista.length + (lista.length === 1 ? ' cliente' : ' clientes');
-    box.innerHTML = h + (barra ? '<div class="am-barra">' + barra + '</div>' : '') + '<div class="card list am-list">' + (corpo && lista.length ? corpo : corpo.indexOf('am-vazio') >= 0 ? corpo : '<div class="am-vazio">Ninguém nesta etapa.</div>') + '</div>';
+    var vazio = corpo.indexOf('am-vazio') >= 0 ? corpo : '<div class="am-vazio">Ninguém nesta etapa.</div>';
+    box.innerHTML = h + '<div class="card am-painel"><div class="am-p-head"><div><h3>' + etA[1] + '</h3><span>' + etA[5] + ' · ' + lista.length + (lista.length === 1 ? ' cliente na lista' : ' clientes na lista') + '</span></div>' + (acoes ? '<div class="am-p-acoes">' + acoes + '</div>' : '') + '</div>' +
+      (barra ? '<div class="am-p-barra">' + barra + '</div>' : '') + '<div class="am-list">' + (corpo && lista.length ? corpo : vazio) + '</div></div>';
   }
   function amNum(i){ return '<span class="am-sub tnum">' + (i + 1) + '</span>'; }
   function amNome(r){ return '<div class="am-nm"><b data-card-cpf="' + esc(r.cpf || '') + '" data-card-nome="' + esc(r.nome || '') + '" data-card-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div>'; }
@@ -7686,7 +7724,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if (audModo !== 'meses') return;
     var m = e.target.closest('[data-am-mes]'); if (m){ audMes = m.dataset.amMes; audDia = ''; audEtapa = 'aviso'; amGrupo = ''; renderAudMeses(); window.scrollTo({ top: 0 }); return; }
     var et = e.target.closest('[data-am-et]'); if (et){ audEtapa = et.dataset.amEt; amGrupo = ''; renderAudMeses(); return; }
-    var gr = e.target.closest('[data-am-gr]'); if (gr){ amGrupo = amGrupo === gr.dataset.amGr ? '' : gr.dataset.amGr; renderAudMeses(); return; }
+    var gr = e.target.closest('[data-am-gr]'); if (gr){ amGrupo = gr.dataset.amGr; renderAudMeses(); return; }
     var cv = e.target.closest('[data-am-conv]'); if (cv){ openConv(cv); return; }
     var rp = e.target.closest('[data-rep]');
     if (rp){ var rr = state.rows.filter(function(x){ return x.id === rp.dataset.id; })[0]; if (rr){ if (rp.dataset.rep === 'caiu') abrirRec(rr); else abrirRep(rr); } return; }
