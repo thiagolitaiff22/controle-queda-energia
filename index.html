@@ -1475,6 +1475,22 @@ section.vw-dash{gap:10px!important}
 .nc-dlg{width:min(680px,94vw)}
 .nc-dlg .nc-form{max-width:none;padding:0;border:0;background:none;box-shadow:none}
 .nc-dlg .nc-nota{margin-bottom:14px}
+.nc-dlg{max-height:94vh;overflow:auto}
+.nc-docs-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:20px 0 10px;font-size:13px;color:var(--ink-2)}
+.nc-ident{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-3)}
+.nc-ident button{height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:7px;background:var(--bg);color:var(--ink-2);font:inherit;font-size:12.5px;cursor:pointer}
+.nc-ident button[aria-pressed="true"]{border-color:var(--blue);color:var(--blue);font-weight:600}
+.nc-docs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nc-doc{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line-2);border-radius:9px;background:var(--bg);min-width:0}
+.nc-doc.ok{border-color:var(--green)}
+.nc-doc .nd-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:600;color:var(--ink)}
+.nc-doc .nd-t small{font-weight:400;font-size:12px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nc-doc .nd-t small.req{color:var(--amber)}
+.nc-doc.ok .nd-t small{color:var(--green)}
+.nc-doc button{height:30px;padding:0 10px;border:1px solid var(--line-2);border-radius:7px;background:var(--bg);color:var(--ink-2);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.nc-doc button.nd-tira{border:0;color:var(--red);padding:0 6px}
+.nc-prog{margin:14px 0 0;font-size:13px;color:var(--ink-2)}
+@media (max-width:700px){ .nc-docs{grid-template-columns:1fr} }
 /* botão Novo cliente branco (destaca nos dois modos) */
 #cad-novo{background:#ffffff!important;color:#111113!important;border:1px solid #d4d4d8!important;font-weight:600}
 #cad-novo:hover{background:#f4f4f5!important}
@@ -2771,18 +2787,19 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 
       <section id="view-novo" hidden>
         <form class="card nc-form" id="nc-form" autocomplete="off" novalidate>
-          <p class="nc-nota">Cadastro direto no sistema, para quem já está com a documentação ok (sem fotos e sem anexos). A pasta no Drive é criada sozinha e a petição sai quando nome, CPF, endereço, UC e período estiverem preenchidos.</p>
+          <p class="nc-nota">Mesmo cadastro do aplicativo: dados do cliente e os documentos. A pasta é criada sozinha no Drive (CLIENTES › PENDENTES DE PROTOCOLO), com os documentos organizados em PDF. UC e período você completa depois, na planilha do Cadastro.</p>
           <div class="nc-grid">
             <label class="nc-full">Nome completo<input id="nc-nome" required placeholder="Nome do cliente"></label>
             <label>CPF<input id="nc-cpf" inputmode="numeric" placeholder="000.000.000-00" class="tnum"></label>
             <label>Telefone<input id="nc-tel" inputmode="tel" placeholder="+55 (97) 99999-9999" class="tnum"></label>
             <label class="nc-full">Endereço<input id="nc-end" placeholder="Rua, número, bairro, Alvarães/AM, CEP 69475-000"></label>
-            <label>Unidade consumidora<input id="nc-uc" inputmode="numeric" placeholder="Número da UC" class="tnum"></label>
-            <label>Período da ação<input id="nc-per" list="dl-periodos" placeholder="ex.: JANEIRO DE 2026 ATÉ A PRESENTE DATA"></label>
-            <label>Prospectador<select id="nc-prosp"></select></label>
-            <label class="nc-full">Observações<input id="nc-obs" placeholder="Opcional"></label>
+            <label class="nc-full">Prospectador<select id="nc-prosp"></select></label>
           </div>
+          <div class="nc-docs-cab"><b>Documentos</b><span class="nc-ident" role="group" aria-label="Documento de identidade">Identidade: <button type="button" data-nc-ident="rg" aria-pressed="true">RG + CPF</button><button type="button" data-nc-ident="cin" aria-pressed="false">CIN</button></span></div>
+          <div class="nc-docs" id="nc-docs"></div>
+          <input type="file" id="nc-arq" accept="image/*,application/pdf" multiple hidden>
           <p class="nc-erro" id="nc-erro" hidden></p>
+          <p class="nc-prog" id="nc-prog" hidden></p>
           <div class="nc-acoes"><button type="button" class="tb-btn" id="nc-voltar">Cancelar</button><button type="submit" class="btn primary" id="nc-salvar">Cadastrar cliente</button></div>
         </form>
       </section>
@@ -4489,7 +4506,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       roboBarra(); renderCad();
     }
   });
-  /* aba Novo cliente: mesmo cadastro do aplicativo, sem fotos (documentação já ok) */
+  /* Novo cliente (botão Adicionar e Novo cliente do Cadastro): mesmo cadastro do aplicativo, com os documentos */
   function ncMascaraCPF(v){ var d = String(v || '').replace(/\D/g, '').slice(0, 11); return d.length > 9 ? d.replace(/^(\d{3})(\d{3})(\d{3})(\d{1,2})$/, '$1.$2.$3-$4') : d.length > 6 ? d.replace(/^(\d{3})(\d{3})(\d{1,3})$/, '$1.$2.$3') : d.length > 3 ? d.replace(/^(\d{3})(\d{1,3})$/, '$1.$2') : d; }
   function ncMascaraTel(v){
     var d = String(v || '').replace(/\D/g, ''); if (d.indexOf('55') === 0 && d.length > 2) d = d.slice(2); else if (d === '55' || d === '5') d = '';
@@ -4507,42 +4524,172 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var f = $('nc-form'); if (!f) return;
     $('nc-cpf').addEventListener('input', function(){ this.value = ncMascaraCPF(this.value); });
     $('nc-tel').addEventListener('input', function(){ this.value = ncMascaraTel(this.value); });
+    // prospectador pelas palavras do endereço, enquanto ninguém escolheu à mão
+    var prospManual = false;
+    $('nc-prosp').addEventListener('change', function(){ prospManual = true; });
+    $('nc-end').addEventListener('change', function(){ if (prospManual || $('nc-prosp').value) return; var p = prospForAddress(this.value); if (p) $('nc-prosp').value = p.id; });
     $('tab-novo').addEventListener('click', ncProspectadores);
-    // botão Novo cliente no Cadastro abre o formulário; Voltar (e depois de salvar) volta ao Cadastro
-    // o formulário abre num balão em cima do Cadastro (sem tela nova)
+    // o formulário abre num balão em cima da tela atual (botão Adicionar no topo e Novo cliente no Cadastro)
     var ncDlg = document.createElement('dialog'); ncDlg.className = 'prot-card nc-dlg'; ncDlg.innerHTML = '<h3>Novo cliente</h3>'; ncDlg.appendChild(f); document.body.appendChild(ncDlg);
-    $('cad-novo').addEventListener('click', function(){ ncProspectadores(); f.reset(); ncDlg.showModal(); setTimeout(function(){ $('nc-nome').focus(); }, 50); });
+    /* documentos: os mesmos do aplicativo; obrigatórios em amarelo até anexar */
+    var NC_DOCS = [
+      { k: 'procuracao', t: 'Procuração', s: 'assinada', req: true },
+      { k: 'rg_frente', t: 'RG', s: 'frente e verso', req: true },
+      { k: 'cpf', t: 'CPF', s: 'cartão ou documento com o CPF', req: true },
+      { k: 'luz', t: 'Talão de luz', s: 'com o gráfico e a UC', req: true },
+      { k: 'cliente', t: 'Foto do cliente', s: 'rosto, de frente', req: true, soImg: true },
+      { k: 'arogo', t: 'A rogo', s: 'RG e CPF de quem assina pelo cliente' },
+      { k: 'outro', t: 'Outros', s: 'outros documentos' }
+    ];
+    var ncArq = {}, ncIdent = 'rg', ncAlvo = null, enviandoNc = false, ncEnvio = '';
+    function ncDocsVisiveis(){ return NC_DOCS.filter(function(d){ return !(ncIdent === 'cin' && d.k === 'cpf'); }); }
+    function ncDocNome(d){ return d.k === 'rg_frente' && ncIdent === 'cin' ? 'CIN' : d.t; }
+    function ncPintarDocs(){
+      $('nc-docs').innerHTML = ncDocsVisiveis().map(function(d){
+        var l = ncArq[d.k] || [], sub = l.length ? l.length + (l.length > 1 ? ' arquivos: ' : ' arquivo: ') + l.map(function(a){ return a.name; }).join(', ') : (d.k === 'rg_frente' && ncIdent === 'cin' ? 'Carteira de Identidade Nacional, frente e verso' : d.s);
+        return '<div class="nc-doc' + (l.length ? ' ok' : '') + '"><span class="nd-t">' + esc(ncDocNome(d)) + '<small class="' + (!l.length && d.req ? 'req' : '') + '" title="' + esc(sub) + '">' + esc(sub) + '</small></span>' +
+          (l.length ? '<button type="button" class="nd-tira" data-nc-tira="' + d.k + '" title="Tirar os arquivos">Tirar</button>' : '') +
+          '<button type="button" data-nc-anexar="' + d.k + '">' + (l.length ? 'Mais' : 'Anexar') + '</button></div>';
+      }).join('');
+    }
+    $('nc-docs').addEventListener('click', function(e){
+      var a = e.target.closest('[data-nc-anexar]'), t = e.target.closest('[data-nc-tira]');
+      if (t){ delete ncArq[t.dataset.ncTira]; ncPintarDocs(); return; }
+      if (!a) return;
+      ncAlvo = a.dataset.ncAnexar; var inp = $('nc-arq');
+      inp.accept = ncAlvo === 'cliente' ? 'image/*' : 'image/*,application/pdf'; inp.value = ''; inp.click();
+    });
+    $('nc-arq').addEventListener('change', function(){
+      if (!ncAlvo) return;
+      var ok = Array.prototype.filter.call(this.files || [], function(x){ return /^image\//.test(x.type) || x.type === 'application/pdf'; });
+      if (ncAlvo === 'cliente') ok = ok.filter(function(x){ return /^image\//.test(x.type); });
+      if (ok.length < (this.files || []).length) toast('Só fotos (JPG, PNG) ou PDF' + (ncAlvo === 'cliente' ? ' (a foto do cliente tem que ser imagem)' : '') + '.');
+      if (ok.length) ncArq[ncAlvo] = (ncArq[ncAlvo] || []).concat(ok);
+      ncPintarDocs();
+    });
+    f.addEventListener('click', function(e){
+      var b = e.target.closest('[data-nc-ident]'); if (!b) return;
+      ncIdent = b.dataset.ncIdent;
+      f.querySelectorAll('[data-nc-ident]').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+      ncPintarDocs();
+    });
+    function ncAbrir(){
+      if (enviandoNc) return ncDlg.showModal();
+      ncProspectadores(); f.reset(); ncArq = {}; ncIdent = 'rg'; prospManual = false; ncEnvio = '';
+      f.querySelectorAll('[data-nc-ident]').forEach(function(x){ x.setAttribute('aria-pressed', String(x.dataset.ncIdent === 'rg')); });
+      ncPintarDocs(); ncDlg.showModal(); setTimeout(function(){ $('nc-nome').focus(); }, 50);
+    }
+    $('cad-novo').addEventListener('click', ncAbrir);
+    $('btn-novo').addEventListener('click', ncAbrir);
     $('nc-voltar').addEventListener('click', function(){ ncDlg.close(); });
-    f.addEventListener('reset', function(){ $('nc-erro').hidden = true; });
+    f.addEventListener('reset', function(){ $('nc-erro').hidden = true; $('nc-prog').hidden = true; });
+
+    /* arquivos → como o aplicativo manda: PROCURAÇÃO.pdf, DOCUMENTOS PESSOAIS.pdf (RG + CPF + talão), A ROGO, OUTROS e a foto do cliente */
+    function ncImagem(file){
+      return new Promise(function(ok, falha){
+        var u = URL.createObjectURL(file), im = new Image();
+        im.onload = function(){
+          URL.revokeObjectURL(u);
+          var k = Math.min(1, 2200 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas');
+          cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+          var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
+          ok({ url: cv.toDataURL('image/jpeg', 0.85), w: cv.width, h: cv.height, img: im });
+        };
+        im.onerror = function(){ URL.revokeObjectURL(u); falha(new Error('Não deu para abrir a imagem ' + file.name + '. Use JPG, PNG ou PDF.')); };
+        im.src = u;
+      });
+    }
+    function ncB64(blob){ return new Promise(function(ok, falha){ var r = new FileReader(); r.onload = function(){ ok(String(r.result).replace(/^data:[^,]*,/, '')); }; r.onerror = function(){ falha(new Error('Não deu para ler o arquivo.')); }; r.readAsDataURL(blob); }); }
+    async function ncMontar(prog){
+      var GRUPOS = [
+        { nome: 'PROCURAÇÃO', ks: ['procuracao'] },
+        { nome: 'DOCUMENTOS PESSOAIS', ks: ['rg_frente', 'cpf', 'luz'] },
+        { nome: 'DOCUMENTOS A ROGO', ks: ['arogo'] },
+        { nome: 'OUTROS DOCUMENTOS', ks: ['outro'] }
+      ];
+      var saida = [], mini = '', JsPDF = null;
+      for (var gi = 0; gi < GRUPOS.length; gi++){
+        var g = GRUPOS[gi], imgs = [], pdfs = [];
+        g.ks.forEach(function(k){ (ncArq[k] || []).forEach(function(x){ (x.type === 'application/pdf' ? pdfs : imgs).push(x); }); });
+        pdfs.forEach(function(x, i){ saida.push({ nome: g.nome + (pdfs.length === 1 && !imgs.length ? '' : ' - anexo ' + (i + 1)) + '.pdf', mime: 'application/pdf', blob: x }); });
+        if (!imgs.length) continue;
+        prog('Montando ' + g.nome.toLowerCase() + '…');
+        if (!JsPDF) JsPDF = await loadJsPDF();
+        var doc = new JsPDF({ unit: 'mm', format: 'a4' }), W = 210, H = 297, M = 8;
+        for (var ii = 0; ii < imgs.length; ii++){
+          var pg = await ncImagem(imgs[ii]); if (ii) doc.addPage();
+          var k = Math.min((W - 2 * M) / pg.w, (H - 2 * M) / pg.h), w = pg.w * k, h = pg.h * k;
+          doc.addImage(pg.url, 'JPEG', (W - w) / 2, (H - h) / 2, w, h);
+        }
+        saida.push({ nome: g.nome + '.pdf', mime: 'application/pdf', blob: doc.output('blob') });
+      }
+      var fc = ncArq.cliente || [];
+      for (var ci = 0; ci < fc.length; ci++){
+        var im = await ncImagem(fc[ci]);
+        saida.push({ nome: 'FOTO DO CLIENTE' + (fc.length > 1 ? ' ' + (ci + 1) : '') + '.jpg', mime: 'image/jpeg', b64: im.url.replace(/^data:[^,]*,/, '') });
+        if (!ci){ var kk = Math.min(1, 360 / Math.max(im.w, im.h)), cv = document.createElement('canvas'); cv.width = Math.round(im.w * kk); cv.height = Math.round(im.h * kk); cv.getContext('2d').drawImage(im.img, 0, 0, cv.width, cv.height); mini = cv.toDataURL('image/jpeg', 0.72); }
+      }
+      return { arquivos: saida, foto: mini };
+    }
+    async function ncPost(url, corpo){
+      var r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo) });
+      var t = await r.text(), d = null; try { d = JSON.parse(t); } catch(e){}
+      if (!d) throw new Error('o script do Google respondeu com erro (' + r.status + ')');
+      if (!d.ok) throw new Error(d.erro || 'o script do Google recusou o envio');
+      return d;
+    }
+
     f.addEventListener('submit', async function(e){
       e.preventDefault();
-      var erro = $('nc-erro'), falha = function(m, el){ erro.textContent = m; erro.hidden = false; if (el) el.focus(); };
-      var nome = $('nc-nome').value.replace(/\s+/g, ' ').trim(), cpf = $('nc-cpf').value.trim(), tel = $('nc-tel').value.trim();
+      if (enviandoNc) return;
+      var erro = $('nc-erro'), prog = $('nc-prog'), falha = function(m, el){ erro.textContent = m; erro.hidden = false; if (el) el.focus(); };
+      var nome = $('nc-nome').value.replace(/\s+/g, ' ').trim(), cpf = $('nc-cpf').value.trim(), tel = $('nc-tel').value.trim(), end = normEnd($('nc-end').value);
       if (!nome) return falha('Informe o nome completo do cliente.', $('nc-nome'));
-      if (cpf && !cpfValido(cpf)) return falha('Este CPF não existe. Confira os números.', $('nc-cpf'));
+      if (!cpf) return falha('Informe o CPF do cliente.', $('nc-cpf'));
+      if (!cpfValido(cpf)) return falha('Este CPF não existe. Confira os números.', $('nc-cpf'));
       if (tel && !/^\+55 \(\d{2}\) \d{4,5}-\d{4}$/.test(tel)) return falha('O telefone está incompleto. Use DDD e número.', $('nc-tel'));
-      var dig = cpf.replace(/\D/g, ''), dup = dig ? todasRows().filter(function(x){ return String(x.cpf || '').replace(/\D/g, '') === dig; })[0] : null;
-      // mesmo CPF pode ter várias ações: não bloqueia, só avisa depois de salvar
+      if (!end) return falha('Informe o endereço do cliente.', $('nc-end'));
       erro.hidden = true;
-      var agora = new Date().toISOString();
-      var data = {
-        nome: /[A-ZÀ-Ý]{2}/.test(nome) && nome === nome.toUpperCase() ? nomeProprio(nome) : nome,
-        cpf: cpf, contato: tel, endereco: normEnd($('nc-end').value), uc: normUC($('nc-uc').value), periodo: $('nc-per').value.replace(/\s+/g, ' ').trim().toUpperCase(),
-        responsavelId: $('nc-prosp').value || '', obs: $('nc-obs').value.trim(),
-        origem: 'sistema', docsCompletos: true, faltaDocs: [], conferirDados: false,
-        dataCadastro: iso(new Date()), criadoEm: agora, atualizadoEm: agora
-      };
-      $('nc-salvar').disabled = true;
+      var dig = cpf.replace(/\D/g, ''), mesmos = todasRows().filter(function(x){ return String(x.cpf || '').replace(/\D/g, '') === dig && !x.descartado; });
+      var emCadastro = mesmos.filter(function(x){ return !String(x.processo || '').trim(); })[0];
+      if (emCadastro) return falha('Este CPF já está no Cadastro, ainda sem ação protocolada: ' + emCadastro.nome + '. Não precisa cadastrar de novo.', $('nc-cpf'));
+      var falta = ncDocsVisiveis().filter(function(d){ return d.req && !(ncArq[d.k] || []).length; });
+      if (falta.length && !confirm('Faltam documentos: ' + falta.map(ncDocNome).join(', ') + '.\n\nCadastrar assim mesmo? O cliente fica em "Faltam documentos".')) return;
+      var prospId = $('nc-prosp').value || '';
+      enviandoNc = true; $('nc-salvar').disabled = true; $('nc-voltar').disabled = true;
+      var passo = function(m){ prog.textContent = m; prog.hidden = false; };
       try {
-        var id = await saveRow(null, data);
-        toast('Cliente cadastrado: ' + data.nome + (dup ? ' (este CPF já tinha outra ação: ' + dup.nome + ')' : '') + '. Criando a pasta no Drive…');
-        f.reset(); ncDlg.close();
-        // mesma pessoa com outra ação: pasta própria ("NOME - 2ª AÇÃO"), para não misturar documentos nem trocar a petição da outra ação
-        var nAcoes = dig ? todasRows().filter(function(x){ return x.id !== id && String(x.cpf || '').replace(/\D/g, '') === dig; }).length : 0;
-        var nomePasta = nAcoes ? data.nome + ' - ' + (nAcoes + 1) + 'ª AÇÃO' : data.nome;
-        ensureFolder(id, nomePasta).then(function(u){ if (u) toast('Pasta criada no Drive: ' + nomePasta); }).catch(function(e2){ toast('Cliente salvo, mas a pasta não foi criada: ' + driveErr(e2)); });
-      } catch(err){ falha(errMsg(err)); }
-      finally { $('nc-salvar').disabled = false; }
+        passo('Preparando o envio…');
+        var url = await urlDoScript();
+        var tk = await SB.rpc('painel_token_envio', { p_prosp: prospId || null }); if (tk.error) throw dbErr(tk.error);
+        // mesmo envio ao tentar de novo: o script não cria outra pasta nem outro cliente
+        if (!ncEnvio) ncEnvio = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        var token = tk.data, envio = ncEnvio;
+        var nomePasta = nome.toUpperCase();
+        var m = await ncMontar(passo);
+        for (var i = 0; i < m.arquivos.length; i++){
+          var a = m.arquivos[i];
+          passo('Enviando ' + a.nome + ' (' + (i + 1) + ' de ' + m.arquivos.length + ')…');
+          var b64 = a.b64 || await ncB64(a.blob);
+          await ncPost(url, { acao: 'arquivo', token: token, envio: envio, completar: '', cliente: nomePasta, nome: a.nome, mime: a.mime, b64: b64 });
+        }
+        passo('Registrando no sistema…');
+        var docs = ncDocsVisiveis().filter(function(d){ return (ncArq[d.k] || []).length; }).map(function(d){ return d.k; });
+        var d = await ncPost(url, { acao: 'fechar', token: token, envio: envio, atribuirA: '', cliente: nomePasta, contato: tel, cpf: cpf, rg: '', endereco: end, local: null, docs: docs, faltam: falta.map(function(x){ return x.k; }), identidade: ncIdent === 'cin' ? 'cin' : '', foto: m.foto });
+        var id = d.id || ('campo-' + envio);
+        // o script registra como cadastro do aplicativo: aqui vira cadastro feito no sistema
+        var quem = (state.me && (state.me.nome || state.me.email)) || 'o escritório';
+        var obs = ['Cadastrado no sistema por ' + quem + '.'];
+        if (ncIdent === 'cin') obs.push('Identidade: CIN (Carteira de Identidade Nacional); a foto do CPF não é cobrada.');
+        if (falta.length) obs.push('Não foi anexado: ' + falta.map(ncDocNome).join(', ') + '.');
+        if (mesmos.length) obs.push('Cliente de renovação: já tem ação protocolada (' + mesmos[0].nome + ').');
+        try { await patchRow(id, { origem: 'sistema', responsavelId: prospId, conferirDados: false, obs: obs.join('\n'), atualizadoEm: new Date().toISOString() }); } catch(e3){}
+        toast('Cliente cadastrado: ' + nomeProprio(nome) + (m.arquivos.length ? ' · ' + m.arquivos.length + (m.arquivos.length > 1 ? ' arquivos na pasta do Drive' : ' arquivo na pasta do Drive') : ' · pasta criada no Drive') + '.');
+        enviandoNc = false; ncArq = {}; ncEnvio = ''; f.reset(); ncDlg.close();
+      } catch(err){
+        falha('Não terminou o envio: ' + (err && err.message || errMsg(err)) + '. Confira e clique em Cadastrar cliente de novo (não duplica).');
+        prog.hidden = true;
+      } finally { enviandoNc = false; $('nc-salvar').disabled = false; $('nc-voltar').disabled = false; }
     });
   })();
   /* Descartar: motivo (padrão: já tem processo com outro advogado); o cliente sai do Cadastro e fica em "Descartados" */
@@ -7052,7 +7199,6 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   Array.prototype.forEach.call(document.querySelectorAll('.help'), prepararAjuda);
 
   /* ---------- events ---------- */
-  $('btn-novo').addEventListener('click', function(){ openForm(null); });
   $('f-via-tirar').addEventListener('click', function(){ $('f-via-box').dataset.tirar = '1'; $('f-via-nome').textContent = 'Vínculo será removido ao salvar'; });
   $('q').addEventListener('input', function(e){ state.q = e.target.value.trim(); state.limit = 100; renderList(); });
   $('cl-etapa').addEventListener('click', function(e){ var b = e.target.closest('[data-etapa-cl]'); if (!b) return; aplicarCard(b.dataset.etapaCl); });
@@ -7302,7 +7448,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   var TITULOS = {
     g: ['Painel', 'Visão geral da Queda de Energia por leva (cada leva é um mutirão de audiências): resultados, renovação e todos os clientes'],
     d: ['Cadastro', 'Clientes em cadastro, ainda sem protocolo · Ações contra a Âmbar Energia, Alvarães/AM'],
-    n: ['Novo cliente', 'Cadastro direto no sistema, sem fotos: só os dados do cliente'],
+    n: ['Novo cliente', 'Mesmo cadastro do aplicativo: dados do cliente e documentos'],
     c: ['Audiências', 'Avisos: quem já foi avisado da audiência, quem falta e convites para quem não tem telefone'],
     a: ['Audiências', 'Pauta por dia, avisos e convites'],
     l: ['Clientes', 'Cadastro único: todos os clientes do escritório e a etapa de cada processo'],
