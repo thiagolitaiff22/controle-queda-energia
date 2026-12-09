@@ -1996,6 +1996,7 @@ body:has(#view-aud.am-dentro:not([hidden])) .ph{display:none!important}
 #view-aud .am-fin-list .am-pix small{font-size:12px!important}
 .am-pix em{display:block;font-style:normal;font-size:13px;font-weight:600;color:var(--ink);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
 .am-pix span{display:block}
+.pix-quem{display:inline-block;font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:4px;vertical-align:1px}.pix-quem.cli{background:var(--green-soft);color:var(--green)}.pix-quem.ter{background:var(--blue-soft);color:var(--blue)}
 .pix-forma{display:flex;gap:6px;margin-bottom:14px}.pix-forma button{flex:1;padding:9px 12px;border:1px solid var(--line-2);border-radius:8px;background:none;color:var(--ink-2);font:inherit;font-weight:600;cursor:pointer}
 .pix-forma button[aria-pressed="true"]{background:var(--blue-soft);border-color:var(--blue);color:var(--ink)}
 #view-aud .am-p-head h3{font-size:19px}#view-aud .am-p-head span{font-size:14px}
@@ -6272,7 +6273,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         ['Aviso', x.avisado ? 'avisado' + (x.meioAviso ? ' · ' + (MEIOS[x.meioAviso] || x.meioAviso).toLowerCase() : '') : realiz ? 'não avisado' : 'falta avisar', x.avisado || realiz, realiz ? '' : avisoCell(x)],
         ['Resultado', rt ? rt[0] : realiz ? 'sem resultado' : 'aguardando a audiência', !!ra, ''],
         ['Recebeu', pago ? 'sim · ' + fmtShort(x.repasse.data) : ganhou ? 'não · a pagar' : ra ? 'sem indenização' : '—', pago || (!!ra && !ganhou),
-          ganhou && isAdmin() ? '<b>' + brl(valorCond(x) * (1 - FIN_ESCRITORIO)) + '</b>' + (emDinheiro(x) ? '<button type="button" class="am-pix ja-pix" data-am-pix="' + esc(x.id) + '" title="Trocar a forma de receber">Dinheiro em mãos</button>' : px ? '<button type="button" class="am-pix ja-pix" data-am-pix="' + esc(x.id) + '" title="Trocar a chave Pix">Pix: ' + esc(px.chave) + ' · ' + esc(pixTitularTxt(x)) + '</button>' : '<button type="button" class="tel-add" data-am-pix="' + esc(x.id) + '">+ Pix ou dinheiro</button>') + repasseCell(x) : '']];
+          ganhou && isAdmin() ? '<b>' + brl(valorCond(x) * (1 - FIN_ESCRITORIO)) + '</b>' + (emDinheiro(x) ? '<button type="button" class="am-pix ja-pix" data-am-pix="' + esc(x.id) + '" title="Trocar a forma de receber">Dinheiro em mãos</button>' : px ? '<button type="button" class="am-pix ja-pix" data-am-pix="' + esc(x.id) + '" title="Trocar a chave Pix">Pix: ' + esc(px.chave) + ' · ' + pixQuemHtml(x) + '</button>' : '<button type="button" class="tel-add" data-am-pix="' + esc(x.id) + '">+ Pix ou dinheiro</button>') + repasseCell(x) : '']];
       var atual = -1; P.forEach(function(e, k){ if (atual < 0 && !e[2]) atual = k; });
       var d = x.audData.slice(0, 10);
       return '<div class="cc-sec cc-aud"><div class="ja-top"><span class="ja-tit">Audiência ' + fmtShort(d) + (x.audHora ? ' · ' + esc(x.audHora) : '') + (x.online ? ' · online' : '') + '</span>' +
@@ -7982,8 +7983,11 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   // como o cliente vai receber a indenização: Pix (padrão) ou dinheiro em mãos (data.formaReceber, gravado aqui ou pelo app)
   function emDinheiro(r){ return r.formaReceber === 'dinheiro'; }
   function prontoPagar(r){ return emDinheiro(r) || !!r.pixChave; }
-  function pixTitularTxt(r){ var t = String(r.pixTitular || '').trim(); return t && norm(t) !== norm(r.nome || '') ? t : (r.nome || '') + ' (o próprio cliente)'; }
-  function pixHtml(r){ if (emDinheiro(r)) return '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a forma de receber"><small>Receber em</small><span>Dinheiro em mãos</span><em>' + esc(r.nome || '') + '</em></button>'; return '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a chave Pix"><small>' + esc(PIX_TIPOS[r.pixTipo] || 'Chave') + '</small><span class="tnum">' + esc(r.pixChave) + '</span><em>' + esc(pixTitularTxt(r)) + '</em></button>'; }
+  function pixTerceiro(r){ var t = String(r.pixTitular || '').trim(); return !!t && norm(t) !== norm(r.nome || ''); }
+  function pixTitularTxt(r){ return pixTerceiro(r) ? String(r.pixTitular).trim() : (r.nome || ''); }
+  // quem recebe: nome + etiqueta verde "Cliente" ou azul "Terceiro"
+  function pixQuemHtml(r){ var t = pixTerceiro(r); return esc(pixTitularTxt(r)) + ' <i class="pix-quem ' + (t ? 'ter' : 'cli') + '">' + (t ? 'Terceiro' : 'Cliente') + '</i>'; }
+  function pixHtml(r){ if (emDinheiro(r)) return '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a forma de receber"><small>Receber em</small><span>Dinheiro em mãos</span><em>' + esc(r.nome || '') + ' <i class="pix-quem cli">Cliente</i></em></button>'; return '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a chave Pix"><small>' + esc(PIX_TIPOS[r.pixTipo] || 'Chave') + '</small><span class="tnum">' + esc(r.pixChave) + '</span><em>' + pixQuemHtml(r) + '</em></button>'; }
   function pixDe(r){ return r.pixChave ? { chave: r.pixChave, tipo: r.pixTipo || 'cpf', titular: r.pixTitular || '' } : null; }
   var PIX_TIPOS = { cpf: 'CPF', celular: 'Celular', email: 'E-mail', aleatoria: 'Aleatória', cnpj: 'CNPJ' };
   // renovou: o mesmo CPF tem uma ação mais nova que esta (no Cadastro ou já protocolada)
