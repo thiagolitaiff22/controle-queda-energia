@@ -3785,7 +3785,9 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       .sort(function(a, b){ return String(b.protocolo || '').localeCompare(String(a.protocolo || '')); })[0] || null;
   }
   function ehRenovacao(r){ return r.renovacao === true || !!acaoAnterior(r); }
-  function faltaDocs(r){ var l = (Array.isArray(r.faltaDocs) ? r.faltaDocs : []).filter(function(k){ return DOC_FALTA[k]; }); return ehRenovacao(r) ? l.filter(function(k){ return k === 'luz'; }) : l; }
+  function faltaDocs(r){ var l = (Array.isArray(r.faltaDocs) ? r.faltaDocs : []).filter(function(k){ return DOC_FALTA[k]; }); return ehRenovacao(r) ? l.filter(function(k){ return k === 'luz' || k === 'procuracao'; }) : l; }
+  // renovação: o que cobrar (procuração e talão de luz atualizados)
+  function renovFaltaTxt(r){ var f = faltaDocs(r); return f.length ? f.map(function(k){ return k === 'luz' ? 'talão de luz atualizado' : 'procuração atualizada'; }).join(' e ') : 'procuração e talão de luz atualizados'; }
   // coluna Documentos do Cadastro: o que o prospectador ainda precisa mandar, um por etiqueta
   // "completa" só com prova: o aplicativo mandou tudo, ou o escritório conferiu a pasta e marcou na ficha
   function docsConferidos(r){ return !faltaDocs(r).length && (r.docsCompletos === true || (r.origem === 'campo' && Array.isArray(r.faltaDocs))); }
@@ -4592,7 +4594,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       CHK_DOCS.map(function(c){ return cel(fd.indexOf(c[1]) >= 0 ? 'no' : conf ? 'ok' : 'q', c[2]); }).join('') + '</div>';
   }
   /* funil do Cadastro: 1 Entrada (conferir) → 2 Falta documento (com o prospectador) → 3 Completar dados → 4 Pronto → 5 Protocolado
-     renovação: só o talão de luz atualizado é cobrado (faltaDocs já filtra) */
+     renovação: só procuração e talão de luz atualizados são cobrados (faltaDocs já filtra) */
   /* Período da ação: escolhido numa lista fixa (sem digitar), sempre no formato
      "[DIA DE] MÊS DE ANO ATÉ A PRESENTE DATA". Renovação: avisa se o início não for depois do protocolo da ação anterior. */
   var MESES_PER = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
@@ -5261,20 +5263,20 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         return ncFinalizar(k, it);
       });
     }
-    // renovação (CPF que já tem ação protocolada): só o talão de luz atualizado é obrigatório; o resto está na pasta da ação anterior
+    // renovação (CPF que já tem ação protocolada): só procuração e talão de luz atualizados; o resto está na pasta da ação anterior
     var ncRenov = null;
     function ncChecarRenov(){
       var dig = $('nc-cpf').value.replace(/\D/g, ''), r = null;
       if (dig.length === 11) r = todasRows().filter(function(x){ return String(x.cpf || '').replace(/\D/g, '') === dig && String(x.processo || '').trim() && !x.descartado; }).sort(function(a, b){ return String(b.protocolo || '').localeCompare(String(a.protocolo || '')); })[0] || null;
       if ((r && r.id) === (ncRenov && ncRenov.id)) return;
       ncRenov = r;
-      var av = $('nc-renov'); av.hidden = !r; av.textContent = r ? 'Renovação: só o talão de luz atualizado é obrigatório' : '';
+      var av = $('nc-renov'); av.hidden = !r; av.textContent = r ? 'Renovação: só a procuração e o talão de luz atualizados' : '';
       av.title = r ? 'Já tem ação protocolada (' + (r.processo || '') + '). Os outros documentos estão na pasta da ação anterior.' : '';
       f.querySelector('.nc-ident').hidden = !!r;
       ncPintarDocs();
     }
-    function ncObrig(d){ return d.req && (!ncRenov || d.k === 'luz'); }
-    function ncDocsVisiveis(){ return NC_DOCS.filter(function(d){ return ncRenov ? (d.k === 'luz' || d.k === 'outro') : !(ncIdent === 'cin' && d.k === 'cpf'); }); }
+    function ncObrig(d){ return d.req && (!ncRenov || d.k === 'luz' || d.k === 'procuracao'); }
+    function ncDocsVisiveis(){ return NC_DOCS.filter(function(d){ return ncRenov ? (d.k === 'procuracao' || d.k === 'luz' || d.k === 'outro') : !(ncIdent === 'cin' && d.k === 'cpf'); }); }
     function ncDocNome(d){ return d.k === 'rg_frente' && ncIdent === 'cin' ? 'CIN' : d.t; }
     function ncPintarDocs(){
       $('nc-docs').innerHTML = ncDocsVisiveis().map(function(d){
@@ -5473,7 +5475,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         var obs = ['Cadastrado no sistema por ' + quem + '.'];
         if (ncIdent === 'cin') obs.push('Identidade: CIN (Carteira de Identidade Nacional); a foto do CPF não é cobrada.');
         if (falta.length) obs.push('Não foi anexado: ' + falta.map(ncDocNome).join(', ') + '.');
-        if (mesmos.length) obs.push('Cliente de renovação: só o talão de luz atualizado é novo; os demais documentos estão na pasta da ação anterior (' + mesmos[0].nome + ').');
+        if (mesmos.length) obs.push('Cliente de renovação: só a procuração e o talão de luz atualizados são novos; os demais documentos estão na pasta da ação anterior (' + mesmos[0].nome + ').');
         try { await patchRow(id, { origem: 'sistema', responsavelId: prospId, conferirDados: false, obs: obs.join('\n'), atualizadoEm: new Date().toISOString() }); } catch(e3){}
         toast('Cliente cadastrado: ' + nomeProprio(nome) + (m.arquivos.length ? ' · ' + m.arquivos.length + (m.arquivos.length > 1 ? ' arquivos na pasta do Drive' : ' arquivo na pasta do Drive') : ' · pasta criada no Drive') + '.');
         enviandoNc = false; ncArq = {}; ncEnvio = ''; f.reset(); ncDlg.close();
@@ -5571,7 +5573,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     dl.querySelector('input[value="falta"]').checked = !!f.length;
     Array.prototype.forEach.call(dl.querySelectorAll('#docs-quais input'), function(i){ i.checked = f.indexOf(i.value) >= 0; });
     $('docs-quais').hidden = !f.length;
-    $('docs-nota').textContent = ren ? 'Cliente de renovação: os documentos pessoais estão na pasta da ação anterior; normalmente só falta o talão de luz atualizado.' : '';
+    $('docs-nota').textContent = ren ? 'Cliente de renovação: os documentos pessoais estão na pasta da ação anterior; só são novos a procuração e o talão de luz atualizados.' : '';
     dl.showModal();
   }
   document.addEventListener('click', function(e){ var b = e.target.closest('[data-docs-menu]'); if (!b) return; var r = state.rows.filter(function(x){ return x.id === b.dataset.docsMenu; })[0]; if (r) abrirDocs(r); });
@@ -5603,11 +5605,14 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var ORDEM = ['procuracao', 'pessoais', 'documentos', 'rg_frente', 'cpf', 'luz', 'cliente', 'arogo', 'inicial', 'outro'], tem = {};
     // campoDocs: enviados pelo app/Adicionar · pastaDocs: lidos dos arquivos da pasta no Drive (clientes antigos)
     (Array.isArray(r.campoDocs) ? r.campoDocs : []).concat(Array.isArray(r.pastaDocs) ? r.pastaDocs : []).forEach(function(k){ tem[k === 'rg_verso' ? 'rg_frente' : k] = 1; });
-    if (r.docsCompletos === true && !faltaDocs(r).length) (ehRenovacao(r) ? ['luz'] : ['procuracao', 'rg_frente'].concat(cin ? [] : ['cpf']).concat(['luz', 'cliente'])).forEach(function(k){ tem[k] = 1; });
+    if (r.docsCompletos === true && !faltaDocs(r).length) (ehRenovacao(r) ? ['procuracao', 'luz'] : ['procuracao', 'rg_frente'].concat(cin ? [] : ['cpf']).concat(['luz', 'cliente'])).forEach(function(k){ tem[k] = 1; });
     var l = ORDEM.filter(function(k){ return tem[k]; });
-    // renovação: o cliente costuma assinar só a procuração; o talão de luz atualizado fica para cobrar (etiqueta amarela)
-    var talPend = ehRenovacao(r) && !tem.luz && !String(r.processo || '').trim() ? '<span class="chip pend" title="Renovação: cobrar o talão de luz atualizado do cliente">Pendente talão de luz</span>' : '';
-    return talPend + (l.length ? l.map(function(k){ return '<span class="chip ok">' + ROT[k] + '</span>'; }).join('') : talPend ? '' : '<span class="chip">Pasta sem documentos</span>');
+    if (ehRenovacao(r) && !String(r.processo || '').trim()){
+      // renovação: procuração e talão atualizados, cada um verde (chegou) ou amarelo (cobrar)
+      var rv = [['procuracao', 'Procuração atualizada', 'Pendente procuração atualizada'], ['luz', 'Talão atualizado', 'Pendente talão de luz']].map(function(c){ return tem[c[0]] ? '<span class="chip ok">' + c[1] + '</span>' : '<span class="chip pend" title="Renovação: cobrar do cliente">' + c[2] + '</span>'; }).join('');
+      return rv + l.filter(function(k){ return k !== 'procuracao' && k !== 'luz'; }).map(function(k){ return '<span class="chip ok">' + ROT[k] + '</span>'; }).join('');
+    }
+    return l.length ? l.map(function(k){ return '<span class="chip ok">' + ROT[k] + '</span>'; }).join('') : '<span class="chip">Pasta sem documentos</span>';
   }
   function cadLote(){
     var n = Object.keys(cadSel).length, b = $('cad-lote'); if (!b) return;
@@ -5778,7 +5783,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     ks.forEach(function(k){
       var pr = prospById(k), dig = String(pr && (pr.telefone || pr.contato) || '').replace(/\D/g, '');
       if (dig.length < 10){ sem.push(pr ? pr.nome : 'sem prospectador'); return; }
-      var txt = 'Olá, ' + String(pr.nome || '').split(' ')[0] + '! Faltam documentos destes clientes:\n' + por[k].map(function(r){ return '• ' + r.nome + ': ' + (ehRenovacao(r) ? 'talão de luz atualizado' : faltaTexto(r)); }).join('\n') + '\nPelo aplicativo: abra cada cliente e toque em Completar documentos.';
+      var txt = 'Olá, ' + String(pr.nome || '').split(' ')[0] + '! Faltam documentos destes clientes:\n' + por[k].map(function(r){ return '• ' + r.nome + ': ' + (ehRenovacao(r) ? renovFaltaTxt(r) : faltaTexto(r)); }).join('\n') + '\nPelo aplicativo: abra cada cliente e toque em Completar documentos.';
       window.open('https://wa.me/55' + dig.replace(/^55/, '') + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
       por[k].forEach(function(r){ patchRow(r.id, { cobradoEm: new Date().toISOString() }).catch(function(){}); });
     });
@@ -5799,7 +5804,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     }
     var pr = prospById(r.responsavelId), dig = String(pr && (pr.telefone || pr.contato) || '').replace(/\D/g, '');
     if (dig.length < 10) return toast((pr ? pr.nome + ' está' : 'O cliente está') + ' sem telefone de prospectador. Cadastre o telefone em Configurações › Prospectadores.');
-    var txt = 'Olá, ' + String(pr.nome || '').split(' ')[0] + '! Falta mandar ' + (ehRenovacao(r) ? 'o talão de luz atualizado' : faltaTexto(r)) + ' do cliente ' + r.nome + (r.cpf ? ' (CPF ' + r.cpf + ')' : '') + '. Pelo aplicativo: abra o cliente e toque em Completar documentos.';
+    var txt = 'Olá, ' + String(pr.nome || '').split(' ')[0] + '! Falta mandar ' + (ehRenovacao(r) ? renovFaltaTxt(r) : faltaTexto(r)) + ' do cliente ' + r.nome + (r.cpf ? ' (CPF ' + r.cpf + ')' : '') + '. Pelo aplicativo: abra o cliente e toque em Completar documentos.';
     window.open('https://wa.me/55' + dig.replace(/^55/, '') + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
     patchRow(r.id, { cobradoEm: new Date().toISOString() }).catch(function(){});
   };
