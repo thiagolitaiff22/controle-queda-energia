@@ -1917,8 +1917,12 @@ a.rep-st.ok{text-decoration:none}
 .am-row.am-c-av{grid-template-columns:34px minmax(180px,1.6fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1.2fr)}
 .am-row.am-c-ct{grid-template-columns:34px minmax(180px,1.4fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,1.5fr) minmax(0,1.5fr) 80px}
 .am-row.am-c-res{grid-template-columns:34px minmax(180px,1.4fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,1.2fr) minmax(0,1.6fr)}
-.am-row.am-c-fin{grid-template-columns:34px minmax(180px,1.5fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,1.3fr) minmax(0,1.5fr)}
-.am-row.am-prio{box-shadow:inset 3px 0 0 var(--green)}
+.am-row.am-c-fin{grid-template-columns:30px minmax(200px,1.7fr) minmax(150px,1fr) minmax(100px,.6fr) minmax(0,1.2fr) minmax(230px,1.2fr);padding-block:11px}
+.am-c-fin .am-r{text-align:right;justify-content:flex-end}.am-c-fin .am-valor{font-weight:600}
+.am-c-fin .am-pag{display:flex;align-items:center;justify-content:flex-end;gap:12px;white-space:nowrap}.am-c-fin .am-pag .rep-st{font-weight:500}
+.am-grp{display:flex;align-items:baseline;gap:8px;padding:14px 16px 8px;border-top:1px solid var(--line);font-size:13px}
+.am-grp b{font-weight:600}.am-grp-n{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}.am-grp small{color:var(--ink-3);font-size:12px;margin-left:auto}
+.am-ren{font-size:12.5px;font-weight:600;color:var(--green)}.am-ren.nao{color:var(--ink-2)}
 .am-pix{display:flex;flex-direction:column;align-items:flex-start;border:0;background:none;padding:0;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-align:left;word-break:break-all}.am-pix small{color:var(--ink-3);font-size:11px}
 .pix-dlg{width:min(460px,94vw);padding:0!important}.pix-dlg h3{margin:0;padding:16px 20px;border-bottom:1px solid var(--line);font-size:16px}
 .pix-corpo{display:flex;flex-direction:column;gap:12px;padding:18px 20px}.pix-corpo label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-3)}
@@ -7798,20 +7802,26 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         acoes = '<select class="tb-sel am-fsel" data-am-fsel aria-label="Mostrar">' + F.map(function(f){ return '<option value="' + f[0] + '"' + (amFin === f[0] ? ' selected' : '') + '>' + f[1] + (f[0] === '' ? ' · ' + f[2] : '') + ' (' + (f[0] === '' ? f[3].split(' ')[0] : f[2]) + ')</option>'; }).join('') + '</select>';
         lista = ganhos.filter(function(r){ return amFin === 'pagos' ? pago(r) : !pago(r) && (!amFin || (amFin === 'prio' ? jaRenovou(r) : amFin === 'sempix' ? !r.pixChave : caiu(r))); })
           .sort(function(a, b){ return (jaRenovou(b) ? 1 : 0) - (jaRenovou(a) ? 1 : 0) || (caiu(b) ? 1 : 0) - (caiu(a) ? 1 : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
-        corpo = '<div class="am-row am-head am-c-fin"><span>#</span><span>Cliente</span><span>Renovação</span><span>Valor do cliente</span><span>Chave Pix</span><span>Pagamento</span></div>' +
+        var nRenL = lista.filter(jaRenovou).length, grp = amFin !== 'pagos' && amFin !== 'prio';
+        var grpRow = function(t, n, d){ return '<div class="am-grp"><b>' + t + '</b><span class="am-grp-n">' + n + '</span><small>' + d + '</small></div>'; };
+        corpo = '<div class="am-row am-head am-c-fin"><span>#</span><span>Cliente</span><span>Renovação</span><span class="am-r">Valor do cliente</span><span>Chave Pix</span><span class="am-r">Pagamento</span></div>' +
           lista.map(function(r, i){
             var rn = jaRenovou(r), v = valorCond(r) * (1 - FIN_ESCRITORIO);
+            var cab = !grp ? '' : i === 0 && nRenL ? grpRow('Prioridade', nRenL, 'renovaram com a gente · pagar primeiro') : i === nRenL ? grpRow('Demais clientes', lista.length - nRenL, 'por ordem: dinheiro caiu, depois nome') : '';
             var pix = r.pixChave ? '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a chave Pix"><small>' + esc(PIX_TIPOS[r.pixTipo] || 'Chave') + '</small>' + esc(r.pixChave) + '</button>' : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ chave Pix</button>';
-            return '<div class="am-row am-c-fin' + (rn && !pago(r) ? ' am-prio' : '') + '">' + amNum(i) + amNome(r) +
-              '<span>' + (rn ? '<span class="cad-sit ok" title="Já entrou com uma nova ação (identificado automaticamente pelo CPF): pagar primeiro">Renovou · prioridade</span>' : r.naoRenova ? '<span class="cad-sit bad">Não quis renovar</span> <button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Desfazer">desfazer</button>' : '<span class="am-sub">ainda não renovou</span> <button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar">não quis</button>') + '</span>' +
-              '<span class="tnum">' + brl(v) + '</span><span>' + pix + '</span><span>' + repasseCell(r) + '</span></div>';
+            return cab + '<div class="am-row am-c-fin">' + amNum(i) + amNome(r) +
+              '<span>' + (rn ? '<span class="am-ren" title="Já entrou com uma nova ação (identificado automaticamente pelo CPF): pagar primeiro">Renovou</span>' : r.naoRenova ? '<span class="am-ren nao">Não quis renovar</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Desfazer">desfazer</button>' : '<span class="am-sub">ainda não renovou</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar">não quis</button>') + '</span>' +
+              '<span class="tnum am-r am-valor">' + brl(v) + '</span><span>' + pix + '</span><span class="am-pag">' + repasseCell(r) + '</span></div>';
           }).join('');
       }
     }
     $('au-count').textContent = lista.length + (lista.length === 1 ? ' cliente' : ' clientes');
     var vazio = corpo.indexOf('am-vazio') >= 0 ? corpo : '<div class="am-vazio">Ninguém nesta etapa.</div>';
     if (amQ){ var qq = norm(amQ), qn = digits(amQ), ok = {}; lista.forEach(function(r){ if (norm(r.nome).indexOf(qq) >= 0 || (qn.length >= 3 && (digits(r.cpf).indexOf(qn) >= 0 || digits(r.processo).indexOf(qn) >= 0))) ok[r.id] = 1; });
-      var tmp = document.createElement('div'); tmp.innerHTML = corpo; Array.prototype.forEach.call(tmp.querySelectorAll('.am-row:not(.am-head)'), function(row){ var b = row.querySelector('[data-card-id]'); if (b && !ok[b.dataset.cardId]) row.remove(); }); corpo = tmp.innerHTML; lista = lista.filter(function(r){ return ok[r.id]; }); }
+      var tmp = document.createElement('div'); tmp.innerHTML = corpo; Array.prototype.forEach.call(tmp.querySelectorAll('.am-row:not(.am-head)'), function(row){ var b = row.querySelector('[data-am-id]'); if (b && !ok[b.dataset.amId]) row.remove(); });
+      // grupos (Financeiro): recontar e tirar os que ficaram vazios
+      Array.prototype.forEach.call(tmp.querySelectorAll('.am-grp'), function(g){ var n = 0, x = g.nextElementSibling; while (x && x.classList.contains('am-row')){ n++; x = x.nextElementSibling; } if (!n) g.remove(); else { var c = g.querySelector('.am-grp-n'); if (c) c.textContent = n; } });
+      corpo = tmp.innerHTML; lista = lista.filter(function(r){ return ok[r.id]; }); }
     acoes = '<div class="search am-busca"><svg class="i"><use href="#i-search"/></svg><input type="search" data-am-busca placeholder="Buscar nesta etapa (nome, CPF ou processo)" value="' + esc(amQ) + '"></div>' + acoes;
     box.innerHTML = h + '<div class="card am-painel"><div class="am-p-head"><div><h3>' + etA[1] + '</h3><span>' + etA[5] + ' · ' + lista.length + (lista.length === 1 ? ' cliente na lista' : ' clientes na lista') + '</span></div>' + (acoes ? '<div class="am-p-acoes">' + acoes + '</div>' : '') + '</div>' +
       (barra ? '<div class="am-p-barra">' + barra + '</div>' : '') + '<div class="am-list">' + (corpo && lista.length ? corpo : vazio) + '</div></div>';
