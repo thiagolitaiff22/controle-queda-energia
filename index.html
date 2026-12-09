@@ -1503,6 +1503,7 @@ section.vw-dash{gap:10px!important}
 .nc-doc > button{width:72px;height:28px;padding:0;border:1px solid var(--line-2);border-radius:7px;background:var(--bg);color:var(--ink-2);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
 .nc-doc button.nd-tira{border:0;color:var(--red);padding:0 6px}
 .nc-doc:not(.ok) .nd-c{grid-column:3 / 6}
+.nc-renov{font-size:12px;font-weight:600;color:var(--blue);background:var(--blue-soft);padding:4px 9px;border-radius:6px}
 .nd-col{display:flex;align-items:center;justify-content:center}
 .nd-minis{display:flex;align-items:center;gap:10px;min-width:0}
 .nd-ok{color:var(--green);font-size:12.5px;font-weight:600;white-space:nowrap}
@@ -2838,7 +2839,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
             <p class="nc-nota">A pasta é criada sozinha no Drive (CLIENTES › PENDENTES DE PROTOCOLO), com os documentos em PDF. UC e período você completa depois, na planilha do Cadastro.</p>
           </div>
           <div class="nc-col nc-col-docs">
-            <div class="nc-docs-cab"><b>Documentos</b><span class="nc-ident" role="group" aria-label="Documento de identidade">Identidade: <button type="button" data-nc-ident="rg" aria-pressed="true">RG + CPF</button><button type="button" data-nc-ident="cin" aria-pressed="false">CIN</button></span></div>
+            <div class="nc-docs-cab"><b>Documentos</b><span class="nc-renov" id="nc-renov" hidden></span><span class="nc-ident" role="group" aria-label="Documento de identidade">Identidade: <button type="button" data-nc-ident="rg" aria-pressed="true">RG + CPF</button><button type="button" data-nc-ident="cin" aria-pressed="false">CIN</button></span></div>
             <div class="nc-docs" id="nc-docs"></div>
             <input type="file" id="nc-arq" accept="image/*,application/pdf" multiple hidden>
           </div>
@@ -4567,7 +4568,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   }
   (function(){
     var f = $('nc-form'); if (!f) return;
-    $('nc-cpf').addEventListener('input', function(){ this.value = ncMascaraCPF(this.value); });
+    $('nc-cpf').addEventListener('input', function(){ this.value = ncMascaraCPF(this.value); ncChecarRenov(); });
     $('nc-tel').addEventListener('input', function(){ this.value = ncMascaraTel(this.value); });
     // prospectador pelas palavras do endereço, enquanto ninguém escolheu à mão
     var prospManual = false;
@@ -4801,19 +4802,32 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         return ncFinalizar(k, it);
       });
     }
-    function ncDocsVisiveis(){ return NC_DOCS.filter(function(d){ return !(ncIdent === 'cin' && d.k === 'cpf'); }); }
+    // renovação (CPF que já tem ação protocolada): só o talão de luz atualizado é obrigatório; o resto está na pasta da ação anterior
+    var ncRenov = null;
+    function ncChecarRenov(){
+      var dig = $('nc-cpf').value.replace(/\D/g, ''), r = null;
+      if (dig.length === 11) r = todasRows().filter(function(x){ return String(x.cpf || '').replace(/\D/g, '') === dig && String(x.processo || '').trim() && !x.descartado; }).sort(function(a, b){ return String(b.protocolo || '').localeCompare(String(a.protocolo || '')); })[0] || null;
+      if ((r && r.id) === (ncRenov && ncRenov.id)) return;
+      ncRenov = r;
+      var av = $('nc-renov'); av.hidden = !r; av.textContent = r ? 'Renovação: só o talão de luz atualizado é obrigatório' : '';
+      av.title = r ? 'Já tem ação protocolada (' + (r.processo || '') + '). Os outros documentos estão na pasta da ação anterior.' : '';
+      f.querySelector('.nc-ident').hidden = !!r;
+      ncPintarDocs();
+    }
+    function ncObrig(d){ return d.req && (!ncRenov || d.k === 'luz'); }
+    function ncDocsVisiveis(){ return NC_DOCS.filter(function(d){ return ncRenov ? (d.k === 'luz' || d.k === 'outro') : !(ncIdent === 'cin' && d.k === 'cpf'); }); }
     function ncDocNome(d){ return d.k === 'rg_frente' && ncIdent === 'cin' ? 'CIN' : d.t; }
     function ncPintarDocs(){
       $('nc-docs').innerHTML = ncDocsVisiveis().map(function(d){
-        var l = ncArq[d.k] || [], sub = d.k === 'rg_frente' && ncIdent === 'cin' ? 'Carteira de Identidade Nacional, frente e verso' : d.s;
+        var l = ncArq[d.k] || [], sub = d.k === 'rg_frente' && ncIdent === 'cin' ? 'Carteira de Identidade Nacional, frente e verso' : d.k === 'luz' && ncRenov ? 'atualizado, com o gráfico e a UC' : d.s;
         var nImg = l.filter(function(a){ return !a.pdf; }).length;
         var minis = '<span class="nd-ok">✓ OK' + (l.length > 1 ? ' · ' + l.length + ' arquivos' : '') + '</span>';
         var extra = !l.length ? '' : '<span class="nd-col">' + (nImg ? '<button type="button" class="nd-aj" data-nc-ed="' + d.k + '" title="Ajustar o recorte das fotos">Ajustar</button>' : '') + '</span>' +
           '<span class="nd-col">' + (l.length ? '<button type="button" class="nd-x" data-nc-rm="' + d.k + '" aria-label="Tirar os arquivos" title="Tirar os arquivos deste documento">×</button>' : '') + '</span>';
-        return '<div class="nc-doc' + (l.length ? ' ok' : '') + '"><span class="nd-t">' + esc(ncDocNome(d)) + '</span><span class="nd-c">' + (l.length ? '<span class="nd-minis">' + minis + '</span>' : '<small class="' + (d.req ? 'req' : '') + '" title="' + esc(sub) + '">' + esc(sub) + '</small>') + '</span>' + extra +
+        return '<div class="nc-doc' + (l.length ? ' ok' : '') + '"><span class="nd-t">' + esc(ncDocNome(d)) + '</span><span class="nd-c">' + (l.length ? '<span class="nd-minis">' + minis + '</span>' : '<small class="' + (ncObrig(d) ? 'req' : '') + '" title="' + esc(sub) + '">' + esc(sub) + '</small>') + '</span>' + extra +
           '<button type="button" data-nc-anexar="' + d.k + '">' + (l.length ? 'Mais' : 'Anexar') + '</button></div>';
       }).join('');
-      var fl = ncDocsVisiveis().filter(function(d){ return d.req && !(ncArq[d.k] || []).length; }).map(ncDocNome), fe = $('nc-falta');
+      var fl = ncDocsVisiveis().filter(function(d){ return ncObrig(d) && !(ncArq[d.k] || []).length; }).map(ncDocNome), fe = $('nc-falta');
       fe.className = 'nc-falta' + (fl.length ? '' : ' ok');
       fe.textContent = fl.length ? 'Faltam: ' + (fl.length > 1 ? fl.slice(0, -1).join(', ') + ' e ' + fl[fl.length - 1] : fl[0]) : 'Documentos obrigatórios completos';
     }
@@ -4906,7 +4920,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     });
     function ncAbrir(){
       if (enviandoNc) return ncDlg.showModal();
-      ncProspectadores(); f.reset(); ncArq = {}; ncIdent = 'rg'; prospManual = false; ncEnvio = '';
+      ncProspectadores(); f.reset(); ncArq = {}; ncIdent = 'rg'; prospManual = false; ncEnvio = ''; ncRenov = null; $('nc-renov').hidden = true; f.querySelector('.nc-ident').hidden = false;
       f.querySelectorAll('[data-nc-ident]').forEach(function(x){ x.setAttribute('aria-pressed', String(x.dataset.ncIdent === 'rg')); });
       ncPintarDocs(); ncDlg.showModal(); setTimeout(function(){ $('nc-nome').focus(); }, 50);
     }
@@ -4928,7 +4942,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       var saida = [], mini = '', JsPDF = null;
       for (var gi = 0; gi < GRUPOS.length; gi++){
         var g = GRUPOS[gi], imgs = [], pdfs = [];
-        g.ks.forEach(function(k){ (ncArq[k] || []).forEach(function(x){ (x.pdf ? pdfs : imgs).push(x); }); });
+        g.ks.forEach(function(k){ if (ncRenov && k !== 'luz' && k !== 'outro') return; (ncArq[k] || []).forEach(function(x){ (x.pdf ? pdfs : imgs).push(x); }); });
         pdfs.forEach(function(x, i){ saida.push({ nome: g.nome + (pdfs.length === 1 && !imgs.length ? '' : ' - anexo ' + (i + 1)) + '.pdf', mime: 'application/pdf', blob: x.file }); });
         if (!imgs.length) continue;
         prog('Montando ' + g.nome.toLowerCase() + '…');
@@ -4941,7 +4955,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         }
         saida.push({ nome: g.nome + '.pdf', mime: 'application/pdf', blob: doc.output('blob') });
       }
-      var fc = ncArq.cliente || [];
+      var fc = ncRenov ? [] : ncArq.cliente || [];
       for (var ci = 0; ci < fc.length; ci++){
         if (fc[ci].pdf) continue;
         saida.push({ nome: 'FOTO DO CLIENTE' + (fc.length > 1 ? ' ' + (ci + 1) : '') + '.jpg', mime: 'image/jpeg', blob: fc[ci].blob });
@@ -4971,7 +4985,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       var dig = cpf.replace(/\D/g, ''), mesmos = todasRows().filter(function(x){ return String(x.cpf || '').replace(/\D/g, '') === dig && !x.descartado; });
       var emCadastro = mesmos.filter(function(x){ return !String(x.processo || '').trim(); })[0];
       if (emCadastro) return falha('Este CPF já está no Cadastro, ainda sem ação protocolada: ' + emCadastro.nome + '. Não precisa cadastrar de novo.', $('nc-cpf'));
-      var falta = ncDocsVisiveis().filter(function(d){ return d.req && !(ncArq[d.k] || []).length; });
+      var falta = ncDocsVisiveis().filter(function(d){ return ncObrig(d) && !(ncArq[d.k] || []).length; });
       if (falta.length && !confirm('Faltam documentos: ' + falta.map(ncDocNome).join(', ') + '.\n\nCadastrar assim mesmo? O cliente fica em "Faltam documentos".')) return;
       var prospId = $('nc-prosp').value || '';
       enviandoNc = true; $('nc-salvar').disabled = true; $('nc-voltar').disabled = true;
@@ -5000,7 +5014,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         var obs = ['Cadastrado no sistema por ' + quem + '.'];
         if (ncIdent === 'cin') obs.push('Identidade: CIN (Carteira de Identidade Nacional); a foto do CPF não é cobrada.');
         if (falta.length) obs.push('Não foi anexado: ' + falta.map(ncDocNome).join(', ') + '.');
-        if (mesmos.length) obs.push('Cliente de renovação: já tem ação protocolada (' + mesmos[0].nome + ').');
+        if (mesmos.length) obs.push('Cliente de renovação: só o talão de luz atualizado é novo; os demais documentos estão na pasta da ação anterior (' + mesmos[0].nome + ').');
         try { await patchRow(id, { origem: 'sistema', responsavelId: prospId, conferirDados: false, obs: obs.join('\n'), atualizadoEm: new Date().toISOString() }); } catch(e3){}
         toast('Cliente cadastrado: ' + nomeProprio(nome) + (m.arquivos.length ? ' · ' + m.arquivos.length + (m.arquivos.length > 1 ? ' arquivos na pasta do Drive' : ' arquivo na pasta do Drive') : ' · pasta criada no Drive') + '.');
         enviandoNc = false; ncArq = {}; ncEnvio = ''; f.reset(); ncDlg.close();
