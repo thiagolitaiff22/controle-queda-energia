@@ -3232,7 +3232,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
           <button class="btn" id="btn-eq-novo" type="button"><svg class="i"><use href="#i-plus"/></svg>Novo funcionário</button>
         </div>
         <div class="card eq-list" id="eq-list"></div>
-        <p class="foot-note">Depois de cadastrar, envie o endereço do sistema ao funcionário. No primeiro uso ele clica em <b>Primeiro acesso</b>, informa o mesmo e-mail cadastrado aqui e cria a senha dele. Todos da equipe têm acesso total ao sistema.</p>
+        <p class="foot-note">Depois de cadastrar, envie o endereço do sistema ao funcionário. No primeiro uso ele clica em <b>Primeiro acesso</b>, informa o mesmo e-mail cadastrado aqui e cria a senha dele. Todos da equipe têm acesso total ao sistema. A única diferença: só o <b>Administrador</b> exclui clientes e muda a função das pessoas.</p>
         <div class="sec-title">Prospectadores</div>
         <div class="prosp-head">
           <p class="view-desc">Quem é responsável por avisar cada cliente. Clientes novos são atribuídos automaticamente pelas palavras do endereço.</p>
@@ -3572,7 +3572,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     <div class="f-body">
       <div class="field full"><label for="fe-nome">Nome</label><input id="fe-nome" autocomplete="off"></div>
       <div class="field full"><label for="fe-email">E-mail de acesso</label><input id="fe-email" type="email" inputmode="email" autocomplete="off"><span class="hint">É com este e-mail que o funcionário cria a senha e entra no sistema.</span></div>
-      <div class="field"><label for="fe-funcao">Função</label><select id="fe-funcao"><option value="admin">Acesso total</option></select></div>
+      <div class="field"><label for="fe-funcao">Função</label><select id="fe-funcao"><option value="assistente">Equipe (acesso total, sem excluir clientes)</option><option value="admin">Administrador (também exclui clientes)</option></select></div>
       <div class="field"><label for="fe-ativo">Acesso</label><select id="fe-ativo"><option value="sim">Ativo</option><option value="nao">Bloqueado</option></select></div>
     </div>
     <div class="f-foot">
@@ -6383,10 +6383,11 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       if (root.open) pintarEventos(root);
     } catch(e){}
   }
-  function isAdmin(){ return !!(state.me && state.me.funcao === 'admin'); }
+  function isAdmin(){ return !!state.me; }   // acesso total para toda a equipe
+  function podeExcluirCliente(){ return !!(state.me && state.me.funcao === 'admin'); }
 
   /* ---------- equipe ---------- */
-  var FUNCAO = { admin: 'Administrador', assistente: 'Assistente' };
+  var FUNCAO = { admin: 'Administrador', assistente: 'Equipe' };
   /* ---------- análise de contestação (teses da defesa) ---------- */
   var TESES = [
     ['reiteracao', 'Aparente reiteração de demandas', /REITERA/],
@@ -8378,7 +8379,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     $('f-obs').value = r ? r.obs || '' : '';
     renderFolderField(r);
     carregarHistoricoCliente(r);
-    $('f-del').hidden = !r; delArmed = false; $('f-del').classList.remove('armed'); $('f-del').textContent = 'Excluir';
+    $('f-del').hidden = !r || !podeExcluirCliente(); delArmed = false; $('f-del').classList.remove('armed'); $('f-del').textContent = 'Excluir';
     cpfHint();
     $('f-cancel').textContent = embutido ? 'Limpar' : 'Cancelar';
     if (!embutido) dlg.showModal();
@@ -9794,9 +9795,10 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if (f.error){ showAuth('entrar'); authMsg('Não foi possível verificar seu acesso agora. Tente de novo.', 'err'); return; }
     if (!f.data){ showAuth('bloqueado', 'O e-mail ' + email + ' ainda não tem acesso liberado. Peça a um administrador do escritório para cadastrar você em Configurações, na parte Equipe.'); return; }
     var p = pr[1];
-    state.me = { email: email, funcao: f.data, nome: (p.data && p.data.nome) || email };
-    document.body.dataset.role = f.data;
-    $('me').textContent = ola(state.me.nome); $('me').title = state.me.nome + ' · ' + (FUNCAO[f.data] || f.data); $('me-av').textContent = String(state.me.nome || '?').trim().charAt(0).toUpperCase();
+    // 09/12/2026: toda a equipe tem acesso total; a única trava é excluir cliente (só administrador)
+    state.me = { email: email, funcao: (p.data && p.data.funcao) || 'assistente', nome: (p.data && p.data.nome) || email };
+    document.body.dataset.role = 'admin';
+    $('me').textContent = ola(state.me.nome); $('me').title = state.me.nome + ' · ' + (FUNCAO[state.me.funcao] || state.me.funcao); $('me-av').textContent = String(state.me.nome || '?').trim().charAt(0).toUpperCase();
     $('auth').hidden = true; $('app').hidden = false;
     try { var sv = sessionStorage.getItem('qe-view'); showTab(sv && VIEWS[sv] ? sv : state.view || 'c'); } catch(e){ showTab(state.view || 'c'); }
     if (iniciado){ render(); return; }
@@ -9811,8 +9813,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       state.equipe = rows;
       var eu = rows.filter(function(u){ return u.email === state.me.email; })[0];
       if (!eu || !eu.ativo){ sair(); return; }
-      eu = Object.assign({}, eu, { funcao: 'admin' });   // 09/12/2026: acesso total para toda a equipe, sem bloqueio de administrador
-      if (eu.funcao !== state.me.funcao || eu.nome !== state.me.nome){ state.me.funcao = eu.funcao; state.me.nome = eu.nome; document.body.dataset.role = eu.funcao; $('me').textContent = ola(eu.nome); $('me').title = eu.nome + ' · ' + (FUNCAO[eu.funcao] || eu.funcao); $('me-av').textContent = String(eu.nome || '?').trim().charAt(0).toUpperCase(); showTab(state.view); }
+      if (eu.funcao !== state.me.funcao || eu.nome !== state.me.nome){ state.me.funcao = eu.funcao; state.me.nome = eu.nome; document.body.dataset.role = 'admin'; $('me').textContent = ola(eu.nome); $('me').title = eu.nome + ' · ' + (FUNCAO[eu.funcao] || eu.funcao); $('me-av').textContent = String(eu.nome || '?').trim().charAt(0).toUpperCase(); showTab(state.view); }
       renderEquipe();
     }, function(){}, function(x){ return x; }, 'email');
   }
@@ -10033,9 +10034,9 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     eEditing = u ? u.email : null;
     $('fe-title').textContent = u ? 'Editar funcionário' : 'Novo funcionário';
     $('fe-nome').value = u ? u.nome : ''; $('fe-email').value = u ? u.email : ''; $('fe-email').disabled = !!u;
-    $('fe-funcao').value = 'admin'; $('fe-ativo').value = !u || u.ativo ? 'sim' : 'nao';
+    $('fe-funcao').value = u ? u.funcao : 'assistente'; $('fe-ativo').value = !u || u.ativo ? 'sim' : 'nao';
     var eu = u && state.me && u.email === state.me.email;
-    $('fe-funcao').disabled = !!eu; $('fe-ativo').disabled = !!eu;
+    $('fe-funcao').disabled = !!eu || !podeExcluirCliente(); $('fe-ativo').disabled = !!eu;
     $('fe-del').hidden = !u || !!eu; eDelArmed = false; $('fe-del').classList.remove('armed'); $('fe-del').textContent = 'Excluir';
     dlgE.showModal(); setTimeout(function(){ $('fe-nome').focus(); }, 30);
   }
@@ -10057,7 +10058,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var nome = $('fe-nome').value.trim(), email = $('fe-email').value.trim().toLowerCase();
     if (!nome){ $('fe-nome').focus(); toast('Informe o nome do funcionário'); return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ $('fe-email').focus(); toast('Informe um e-mail válido'); return; }
-    var row = { nome: nome, funcao: 'admin', ativo: $('fe-ativo').value === 'sim' };
+    var row = { nome: nome, funcao: $('fe-funcao').value, ativo: $('fe-ativo').value === 'sim' };
     $('fe-save').disabled = true;
     try {
       var r = eEditing ? await SB.from('equipe').update(row).eq('email', eEditing).select('email') : await SB.from('equipe').insert(Object.assign({ email: email }, row));
