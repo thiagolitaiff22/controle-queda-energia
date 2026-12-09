@@ -1472,23 +1472,27 @@ section.vw-dash{gap:10px!important}
 #tab-novo{display:none!important}
 .cad-novo{height:38px;white-space:nowrap}
 /* balão do Novo cliente */
-.nc-dlg{width:min(1040px,96vw);max-height:94vh;overflow:auto;padding:0!important}
-.nc-dlg > h3{margin:0!important;padding:18px 28px;border-bottom:1px solid var(--line)}
+.nc-dlg{width:min(1040px,96vw);max-height:calc(100vh - 16px);overflow:auto;padding:0!important}
+.nc-dlg > h3{margin:0!important;padding:13px 16px 13px 26px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.nc-x{width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--ink-3);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.nc-x:hover{background:var(--hover);color:var(--ink)}
 .nc-dlg .nc-form{max-width:none;padding:0;border:0!important;background:none;box-shadow:none;display:grid;grid-template-columns:1fr 1fr}
-.nc-col{padding:20px 28px;min-width:0;box-sizing:border-box}
+.nc-col{padding:16px 26px;min-width:0;box-sizing:border-box}
 .nc-col .nc-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .nc-col .nc-grid label{min-width:0}
 .nc-col .nc-grid input,.nc-col .nc-grid select{width:100%;min-width:0;box-sizing:border-box}
 .nc-col-dados{border-right:1px solid var(--line)}
 .nc-col-docs{background:var(--soft)}
-.nc-col-t{margin:0 0 14px;font-size:13px;font-weight:600;color:var(--ink-2)}
-.nc-dlg .nc-nota{margin:16px 0 0;font-size:12.5px}
-.nc-docs-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px;font-size:13px;color:var(--ink-2)}
+.nc-col-t{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.nc-dlg .nc-nota{margin:12px 0 0;font-size:12px}
+.nc-dlg .nc-grid{gap:10px 14px}
+.nc-dlg .nc-grid input,.nc-dlg .nc-grid select{height:36px}
+.nc-docs-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-size:13px;color:var(--ink-2)}
 .nc-ident{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-3)}
 .nc-ident button{height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:7px;background:var(--bg);color:var(--ink-2);font:inherit;font-size:12.5px;cursor:pointer}
 .nc-ident button[aria-pressed="true"]{border-color:var(--blue);color:var(--blue);font-weight:600}
 .nc-docs{display:flex;flex-direction:column;border:1px solid var(--line-2);border-radius:12px;background:var(--bg);overflow:hidden}
-.nc-doc{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);min-width:0}
+.nc-doc{display:flex;align-items:center;gap:12px;padding:6px 12px;border-bottom:1px solid var(--line);min-width:0}
 .nc-doc:last-child{border-bottom:0}
 .nc-doc::before{content:'';width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-2);flex:none}
 .nc-doc.ok::before{background:var(--green);border-color:var(--green);box-shadow:inset 0 0 0 3px var(--bg)}
@@ -1496,9 +1500,9 @@ section.vw-dash{gap:10px!important}
 .nc-doc .nd-t small{font-weight:400;font-size:12px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nc-doc .nd-t small.req{color:var(--amber)}
 .nc-doc.ok .nd-t small{color:var(--green)}
-.nc-doc button{height:30px;padding:0 10px;border:1px solid var(--line-2);border-radius:7px;background:var(--bg);color:var(--ink-2);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.nc-doc button{height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:7px;background:var(--bg);color:var(--ink-2);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
 .nc-doc button.nd-tira{border:0;color:var(--red);padding:0 6px}
-.nc-rodape{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 28px;border-top:1px solid var(--line)}
+.nc-rodape{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 26px;border-top:1px solid var(--line)}
 .nc-status{min-width:0;font-size:12.5px}
 .nc-status p{margin:0}
 .nc-falta{color:var(--ink-3)} .nc-falta.ok{color:var(--green)}
@@ -4551,7 +4555,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     $('nc-end').addEventListener('change', function(){ if (prospManual || $('nc-prosp').value) return; var p = prospForAddress(this.value); if (p) $('nc-prosp').value = p.id; });
     $('tab-novo').addEventListener('click', ncProspectadores);
     // o formulário abre num balão em cima da tela atual (botão Adicionar no topo e Novo cliente no Cadastro)
-    var ncDlg = document.createElement('dialog'); ncDlg.className = 'prot-card nc-dlg'; ncDlg.innerHTML = '<h3>Novo cliente</h3>'; ncDlg.appendChild(f); document.body.appendChild(ncDlg);
+    var ncDlg = document.createElement('dialog'); ncDlg.className = 'prot-card nc-dlg'; ncDlg.innerHTML = '<h3>Novo cliente<button type="button" class="nc-x" id="nc-x" aria-label="Fechar" title="Fechar">×</button></h3>'; ncDlg.appendChild(f); document.body.appendChild(ncDlg);
     /* documentos: os mesmos do aplicativo; obrigatórios em amarelo até anexar */
     var NC_DOCS = [
       { k: 'procuracao', t: 'Procuração', s: 'assinada', req: true },
@@ -4606,6 +4610,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     $('cad-novo').addEventListener('click', ncAbrir);
     $('btn-novo').addEventListener('click', ncAbrir);
     $('nc-voltar').addEventListener('click', function(){ ncDlg.close(); });
+    $('nc-x').addEventListener('click', function(){ ncDlg.close(); });
     f.addEventListener('reset', function(){ $('nc-erro').hidden = true; $('nc-prog').hidden = true; $('nc-falta').hidden = false; });
 
     /* arquivos → como o aplicativo manda: PROCURAÇÃO.pdf, DOCUMENTOS PESSOAIS.pdf (RG + CPF + talão), A ROGO, OUTROS e a foto do cliente */
