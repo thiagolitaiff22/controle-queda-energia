@@ -1616,6 +1616,7 @@ section.vw-dash{gap:10px!important}
 .pag-list .empty{padding:24px 20px}
 @media (max-width:600px){.pag-row{grid-template-columns:minmax(0,1fr) auto auto}}
 /* chave Antigos x Novos */
+#base-seg{display:none!important}
 .base-seg{display:flex;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;align-self:center;background:var(--panel)}
 .base-seg button{border:0;background:none;padding:7px 14px;font:inherit;font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer;display:flex;gap:7px;align-items:center}
 .base-seg button + button{border-left:1px solid var(--line-2)}
@@ -8338,7 +8339,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if ((which === 'e' || which === 'f' || which === 'i') && !isAdmin()) which = 'c';
     // Cadastro não usa o filtro Antigos x Novos: some da tela e mostra sempre todos
     if ($('base-seg')) $('base-seg').style.display = which === 'd' ? 'none' : '';
-    if (which === 'd' && state.base !== 'todos'){ state.base = 'todos'; state.rows = filtroBase(todasRows()); render(); }
+    if (state.base !== 'todos'){ state.base = 'todos'; state.rows = filtroBase(todasRows()); render(); }
     if (TITULOS[which]){ $('pg-tit').textContent = TITULOS[which][0]; $('pg-sub').textContent = TITULOS[which][1]; }
     $('btn-novo').hidden = which === 'e' || which === 'i';
     Object.keys(VIEWS).forEach(function(k){ $(VIEWS[k][0]).setAttribute('aria-selected', k === which ? 'true' : 'false'); $(VIEWS[k][1]).hidden = k !== which; });
