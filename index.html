@@ -3895,6 +3895,35 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   }
   // automático: cliente do Cadastro com nome, CPF, endereço, UC e período (e pasta) ganha a petição; se os dados mudam, refaz
   var petFila = false;
+  /* renovação: o sistema fica de olho na pasta do Drive até chegarem a procuração e o talão de luz atualizados.
+     A IA olha a pasta (mesma conferência do botão "Conferir documentos"), no máximo a cada 6 horas por cliente,
+     só enquanto faltar algum dos dois; quando os dois chegam, para de olhar. */
+  var renVig = false, renVigN = 0;
+  function docsNaPasta(r){ var t = {}; (Array.isArray(r.campoDocs) ? r.campoDocs : []).concat(Array.isArray(r.pastaDocs) ? r.pastaDocs : []).forEach(function(k){ t[k === 'rg_verso' ? 'rg_frente' : k] = 1; }); if (r.docsCompletos === true && !faltaDocs(r).length) { t.procuracao = 1; t.luz = 1; } return t; }
+  function renovPendente(r){ var t = docsNaPasta(r); return !t.procuracao || !t.luz; }
+  async function vigiarRenovacoes(){
+    if (renVig || renVigN >= 12 || !state.db) return;
+    var agora = Date.now();
+    var r = todasRows().filter(noCadastro).filter(function(x){ return x.pastaId && ehRenovacao(x) && renovPendente(x) && (!x.pastaConfEm || agora - Date.parse(x.pastaConfEm) > 6 * 3600e3); })
+      .sort(function(a, b){ return String(a.pastaConfEm || '').localeCompare(String(b.pastaConfEm || '')); })[0];
+    if (!r) return;
+    renVig = true; renVigN++;
+    try {
+      await patchRow(r.id, { pastaConfEm: new Date().toISOString() });   // marca antes: outro computador aberto não olha a mesma pasta junto
+      var url = await urlDoScript();
+      var ses = await SB.auth.getSession(), jwt = ses && ses.data && ses.data.session ? ses.data.session.access_token : '';
+      var d = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao: 'conferirDocs', jwt: jwt, pastaId: r.pastaId }) }).then(function(x){ return x.json(); });
+      if (d && d.ok){
+        var achou = [['procuracao', 'procuracao'], ['rg', 'rg_frente'], ['cpf', 'cpf'], ['luz', 'luz']].filter(function(c){ return d.tem[c[0]]; }).map(function(c){ return c[1]; });
+        var pd = (Array.isArray(r.pastaDocs) ? r.pastaDocs : []).slice(); achou.forEach(function(k){ if (pd.indexOf(k) < 0) pd.push(k); });
+        var t = docsNaPasta(Object.assign({}, r, { pastaDocs: pd })), falta = ['procuracao', 'luz'].filter(function(k){ return !t[k]; });
+        var p = { pastaDocs: pd, faltaDocs: falta }; if (!falta.length) p.docsCompletos = true;
+        await patchRow(r.id, p);
+        if (!falta.length) toast('Renovação completa: chegaram a procuração e o talão de luz de ' + (r.nome || '') + '.');
+      }
+    } catch(err){ console.warn('vigiar renovação', r.nome, err); }
+    finally { renVig = false; setTimeout(vigiarRenovacoes, 1500); }
+  }
   function peticoesAutomaticas(){
     if (petFila) return;
     var r = todasRows().filter(noCadastro).filter(function(x){
@@ -5737,6 +5766,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     renderDescartados();
     if ($('dlg-pag') && $('dlg-pag').open) desenharPag();
     setTimeout(peticoesAutomaticas, 500);
+    setTimeout(vigiarRenovacoes, 2500);
   }
   // "Documentos pendentes": ao passar o mouse mostra quais faltam (balão por cima da página, não é cortado pela tabela)
   function dicaDocs(alvo){
