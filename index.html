@@ -1502,6 +1502,26 @@ section.vw-dash{gap:10px!important}
 .nc-doc.ok .nd-t small{color:var(--green)}
 .nc-doc button{height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:7px;background:var(--bg);color:var(--ink-2);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
 .nc-doc button.nd-tira{border:0;color:var(--red);padding:0 6px}
+.nc-doc.ok .nd-t{flex-direction:row;align-items:center;gap:12px}
+.nd-minis{display:flex;gap:8px;flex-wrap:wrap;padding:3px 0}
+.nd-mini{position:relative;width:30px;height:30px;border-radius:6px;border:1px solid var(--line-2);background:var(--soft);cursor:pointer;display:grid;place-items:center;font-size:10px;font-weight:700;color:var(--ink-3);overflow:visible}
+.nd-mini.pdf{cursor:default}
+.nd-mini img{width:100%;height:100%;object-fit:cover;border-radius:5px}
+.nd-mini:hover:not(.pdf){border-color:var(--blue)}
+.nd-x{position:absolute;top:-6px;right:-6px;width:17px;height:17px!important;padding:0!important;border-radius:50%!important;border:0!important;background:var(--red)!important;color:#fff!important;font-size:12px!important;line-height:1;display:grid;place-items:center;cursor:pointer}
+.nc-rec{width:min(980px,96vw);height:min(88vh,820px);padding:0!important;display:none;flex-direction:column}
+.nc-rec[open]{display:flex}
+.nc-rec > h3{margin:0!important;padding:13px 16px 13px 26px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.ncr-dica{margin:10px 26px 0;font-size:12.5px;color:var(--ink-3)}
+.ncr-area{flex:1;position:relative;margin:10px 26px;background:#0b0b0d;border-radius:10px;min-height:0;touch-action:none}
+.ncr-area canvas{position:absolute}
+.ncr-area svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ncr-area polygon{fill:rgba(74,222,128,.08);stroke:#4ade80;stroke-width:2}
+.ncr-area circle{fill:rgba(74,222,128,.25);stroke:#4ade80;stroke-width:3;cursor:grab}
+.ncr-acoes{display:flex;align-items:center;gap:8px;padding:12px 26px;border-top:1px solid var(--line)}
+.ncr-filtro{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;font-size:13px!important;font-weight:500!important;margin-left:6px}
+.ncr-filtro input{width:15px;height:15px}
+.ncr-fim{margin-left:auto;display:flex;gap:8px}
 .nc-rodape{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 26px;border-top:1px solid var(--line)}
 .nc-status{min-width:0;font-size:12.5px}
 .nc-status p{margin:0}
@@ -4567,13 +4587,230 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       { k: 'outro', t: 'Outros', s: 'outros documentos' }
     ];
     var ncArq = {}, ncIdent = 'rg', ncAlvo = null, enviandoNc = false, ncEnvio = '';
+    /* ---------- recorte estilo scanner: mesmas funções do aplicativo (campo.html) ---------- */
+  function fundoPapel(c, w, h){
+    var bw = Math.max(16, Math.round(w / 12)), bh = Math.max(16, Math.round(h / 12));
+    var pc = document.createElement('canvas'); pc.width = bw; pc.height = bh;
+    var px2 = pc.getContext('2d'); px2.imageSmoothingQuality = 'high'; px2.drawImage(c, 0, 0, bw, bh);
+    var im2 = px2.getImageData(0, 0, bw, bh), a = im2.data, tmp = new Uint8ClampedArray(a.length), R = 3, x, y, k, ch, m;
+    for (y = 0; y < bh; y++) for (x = 0; x < bw; x++) for (ch = 0; ch < 3; ch++){
+      m = 0; for (k = -R; k <= R; k++){ var xx = x + k; if (xx < 0 || xx >= bw) continue; var vv = a[(y * bw + xx) * 4 + ch]; if (vv > m) m = vv; }
+      tmp[(y * bw + x) * 4 + ch] = m;
+    }
+    for (y = 0; y < bh; y++) for (x = 0; x < bw; x++){ for (ch = 0; ch < 3; ch++){
+      m = 0; for (k = -R; k <= R; k++){ var yy = y + k; if (yy < 0 || yy >= bh) continue; var v2 = tmp[(yy * bw + x) * 4 + ch]; if (v2 > m) m = v2; }
+      a[(y * bw + x) * 4 + ch] = m;
+    } a[(y * bw + x) * 4 + 3] = 255; }
+    px2.putImageData(im2, 0, 0);
+    var sc = document.createElement('canvas'); sc.width = bw; sc.height = bh;
+    var sx = sc.getContext('2d'); sx.filter = 'blur(2px)'; sx.drawImage(pc, 0, 0);
+    var g = document.createElement('canvas'); g.width = w; g.height = h;
+    var gx = g.getContext('2d'); gx.imageSmoothingQuality = 'high'; gx.drawImage(sc, 0, 0, w, h);
+    return gx.getImageData(0, 0, w, h).data;
+  }
+  function tratar(im, escanear){
+    var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+    var max = escanear === 'folha' || escanear === 'original' ? 2000 : escanear ? 1600 : 1200, k = Math.min(1, max / Math.max(iw, ih));
+    var w = Math.round(iw * k), h = Math.round(ih * k);
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h);
+    if (escanear && escanear !== 'original'){
+      var px = x.getImageData(0, 0, w, h), d = px.data, i, j, v;
+      if (escanear === 'folha'){
+        // papel: estima o fundo (versão bem pequena e borrada) e divide por ele -> some a sombra, papel fica branco
+        var fd = fundoPapel(c, w, h);
+        // curva suave: o que é papel vira branco; a letra escurece sem perder o traço (nada de cortar os tons do meio)
+        var curva = new Uint8ClampedArray(256 * 2);
+        for (i = 0; i < curva.length; i++){ var t = Math.min(1, i / 238); curva[i] = Math.round(255 * Math.pow(t, 1.7)); }
+        for (i = 0; i < d.length; i += 4){
+          for (j = 0; j < 3; j++){ v = Math.round(d[i + j] / Math.max(60, fd[i + j]) * 255); d[i + j] = curva[v > 511 ? 511 : v]; }
+        }
+      } else {
+        // cartão (RG/CPF): mantém a foto e as cores; só um pouco mais de contraste
+        for (i = 0; i < d.length; i += 4){ for (j = 0; j < 3; j++){ v = (d[i + j] - 14) * 1.1; d[i + j] = v < 0 ? 0 : v > 255 ? 255 : v; } }
+      }
+      // nitidez leve (não cria serrilhado nem "quebra" o traço)
+      var o = new Uint8ClampedArray(d), L = w * 4, f = escanear === 'folha' ? 0.25 : 0.2;
+      for (var yy = 1; yy < h - 1; yy++){
+        for (var xx = 1; xx < w - 1; xx++){
+          var p = yy * L + xx * 4;
+          for (var cc = 0; cc < 3; cc++){ var q = p + cc; d[q] = o[q] + f * (4 * o[q] - o[q - 4] - o[q + 4] - o[q - L] - o[q + L]); }
+        }
+      }
+      x.putImageData(px, 0, 0);
+    }
+    return new Promise(function(ok){ c.toBlob(function(bl){ ok({ blob: bl, w: w, h: h }); }, 'image/jpeg', escanear ? 0.78 : 0.8); });
+  }
+  // acha o papel na foto: a maior região clara que não é o fundo inteiro; devolve os 4 cantos (ou null)
+  function acharBordas(c){
+    var S = 240, k = S / Math.max(c.width, c.height), w = Math.max(8, Math.round(c.width * k)), h = Math.max(8, Math.round(c.height * k));
+    var t = document.createElement('canvas'); t.width = w; t.height = h;
+    var x = t.getContext('2d'); x.drawImage(c, 0, 0, w, h);
+    var px = x.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h), hist = new Array(256).fill(0);
+    for (var i = 0; i < w * h; i++){ var v = (px[i * 4] * 0.3 + px[i * 4 + 1] * 0.59 + px[i * 4 + 2] * 0.11) | 0; g[i] = v; hist[v]++; }
+    // limiar de Otsu
+    var tot = w * h, soma = 0, sB = 0, wB = 0, melhor = 0, lim = 128;
+    for (i = 0; i < 256; i++) soma += i * hist[i];
+    for (i = 0; i < 256; i++){ wB += hist[i]; if (!wB) continue; var wF = tot - wB; if (!wF) break; sB += i * hist[i];
+      var mB = sB / wB, mF = (soma - sB) / wF, entre = wB * wF * (mB - mF) * (mB - mF); if (entre > melhor){ melhor = entre; lim = i; } }
+    var rot = new Int32Array(w * h), pilha = new Int32Array(w * h), achado = null, maior = 0;
+    for (var p0 = 0; p0 < w * h; p0++){
+      if (rot[p0] || g[p0] <= lim) continue;
+      var n = 0, topo = 0, bordas = 0, a = { tl: [0, 0, 1e9], tr: [0, 0, -1e9], bl: [0, 0, 1e9], br: [0, 0, -1e9] };
+      pilha[topo++] = p0; rot[p0] = 1;
+      while (topo){
+        var p = pilha[--topo], px0 = p % w, py0 = (p / w) | 0; n++;
+        if (px0 === 0) bordas |= 1; if (px0 === w - 1) bordas |= 2; if (py0 === 0) bordas |= 4; if (py0 === h - 1) bordas |= 8;
+        var sm = px0 + py0, df = px0 - py0;
+        if (sm < a.tl[2]) a.tl = [px0, py0, sm]; if (sm > a.br[2]) a.br = [px0, py0, sm];
+        if (df > a.tr[2]) a.tr = [px0, py0, df]; if (df < a.bl[2]) a.bl = [px0, py0, df];
+        var viz = [px0 > 0 ? p - 1 : -1, px0 < w - 1 ? p + 1 : -1, py0 > 0 ? p - w : -1, py0 < h - 1 ? p + w : -1];
+        for (var j = 0; j < 4; j++){ var q = viz[j]; if (q >= 0 && !rot[q] && g[q] > lim){ rot[q] = 1; pilha[topo++] = q; } }
+      }
+      if (bordas === 15) continue;                 // encosta nos 4 lados: é o fundo, não o papel
+      if (n > maior){ maior = n; achado = a; }
+    }
+    if (!achado || maior < w * h * 0.12) return null;
+    var e = 1 / k;
+    return [achado.tl, achado.tr, achado.br, achado.bl].map(function(c2){ return [c2[0] * e, c2[1] * e]; });
+  }
+  // acha as 4 bordas do documento: para cada faixa, a primeira mudança forte de cor vindo da beirada da foto;
+  // depois passa uma reta pelos pontos (ignorando os pontos fora da reta). Devolve { q: cantos, conf: certeza }
+  function bordasPorLinhas(src){
+    var S = 420, k = S / Math.max(src.width, src.height), w = Math.max(40, Math.round(src.width * k)), h = Math.max(40, Math.round(src.height * k));
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var x = c.getContext('2d'); x.filter = 'blur(1.2px)'; x.drawImage(src, 0, 0, w, h);
+    var p = x.getImageData(0, 0, w, h).data, N = 18;
+    function dif(a, b){ a *= 4; b *= 4; return Math.abs(p[a] - p[b]) + Math.abs(p[a + 1] - p[b + 1]) + Math.abs(p[a + 2] - p[b + 2]); }
+    function varrer(lado){
+      var horiz = lado === 'topo' || lado === 'baixo', len = horiz ? w : h, outro = horiz ? h : w, desce = lado === 'topo' || lado === 'esq';
+      var pts = [], lim = Math.round(outro * 0.45), meia = Math.max(2, Math.round(len / N / 3));
+      for (var n = 0; n < N; n++){
+        var a0 = Math.round((n + 0.5) * len / N), perfil = [], mx = 0;
+        for (var t = 2; t < lim; t++){
+          var pos = desce ? t : outro - 1 - t, s2 = 0, cnt = 0;
+          if (pos - 4 < 0 || pos + 4 >= outro) { perfil.push(0); continue; }
+          for (var o = -meia; o <= meia; o++){
+            var aa = a0 + o; if (aa < 0 || aa >= len) continue;
+            s2 += horiz ? dif((pos - 4) * w + aa, (pos + 4) * w + aa) : dif(aa * w + pos - 4, aa * w + pos + 4); cnt++;   // borda suave também conta
+          }
+          var vv = cnt ? s2 / cnt : 0; perfil.push(vv); if (vv > mx) mx = vv;
+        }
+        if (mx < 14) continue;
+        // ruído do fundo: mediana do começo da faixa (perto da beirada, onde normalmente é só fundo)
+        var ini = perfil.slice(0, Math.max(6, Math.round(perfil.length * 0.12))).slice().sort(function(a1, b1){ return a1 - b1; });
+        var ruido = ini[Math.floor(ini.length / 2)] || 0, lim2 = Math.max(12, ruido * 2.5 + 6, mx * 0.2);
+        for (var t2 = 0; t2 < perfil.length; t2++){
+          if (perfil[t2] >= lim2){
+            while (t2 + 1 < perfil.length && perfil[t2 + 1] > perfil[t2]) t2++;
+            var pp = desce ? t2 + 2 : outro - 1 - (t2 + 2);
+            pts.push([a0, pp]); break;
+          }
+        }
+      }
+      return pts;
+    }
+    function ajustar(pts, tol){
+      if (pts.length < 4) return null;
+      var melhor = null, nm = 0;
+      for (var i = 0; i < pts.length; i++) for (var j = i + 1; j < pts.length; j++){
+        var du = pts[j][0] - pts[i][0]; if (!du) continue;
+        var m = (pts[j][1] - pts[i][1]) / du; if (Math.abs(m) > 0.22) continue;
+        var b = pts[i][1] - m * pts[i][0], ins = pts.filter(function(q){ return Math.abs(q[1] - (m * q[0] + b)) <= tol; });
+        if (ins.length > nm){ nm = ins.length; melhor = ins; }
+      }
+      if (!melhor || nm < 4) return null;
+      var su = 0, sv = 0, suu = 0, suv = 0; melhor.forEach(function(q){ su += q[0]; sv += q[1]; suu += q[0] * q[0]; suv += q[0] * q[1]; });
+      var den = nm * suu - su * su, m2 = den ? (nm * suv - su * sv) / den : 0;
+      return { m: m2, b: (sv - m2 * su) / nm, n: nm };
+    }
+    var T = ajustar(varrer('topo'), h * 0.02), B = ajustar(varrer('baixo'), h * 0.02), E = ajustar(varrer('esq'), w * 0.02), Dd = ajustar(varrer('dir'), w * 0.02);
+    if (!T || !B || !E || !Dd) return null;
+    // horizontal: y = m x + b ; vertical: x = m y + b
+    function cruza(H2, V){ var xx = (V.m * H2.b + V.b) / (1 - V.m * H2.m); return [xx, H2.m * xx + H2.b]; }
+    var q = [cruza(T, E), cruza(T, Dd), cruza(B, Dd), cruza(B, E)];
+    var dentro = q.every(function(c2){ return c2[0] > -w * 0.04 && c2[0] < w * 1.04 && c2[1] > -h * 0.04 && c2[1] < h * 1.04; });
+    var area = Math.abs((q[0][0] * q[1][1] - q[1][0] * q[0][1]) + (q[1][0] * q[2][1] - q[2][0] * q[1][1]) + (q[2][0] * q[3][1] - q[3][0] * q[2][1]) + (q[3][0] * q[0][1] - q[0][0] * q[3][1])) / 2;
+    var ok = dentro && area > w * h * 0.12 && q[1][0] > q[0][0] && q[2][0] > q[3][0] && q[3][1] > q[0][1] && q[2][1] > q[1][1];
+    if (!ok) return null;
+    // certeza: bastante pontos em cada lado e lados opostos quase paralelos
+    var conf = Math.min(T.n, B.n, E.n, Dd.n) >= 6 && Math.abs(T.m - B.m) < 0.09 && Math.abs(E.m - Dd.m) < 0.09;
+    return { q: q.map(function(c2){ return [Math.max(0, Math.min(src.width, c2[0] / k)), Math.max(0, Math.min(src.height, c2[1] / k))]; }), conf: conf };
+  }
+  function detectar(src){
+    var r = null; try { r = bordasPorLinhas(src); } catch(e){}
+    if (r) return r;
+    var q = null; try { q = acharBordas(src); } catch(e){}
+    return { q: q, conf: false };
+  }
+  // endireita o quadrilátero (cantos tl, tr, br, bl) num retângulo
+  function endireitar(src, q){
+    var dist = function(a, b){ return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    var W = Math.max(dist(q[0], q[1]), dist(q[3], q[2])), H = Math.max(dist(q[0], q[3]), dist(q[1], q[2]));
+    var k = Math.min(1, 2000 / Math.max(W, H)); W = Math.max(20, Math.round(W * k)); H = Math.max(20, Math.round(H * k));
+    var x0 = q[0][0], y0 = q[0][1], x1 = q[1][0], y1 = q[1][1], x2 = q[2][0], y2 = q[2][1], x3 = q[3][0], y3 = q[3][1];
+    var dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+    var den = dx1 * dy2 - dx2 * dy1 || 1e-9, G = (dx3 * dy2 - dx2 * dy3) / den, Hh = (dx1 * dy3 - dx3 * dy1) / den;
+    var A = x1 - x0 + G * x1, B = x3 - x0 + Hh * x3, C = x0, Dd = y1 - y0 + G * y1, E = y3 - y0 + Hh * y3, F = y0;
+    var sw = src.width, sh = src.height, sd = src.getContext('2d').getImageData(0, 0, sw, sh).data;
+    var out = document.createElement('canvas'); out.width = W; out.height = H;
+    var ox = out.getContext('2d'), od = ox.createImageData(W, H), o = od.data;
+    for (var v = 0; v < H; v++){
+      var vv = (v + 0.5) / H;
+      for (var u = 0; u < W; u++){
+        var uu = (u + 0.5) / W, z = G * uu + Hh * vv + 1, sx = (A * uu + B * vv + C) / z - 0.5, sy = (Dd * uu + E * vv + F) / z - 0.5;
+        if (sx < 0) sx = 0; if (sy < 0) sy = 0; if (sx > sw - 1.001) sx = sw - 1.001; if (sy > sh - 1.001) sy = sh - 1.001;
+        var ix = sx | 0, iy = sy | 0, fx = sx - ix, fy = sy - iy, i00 = (iy * sw + ix) * 4, i10 = i00 + 4, i01 = i00 + sw * 4, i11 = i01 + 4, oi = (v * W + u) * 4;
+        for (var c = 0; c < 3; c++) o[oi + c] = (sd[i00 + c] * (1 - fx) + sd[i10 + c] * fx) * (1 - fy) + (sd[i01 + c] * (1 - fx) + sd[i11 + c] * fx) * fy;
+        o[oi + 3] = 255;
+      }
+    }
+    ox.putImageData(od, 0, 0);
+    return out;
+  }
+  // 90° no sentido do relógio: (x, y) vai para (altura - y, x)
+  function girar90(c){
+    var w = c.naturalWidth || c.width, h = c.naturalHeight || c.height, o = document.createElement('canvas');
+    o.width = h; o.height = w;
+    var x = o.getContext('2d'); x.translate(h, 0); x.rotate(Math.PI / 2); x.drawImage(c, 0, 0);
+    return o;
+  }
+  // gira a foto e os cantos do recorte juntos (o canto de cima à esquerda continua sendo o primeiro)
+  function girarQuad(src, q){
+    var h = src.height, p = q.map(function(c){ return [h - c[1], c[0]]; });
+    return { src: girar90(src), q: [p[3], p[0], p[1], p[2]] };
+  }
+    var NC_MOLDURA = { procuracao: 'folha', rg_frente: 'cartao', cpf: 'cartao', luz: 'folha', arogo: 'cartao', outro: 'folha', cliente: false };
+    function ncCarregar(arq){ return new Promise(function(ok, erro){ var u = URL.createObjectURL(arq), im = new Image(); im.onload = function(){ URL.revokeObjectURL(u); ok(im); }; im.onerror = function(){ URL.revokeObjectURL(u); erro(new Error('Não deu para abrir a imagem ' + arq.name + '. Use JPG, PNG ou PDF.')); }; im.src = u; }); }
+    function ncArea(q){ return Math.abs((q[0][0] * q[1][1] - q[1][0] * q[0][1]) + (q[1][0] * q[2][1] - q[2][0] * q[1][1]) + (q[2][0] * q[3][1] - q[3][0] * q[2][1]) + (q[3][0] * q[0][1] - q[0][0] * q[3][1])) / 2; }
+    // aplica recorte + filtro e guarda a imagem final (blob JPEG) no item
+    function ncFinalizar(k, it){
+      var reto; try { reto = it.inteira ? it.src : endireitar(it.src, it.q); } catch(e){ reto = it.src; }
+      var modo = NC_MOLDURA[k] ? (it.semFiltro ? 'original' : NC_MOLDURA[k]) : false;
+      return tratar(reto, modo).then(function(r){ if (it.url) URL.revokeObjectURL(it.url); it.blob = r.blob; it.w = r.w; it.h = r.h; it.url = URL.createObjectURL(r.blob); return it; });
+    }
+    // foto anexada: acha o documento sozinho (como o app) e já recorta; o editor abre em seguida para conferir
+    function ncNovaImagem(k, arq){
+      return ncCarregar(arq).then(function(im){
+        var iw = im.naturalWidth, ih = im.naturalHeight, kk = Math.min(1, 2000 / Math.max(iw, ih));
+        var src = document.createElement('canvas'); src.width = Math.round(iw * kk); src.height = Math.round(ih * kk);
+        src.getContext('2d').drawImage(im, 0, 0, src.width, src.height);
+        var W = src.width, H = src.height, inteira = [[0, 0], [W, 0], [W, H], [0, H]], q = null;
+        if (k !== 'cliente'){ var det = detectar(src); q = det.q; if (q && !det.conf && ncArea(q) < W * H * 0.2) q = null; }
+        var it = { nome: arq.name, src: src, q: q || inteira, inteira: !q, semFiltro: false };
+        return ncFinalizar(k, it);
+      });
+    }
     function ncDocsVisiveis(){ return NC_DOCS.filter(function(d){ return !(ncIdent === 'cin' && d.k === 'cpf'); }); }
     function ncDocNome(d){ return d.k === 'rg_frente' && ncIdent === 'cin' ? 'CIN' : d.t; }
     function ncPintarDocs(){
       $('nc-docs').innerHTML = ncDocsVisiveis().map(function(d){
-        var l = ncArq[d.k] || [], sub = l.length ? l.length + (l.length > 1 ? ' arquivos: ' : ' arquivo: ') + l.map(function(a){ return a.name; }).join(', ') : (d.k === 'rg_frente' && ncIdent === 'cin' ? 'Carteira de Identidade Nacional, frente e verso' : d.s);
-        return '<div class="nc-doc' + (l.length ? ' ok' : '') + '"><span class="nd-t">' + esc(ncDocNome(d)) + '<small class="' + (!l.length && d.req ? 'req' : '') + '" title="' + esc(sub) + '">' + esc(sub) + '</small></span>' +
-          (l.length ? '<button type="button" class="nd-tira" data-nc-tira="' + d.k + '" title="Tirar os arquivos">Tirar</button>' : '') +
+        var l = ncArq[d.k] || [], sub = d.k === 'rg_frente' && ncIdent === 'cin' ? 'Carteira de Identidade Nacional, frente e verso' : d.s;
+        var minis = l.map(function(a, n){
+          return '<span class="nd-mini' + (a.pdf ? ' pdf' : '') + '" ' + (a.pdf ? 'title="' + esc(a.nome) + '"' : 'data-nc-ed="' + d.k + ':' + n + '" title="Clique para ajustar o recorte"') + '>' + (a.pdf ? 'PDF' : '<img alt="" src="' + a.url + '">') +
+            '<button type="button" class="nd-x" data-nc-rm="' + d.k + ':' + n + '" aria-label="Tirar este arquivo" title="Tirar este arquivo">×</button></span>';
+        }).join('');
+        return '<div class="nc-doc' + (l.length ? ' ok' : '') + '"><span class="nd-t">' + esc(ncDocNome(d)) + (l.length ? '<span class="nd-minis">' + minis + '</span>' : '<small class="' + (d.req ? 'req' : '') + '" title="' + esc(sub) + '">' + esc(sub) + '</small>') + '</span>' +
           '<button type="button" data-nc-anexar="' + d.k + '">' + (l.length ? 'Mais' : 'Anexar') + '</button></div>';
       }).join('');
       var fl = ncDocsVisiveis().filter(function(d){ return d.req && !(ncArq[d.k] || []).length; }).map(ncDocNome), fe = $('nc-falta');
@@ -4581,8 +4818,9 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       fe.textContent = fl.length ? 'Faltam: ' + (fl.length > 1 ? fl.slice(0, -1).join(', ') + ' e ' + fl[fl.length - 1] : fl[0]) : 'Documentos obrigatórios completos';
     }
     $('nc-docs').addEventListener('click', function(e){
-      var a = e.target.closest('[data-nc-anexar]'), t = e.target.closest('[data-nc-tira]');
-      if (t){ delete ncArq[t.dataset.ncTira]; ncPintarDocs(); return; }
+      var rm = e.target.closest('[data-nc-rm]'), ed = e.target.closest('[data-nc-ed]'), a = e.target.closest('[data-nc-anexar]');
+      if (rm){ var pr = rm.dataset.ncRm.split(':'), l0 = ncArq[pr[0]] || []; var x0 = l0.splice(+pr[1], 1)[0]; if (x0 && x0.url) URL.revokeObjectURL(x0.url); if (!l0.length) delete ncArq[pr[0]]; ncPintarDocs(); return; }
+      if (ed){ var pe = ed.dataset.ncEd.split(':'); ncEditar(pe[0], +pe[1]); return; }
       if (!a) return;
       ncAlvo = a.dataset.ncAnexar; var inp = $('nc-arq');
       inp.accept = ncAlvo === 'cliente' ? 'image/*' : 'image/*,application/pdf'; inp.value = ''; inp.click();
@@ -4592,9 +4830,74 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       var ok = Array.prototype.filter.call(this.files || [], function(x){ return /^image\//.test(x.type) || x.type === 'application/pdf'; });
       if (ncAlvo === 'cliente') ok = ok.filter(function(x){ return /^image\//.test(x.type); });
       if (ok.length < (this.files || []).length) toast('Só fotos (JPG, PNG) ou PDF' + (ncAlvo === 'cliente' ? ' (a foto do cliente tem que ser imagem)' : '') + '.');
-      if (ok.length) ncArq[ncAlvo] = (ncArq[ncAlvo] || []).concat(ok);
-      ncPintarDocs();
+      var k = ncAlvo, novos = [];
+      ok.reduce(function(pr, arq){
+        return pr.then(function(){
+          if (arq.type === 'application/pdf'){ (ncArq[k] = ncArq[k] || []).push({ pdf: true, file: arq, nome: arq.name }); return; }
+          return ncNovaImagem(k, arq).then(function(it){ (ncArq[k] = ncArq[k] || []).push(it); novos.push(ncArq[k].length - 1); }, function(err){ toast(err.message); });
+        });
+      }, Promise.resolve()).then(function(){
+        ncPintarDocs();
+        // abre o editor de recorte em cada foto nova, uma depois da outra
+        var fila = novos.slice(), prox = function(){ var n = fila.shift(); if (n != null) ncEditar(k, n, prox); };
+        prox();
+      });
     });
+    /* editor de recorte (como "Ajustar recorte" do app): arrastar os 4 cantos, girar, foto inteira, sem filtro */
+    var ncRec = null;
+    function ncEditar(k, n, depois){
+      var it = (ncArq[k] || [])[n]; if (!it || it.pdf){ if (depois) depois(); return; }
+      if (!ncRec){
+        ncRec = document.createElement('dialog'); ncRec.className = 'prot-card nc-rec';
+        ncRec.innerHTML = '<h3><span id="ncr-t"></span><button type="button" class="nc-x" id="ncr-x" aria-label="Fechar" title="Fechar">×</button></h3>' +
+          '<p class="ncr-dica">Arraste os cantos verdes até as pontas do documento.</p>' +
+          '<div class="ncr-area"><canvas></canvas><svg><polygon></polygon><circle r="9"></circle><circle r="9"></circle><circle r="9"></circle><circle r="9"></circle></svg></div>' +
+          '<div class="ncr-acoes"><button type="button" class="tb-btn" data-r="girar">↻ Girar</button><button type="button" class="tb-btn" data-r="inteira">Foto inteira</button><label class="ncr-filtro"><input type="checkbox" id="ncr-semfiltro"> Sem filtro</label>' +
+          '<span class="ncr-fim"><button type="button" class="tb-btn" data-r="cancelar">Cancelar</button><button type="button" class="btn primary" data-r="ok">Usar recorte</button></span></div>';
+        document.body.appendChild(ncRec);
+      }
+      var dl = ncRec, area = dl.querySelector('.ncr-area'), cv = dl.querySelector('canvas'), svg = dl.querySelector('svg'), pol = dl.querySelector('polygon'), bol = dl.querySelectorAll('circle');
+      var src = it.src, W = src.width, H = src.height, cantos = it.q.map(function(c){ return c.slice(); }), esc2 = 1, offX = 0, offY = 0, arrasta = -1, terminou = false;
+      var doc = NC_DOCS.filter(function(d){ return d.k === k; })[0];
+      $('ncr-t').textContent = ncDocNome(doc) + ' · ajustar recorte';
+      $('ncr-semfiltro').checked = !!it.semFiltro; dl.querySelector('.ncr-filtro').hidden = !NC_MOLDURA[k];
+      function desenhar(){
+        var aw = area.clientWidth, ah = area.clientHeight; esc2 = Math.min(aw / W, ah / H);
+        var dw = W * esc2, dh = H * esc2; offX = (aw - dw) / 2; offY = (ah - dh) / 2;
+        cv.width = Math.round(dw); cv.height = Math.round(dh); cv.style.left = offX + 'px'; cv.style.top = offY + 'px'; cv.style.width = dw + 'px'; cv.style.height = dh + 'px';
+        cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height); marcar();
+      }
+      function marcar(){
+        var pts = cantos.map(function(c){ return [offX + c[0] * esc2, offY + c[1] * esc2]; });
+        pol.setAttribute('points', pts.map(function(q){ return q.join(','); }).join(' '));
+        pts.forEach(function(q, i){ bol[i].setAttribute('cx', q[0]); bol[i].setAttribute('cy', q[1]); });
+      }
+      svg.onpointerdown = function(e){
+        var r = area.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, perto = 1e9;
+        cantos.forEach(function(c, i){ var dd = Math.hypot(offX + c[0] * esc2 - x, offY + c[1] * esc2 - y); if (dd < perto){ perto = dd; arrasta = i; } });
+        if (perto > 40){ arrasta = -1; return; }
+        svg.setPointerCapture(e.pointerId); e.preventDefault();
+      };
+      svg.onpointermove = function(e){
+        if (arrasta < 0) return; var r = area.getBoundingClientRect();
+        cantos[arrasta] = [Math.max(0, Math.min(W, (e.clientX - r.left - offX) / esc2)), Math.max(0, Math.min(H, (e.clientY - r.top - offY) / esc2))]; marcar();
+      };
+      svg.onpointerup = svg.onpointercancel = function(){ arrasta = -1; };
+      function sair(){ if (terminou) return; terminou = true; window.removeEventListener('resize', desenhar); if (dl.open) dl.close(); ncPintarDocs(); if (depois) setTimeout(depois, 0); }
+      function aplicar(inteira){
+        var bt = dl.querySelector('[data-r="ok"]'); bt.disabled = true; bt.textContent = 'Recortando…';
+        it.src = src; it.q = inteira ? [[0, 0], [W, 0], [W, H], [0, H]] : cantos; it.inteira = !!inteira; it.semFiltro = $('ncr-semfiltro').checked;
+        setTimeout(function(){ ncFinalizar(k, it).catch(function(){}).then(function(){ bt.disabled = false; bt.textContent = 'Usar recorte'; sair(); }); }, 30);
+      }
+      dl.querySelector('[data-r="girar"]').onclick = function(){ var g = girarQuad(src, cantos); src = g.src; cantos = g.q; W = src.width; H = src.height; desenhar(); };
+      dl.querySelector('[data-r="inteira"]').onclick = function(){ aplicar(true); };
+      dl.querySelector('[data-r="ok"]').onclick = function(){ aplicar(false); };
+      dl.querySelector('[data-r="cancelar"]').onclick = sair;
+      $('ncr-x').onclick = sair;
+      dl.oncancel = function(e){ e.preventDefault(); sair(); };
+      window.addEventListener('resize', desenhar);
+      dl.showModal(); requestAnimationFrame(desenhar);
+    }
     f.addEventListener('click', function(e){
       var b = e.target.closest('[data-nc-ident]'); if (!b) return;
       ncIdent = b.dataset.ncIdent;
@@ -4614,20 +4917,6 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     f.addEventListener('reset', function(){ $('nc-erro').hidden = true; $('nc-prog').hidden = true; $('nc-falta').hidden = false; });
 
     /* arquivos → como o aplicativo manda: PROCURAÇÃO.pdf, DOCUMENTOS PESSOAIS.pdf (RG + CPF + talão), A ROGO, OUTROS e a foto do cliente */
-    function ncImagem(file){
-      return new Promise(function(ok, falha){
-        var u = URL.createObjectURL(file), im = new Image();
-        im.onload = function(){
-          URL.revokeObjectURL(u);
-          var k = Math.min(1, 2200 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas');
-          cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
-          var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
-          ok({ url: cv.toDataURL('image/jpeg', 0.85), w: cv.width, h: cv.height, img: im });
-        };
-        im.onerror = function(){ URL.revokeObjectURL(u); falha(new Error('Não deu para abrir a imagem ' + file.name + '. Use JPG, PNG ou PDF.')); };
-        im.src = u;
-      });
-    }
     function ncB64(blob){ return new Promise(function(ok, falha){ var r = new FileReader(); r.onload = function(){ ok(String(r.result).replace(/^data:[^,]*,/, '')); }; r.onerror = function(){ falha(new Error('Não deu para ler o arquivo.')); }; r.readAsDataURL(blob); }); }
     async function ncMontar(prog){
       var GRUPOS = [
@@ -4639,24 +4928,24 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       var saida = [], mini = '', JsPDF = null;
       for (var gi = 0; gi < GRUPOS.length; gi++){
         var g = GRUPOS[gi], imgs = [], pdfs = [];
-        g.ks.forEach(function(k){ (ncArq[k] || []).forEach(function(x){ (x.type === 'application/pdf' ? pdfs : imgs).push(x); }); });
-        pdfs.forEach(function(x, i){ saida.push({ nome: g.nome + (pdfs.length === 1 && !imgs.length ? '' : ' - anexo ' + (i + 1)) + '.pdf', mime: 'application/pdf', blob: x }); });
+        g.ks.forEach(function(k){ (ncArq[k] || []).forEach(function(x){ (x.pdf ? pdfs : imgs).push(x); }); });
+        pdfs.forEach(function(x, i){ saida.push({ nome: g.nome + (pdfs.length === 1 && !imgs.length ? '' : ' - anexo ' + (i + 1)) + '.pdf', mime: 'application/pdf', blob: x.file }); });
         if (!imgs.length) continue;
         prog('Montando ' + g.nome.toLowerCase() + '…');
         if (!JsPDF) JsPDF = await loadJsPDF();
         var doc = new JsPDF({ unit: 'mm', format: 'a4' }), W = 210, H = 297, M = 8;
         for (var ii = 0; ii < imgs.length; ii++){
-          var pg = await ncImagem(imgs[ii]); if (ii) doc.addPage();
+          var pg = imgs[ii], du = 'data:image/jpeg;base64,' + await ncB64(pg.blob); if (ii) doc.addPage();
           var k = Math.min((W - 2 * M) / pg.w, (H - 2 * M) / pg.h), w = pg.w * k, h = pg.h * k;
-          doc.addImage(pg.url, 'JPEG', (W - w) / 2, (H - h) / 2, w, h);
+          doc.addImage(du, 'JPEG', (W - w) / 2, (H - h) / 2, w, h);
         }
         saida.push({ nome: g.nome + '.pdf', mime: 'application/pdf', blob: doc.output('blob') });
       }
       var fc = ncArq.cliente || [];
       for (var ci = 0; ci < fc.length; ci++){
-        var im = await ncImagem(fc[ci]);
-        saida.push({ nome: 'FOTO DO CLIENTE' + (fc.length > 1 ? ' ' + (ci + 1) : '') + '.jpg', mime: 'image/jpeg', b64: im.url.replace(/^data:[^,]*,/, '') });
-        if (!ci){ var kk = Math.min(1, 360 / Math.max(im.w, im.h)), cv = document.createElement('canvas'); cv.width = Math.round(im.w * kk); cv.height = Math.round(im.h * kk); cv.getContext('2d').drawImage(im.img, 0, 0, cv.width, cv.height); mini = cv.toDataURL('image/jpeg', 0.72); }
+        if (fc[ci].pdf) continue;
+        saida.push({ nome: 'FOTO DO CLIENTE' + (fc.length > 1 ? ' ' + (ci + 1) : '') + '.jpg', mime: 'image/jpeg', blob: fc[ci].blob });
+        if (!mini){ var im = await ncCarregar(fc[ci].blob), kk = Math.min(1, 360 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * kk); cv.height = Math.round(im.naturalHeight * kk); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); mini = cv.toDataURL('image/jpeg', 0.72); }
       }
       return { arquivos: saida, foto: mini };
     }
