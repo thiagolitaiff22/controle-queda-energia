@@ -1876,7 +1876,8 @@ a.rep-st.ok{text-decoration:none}
 .am-dia[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
 .am-row{display:grid;grid-template-columns:34px minmax(180px,1.6fr) minmax(0,1.2fr) minmax(0,.9fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
 .am-row.am-head{border-top:0;background:var(--soft);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);font-weight:600;padding-block:10px}
-.am-row .am-nm b{display:block;cursor:pointer}.am-row .am-nm small,.am-row .am-sub{color:var(--ink-3);font-size:12px}
+.am-row .am-nm b{display:block;cursor:pointer}.am-row .am-nm b:hover{text-decoration:underline}
+.am-nm2{display:flex;align-items:center;gap:10px;min-width:0}.am-nm2 > div{min-width:0;flex:1}.am-card{padding:4px 10px!important;font-size:12px!important;gap:5px;flex:none;opacity:.85}.am-card:hover{opacity:1}.am-card .i{width:13px;height:13px}.am-row .am-nm small,.am-row .am-sub{color:var(--ink-3);font-size:12px}
 .am-topo{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:18px}
 .am-topo .am-tit{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:8px}.am-topo .am-tit h2{font-size:26px;letter-spacing:-.01em}
 .am-dias.seg{display:flex;flex-wrap:wrap;margin:0}.am-dias.seg button{padding:7px 14px;font-size:13px}.am-dias.seg small{color:var(--ink-3);margin-left:4px}
@@ -1923,6 +1924,18 @@ a.rep-st.ok{text-decoration:none}
 .pix-corpo input,.pix-corpo select{box-sizing:border-box;width:100%;padding:9px 11px;border:1px solid var(--line-2);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:14px}
 .pix-pe{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--line)}
 @media (max-width:1250px){ .am-grupos{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.am-dentro > .fbar{display:none!important}
+.am-busca{min-width:300px}.am-p-acoes{align-items:center}
+.cc-aud .cc-st{display:flex;align-items:center;gap:8px}
+.ja{display:flex;flex-direction:column;gap:0;position:relative}
+.ja-p{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:10px 0;position:relative}
+.ja-p:not(:last-child)::before{content:'';position:absolute;left:13px;top:38px;bottom:-4px;width:2px;background:var(--line)}
+.ja-n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-size:12px;font-weight:700;color:var(--ink-2)}
+.ja-p.feito .ja-n{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.ja-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.ja-h b{font-size:14px}.ja-st{color:var(--ink-3);font-size:12.5px}
+.ja-p.feito .ja-st{color:var(--green)}
+.ja-b{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ja-fin{display:flex;flex-wrap:wrap;gap:16px;align-items:center;font-size:13px}
 .am-vazio{padding:30px;text-align:center;color:var(--ink-3)}
 .pt-card{border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden}
 .pt-card.perto{border-color:var(--line-2)}
@@ -6070,6 +6083,31 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       return '<li class="' + st + '"><i></i><b>' + p[0] + '</b><span>' + esc(p[1]) + '</span></li>';
     }).join('') + '</ol>';
   }
+  // card do cliente: a audiência inteira, do aviso até o cliente receber
+  function jornadaAud(p){
+    var l = p._acoes.filter(function(x){ return /^\d{4}-\d{2}-\d{2}/.test(x.audData || '') && !x.descartado; });
+    if (!l.length) return '';
+    return l.map(function(x){
+      var realiz = jaRealizada(x), ra = resAud(x), ganhou = ra === 'procedente', pago = !!(x.repasse && x.repasse.data), t = tesesDe(x), px = pixDe(x);
+      var DL = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+      var passo = function(n, nome, st, feito, corpo){ return '<div class="ja-p' + (feito ? ' feito' : '') + '"><span class="ja-n">' + (feito ? '✓' : n) + '</span><div class="ja-c"><div class="ja-h"><b>' + nome + '</b><span class="ja-st">' + st + '</span></div>' + (corpo ? '<div class="ja-b">' + corpo + '</div>' : '') + '</div></div>'; };
+      var av = x.avisado ? 'Avisado' + (x.meioAviso ? ' · ' + (MEIOS[x.meioAviso] || x.meioAviso) : '') + (x.avisadoEm ? ' · ' + fmtShort(String(x.avisadoEm).slice(0, 10)) : '') : realiz ? 'Não foi avisado' : 'Falta avisar';
+      var p1 = passo(1, 'Aviso', av, x.avisado || realiz, realiz ? '' : avisoCell(x));
+      var p2 = passo(2, 'Contestação', grupoCart(x) ? (GRUPOS_CART.filter(function(g){ return g[0] === grupoCart(x); })[0] || [])[1] + ' · ' + (liberaCli(x) === 'liberar' ? 'liberar após identificação' : 'permanecer') : 'sem análise', !!grupoCart(x),
+        '<div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '') + '</div>');
+      var rt = RES_TXT[x.resultado] || (x.concluso ? ['Concluso', 'warn'] : null);
+      var p3 = passo(3, 'Resultado', rt ? rt[0] : realiz ? 'sem resultado lançado' : 'aguardando a audiência', !!ra,
+        realiz ? '<span class="res-rap" role="group">' + CT_RES.filter(function(c){ return c[0] !== 'improcedente'; }).map(function(c){ return '<button type="button" class="r-' + c[0] + '" data-res="' + c[0] + '" data-id="' + esc(x.id) + '" aria-pressed="' + (ra === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</span>' : '');
+      var fin = '';
+      if (ganhou && isAdmin()) fin = '<div class="ja-fin"><span>Valor do cliente: <b>' + brl(valorCond(x) * (1 - FIN_ESCRITORIO)) + '</b></span>' +
+        (px ? '<button type="button" class="am-pix" data-am-pix="' + esc(x.id) + '" title="Trocar a chave Pix"><small>Pix · ' + esc(PIX_TIPOS[px.tipo] || 'Chave') + (px.titular ? ' · ' + esc(px.titular) : '') + '</small>' + esc(px.chave) + '</button>' : '<button type="button" class="tel-add" data-am-pix="' + esc(x.id) + '">+ chave Pix</button>') +
+        '<span>' + repasseCell(x) + '</span></div>';
+      var p4 = passo(4, 'Recebimento', pago ? 'Recebeu · ' + fmtShort(x.repasse.data) : ganhou ? (jaRenovou(x) ? 'a pagar · prioridade (renovou)' : 'a pagar') : ra ? 'sem indenização' : '—', pago, fin);
+      var d = x.audData.slice(0, 10);
+      return '<div class="cc-sec cc-aud"><div class="cc-st"><svg class="i"><use href="#i-cal"/></svg>Audiência · ' + fmtDate(d) + ' (' + DL[parseDate(d).getDay()] + ')' + (x.audHora ? ' às ' + esc(x.audHora) : '') + ' · ' + (x.online ? 'online' : 'presencial') +
+        (ganhou && !pago && jaRenovou(x) ? '<span class="cad-sit ok" style="margin-left:auto">Renovou · prioridade</span>' : '') + '</div><div class="ja">' + p1 + p2 + p3 + p4 + '</div></div>';
+    }).join('');
+  }
   function abrirCardCliente(chave){
     var p = clVisiveis[chave] || cliPessoas().filter(function(x){ return x._chave === chave; })[0];
     if (!p) return;
@@ -6119,6 +6157,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
           '<div class="chips">' + chipsCad(c) + '</div>' +
           '<div class="ccc-l"><span>Período: <b class="' + (c.periodo ? '' : 'falta') + '">' + esc(c.periodo || 'falta') + '</b></span><span>UC: <b class="' + (c.uc ? '' : 'falta') + '">' + esc(c.uc || 'falta') + '</b></span>' + pet + '</div>' +
         '</div>'; })() +
+      jornadaAud(p) +
       '<div class="cc-sec"><div class="cc-st">' + ico('i-scale') + (p._acoes.length > 1 ? 'Andamento · ' + p._acoes.length + ' ações' : 'Andamento do processo') + '</div><ol class="cc-tl">' + acoes + '</ol></div>' +
       '<div class="cc-sec"><div class="cc-st">' + ico('i-users') + 'Dados pessoais</div><div class="cc-g">' +
         item('i-phone', 'Telefone', tel) + item('i-cal', 'Nascimento', p.nascimento ? fmtAny(String(p.nascimento).slice(0, 10)) + (idade != null ? ' · ' + idade + ' anos' : '') : '') +
@@ -7591,7 +7630,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   });
 
   /* ---------- Audiências: Pauta (PROJUDI) · Contestações · Resultados ---------- */
-  var audModo = 'meses', pautaAberta = {}, audMes = '', audDia = '', audEtapa = 'aviso', amGrupo = '', amFin = '';
+  var audModo = 'meses', pautaAberta = {}, audMes = '', audDia = '', audEtapa = 'aviso', amGrupo = '', amFin = '', amQ = '';
   function pintarAudModo(){
     var v = state.view === 't' ? 'ct' : state.view === 'c' ? 'av' : audModo;
     Array.prototype.forEach.call(document.querySelectorAll('.aud-sub [data-aus]'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.aus === v)); });
@@ -7644,6 +7683,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       return;
     }
     if (audMes && !g[audMes]) audMes = '';
+    $('view-aud').classList.toggle('am-dentro', !!audMes && !(q || qd.length >= 3));
     if (!audMes){
       $('au-count').textContent = ks.length + (ks.length === 1 ? ' mês' : ' meses') + ' · ' + rows.length + ' clientes';
       if (!ks.length){ box.innerHTML = '<div class="am-vazio">Nenhuma audiência lançada ainda. Use "Buscar pauta no PROJUDI".</div>'; return; }
@@ -7734,9 +7774,13 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     }
     $('au-count').textContent = lista.length + (lista.length === 1 ? ' cliente' : ' clientes');
     var vazio = corpo.indexOf('am-vazio') >= 0 ? corpo : '<div class="am-vazio">Ninguém nesta etapa.</div>';
+    if (amQ){ var qq = norm(amQ), qn = digits(amQ), ok = {}; lista.forEach(function(r){ if (norm(r.nome).indexOf(qq) >= 0 || (qn.length >= 3 && (digits(r.cpf).indexOf(qn) >= 0 || digits(r.processo).indexOf(qn) >= 0))) ok[r.id] = 1; });
+      var tmp = document.createElement('div'); tmp.innerHTML = corpo; Array.prototype.forEach.call(tmp.querySelectorAll('.am-row:not(.am-head)'), function(row){ var b = row.querySelector('[data-card-id]'); if (b && !ok[b.dataset.cardId]) row.remove(); }); corpo = tmp.innerHTML; lista = lista.filter(function(r){ return ok[r.id]; }); }
+    acoes = '<div class="search am-busca"><svg class="i"><use href="#i-search"/></svg><input type="search" data-am-busca placeholder="Buscar nesta etapa (nome, CPF ou processo)" value="' + esc(amQ) + '"></div>' + acoes;
     box.innerHTML = h + '<div class="card am-painel"><div class="am-p-head"><div><h3>' + etA[1] + '</h3><span>' + etA[5] + ' · ' + lista.length + (lista.length === 1 ? ' cliente na lista' : ' clientes na lista') + '</span></div>' + (acoes ? '<div class="am-p-acoes">' + acoes + '</div>' : '') + '</div>' +
       (barra ? '<div class="am-p-barra">' + barra + '</div>' : '') + '<div class="am-list">' + (corpo && lista.length ? corpo : vazio) + '</div></div>';
   }
+  function pixDe(r){ return r.pixChave ? { chave: r.pixChave, tipo: r.pixTipo || 'cpf', titular: r.pixTitular || '' } : null; }
   var PIX_TIPOS = { cpf: 'CPF', celular: 'Celular', email: 'E-mail', aleatoria: 'Aleatória', cnpj: 'CNPJ' };
   // renovou: o mesmo CPF tem uma ação mais nova que esta (no Cadastro ou já protocolada)
   function jaRenovou(r){
@@ -7766,29 +7810,40 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     dl.showModal(); $('pix-chave').focus();
   }
   function amNum(i){ return '<span class="am-sub tnum">' + (i + 1) + '</span>'; }
-  function amNome(r){ return '<div class="am-nm"><b data-card-cpf="' + esc(r.cpf || '') + '" data-card-nome="' + esc(r.nome || '') + '" data-card-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div>'; }
+  function amNome(r){ return '<div class="am-nm am-nm2">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div><b data-card-cpf="' + esc(r.cpf || '') + '" data-card-nome="' + esc(r.nome || '') + '" data-card-id="' + esc(r.id) + '" title="Abrir o card do cliente">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div>' +
+    '<button type="button" class="btn am-card" data-card-cpf="' + esc(r.cpf || '') + '" data-card-nome="' + esc(r.nome || '') + '" data-card-id="' + esc(r.id) + '" title="Abrir o card de ' + esc(r.nome || 'cliente') + '"><svg class="i"><use href="#i-users"/></svg>Card</button></div>'; }
   function amAud(r){ return '<span class="tnum">' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + (r.audHora ? ' · ' + esc(r.audHora) : '') + '</span>' + (r.online ? ' <span class="pt-tag">online</span>' : ''); }
   $('au-pauta').addEventListener('click', function(e){
     if (audModo !== 'meses') return;
-    var m = e.target.closest('[data-am-mes]'); if (m){ audMes = m.dataset.amMes; audDia = ''; audEtapa = 'aviso'; amGrupo = ''; renderAudMeses(); window.scrollTo({ top: 0 }); return; }
+    var m = e.target.closest('[data-am-mes]'); if (m){ audMes = m.dataset.amMes; audDia = ''; audEtapa = 'aviso'; amGrupo = ''; amQ = ''; renderAudMeses(); window.scrollTo({ top: 0 }); return; }
     var et = e.target.closest('[data-am-et]'); if (et){ audEtapa = et.dataset.amEt; amGrupo = ''; renderAudMeses(); return; }
     var gr = e.target.closest('[data-am-gr]'); if (gr){ amGrupo = gr.dataset.amGr; renderAudMeses(); return; }
     var cv = e.target.closest('[data-am-conv]'); if (cv){ openConv(cv); return; }
     var fi = e.target.closest('[data-am-fin]'); if (fi){ amFin = fi.dataset.amFin; renderAudMeses(); return; }
-    var px = e.target.closest('[data-am-pix]'); if (px){ var rx = state.rows.filter(function(x){ return x.id === px.dataset.amPix; })[0]; if (rx) abrirPix(rx); return; }
+    if (audAcao(e)) return;
+    if (e.target.closest('[data-am-volta]')){ audMes = ''; audDia = ''; renderAudMeses(); return; }
+    var d = e.target.closest('[data-am-dia]'); if (d){ audDia = d.dataset.amDia; renderAudMeses(); }
+  });
+  // ações da audiência (Pix, dinheiro caiu, pagar, resultado, aviso): na lista do mês e no card do cliente
+  function audAcao(e){
+    var px = e.target.closest('[data-am-pix]'); if (px){ var rx = state.rows.filter(function(x){ return x.id === px.dataset.amPix; })[0]; if (rx) abrirPix(rx); return true; }
     var rp = e.target.closest('[data-rep]');
-    if (rp){ var rr = state.rows.filter(function(x){ return x.id === rp.dataset.id; })[0]; if (rr){ if (rp.dataset.rep === 'caiu') abrirRec(rr); else abrirRep(rr); } return; }
+    if (rp){ var rr = state.rows.filter(function(x){ return x.id === rp.dataset.id; })[0]; if (rr){ if (rp.dataset.rep === 'caiu') abrirRec(rr); else abrirRep(rr); } return true; }
     var rs0 = e.target.closest('[data-res]');
     if (rs0){
-      var r0 = state.rows.filter(function(x){ return x.id === rs0.dataset.id; })[0]; if (!r0) return;
+      var r0 = state.rows.filter(function(x){ return x.id === rs0.dataset.id; })[0]; if (!r0) return true;
       var antes = { resultado: r0.resultado || '', concluso: !!r0.concluso, comparecimento: r0.comparecimento || '' };
       var k = resAud(r0) === rs0.dataset.res ? '' : rs0.dataset.res;
       patchRow(r0.id, camposRes(k, r0)).then(function(){ toast((k ? CT_RES.filter(function(x){ return x[0] === k; })[0][1] + ': ' : 'Resultado apagado: ') + (r0.nome || ''), 'Desfazer', function(){ patchRow(r0.id, antes).catch(function(e2){ toast(errMsg(e2)); }); }); }, function(err){ toast(errMsg(err)); });
-      return;
+      return true;
     }
-    if (e.target.closest('[data-act]')) listClick(e);
-    if (e.target.closest('[data-am-volta]')){ audMes = ''; audDia = ''; renderAudMeses(); return; }
-    var d = e.target.closest('[data-am-dia]'); if (d){ audDia = d.dataset.amDia; renderAudMeses(); }
+    if (e.target.closest('[data-act]')){ listClick(e); return true; }
+    return false;
+  }
+  $('au-pauta').addEventListener('input', function(e){
+    var b = e.target.closest('[data-am-busca]'); if (!b) return;
+    amQ = b.value; var pos = b.selectionStart; renderAudMeses();
+    var n = document.querySelector('[data-am-busca]'); if (n){ n.focus(); try { n.setSelectionRange(pos, pos); } catch(x){} }
   });
   function renderAudPauta(){
     var DL = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
@@ -8441,6 +8496,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   $('dlg-cli').addEventListener('click', function(e){
     if (e.target === this || e.target.closest('[data-fechar]')) { this.close(); return; }
     var z = e.target.closest('[data-zoom]'); if (z){ z.classList.toggle('zoom'); return; }
+    if (e.target.closest('.cc-aud') && !e.target.closest('[data-act="edit"]') && audAcao(e)) return;
     var b = e.target.closest('[data-act="edit"],[data-act="visto"]'); if (!b) return;
     var r = todasRows().find(function(x){ return x.id === b.dataset.id; }); if (!r) return;
     if (b.dataset.act === 'edit'){ this.close(); openForm(r); return; }
