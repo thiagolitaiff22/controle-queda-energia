@@ -2522,7 +2522,9 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 #app #cad-list .row{grid-template-columns:28px minmax(0,1.7fr) minmax(0,.8fr) minmax(0,2.4fr) 236px!important;gap:14px!important}
 #app #cad-list .row.sel{background:var(--blue-soft)}
 .cad-ck{width:15px;height:15px;cursor:pointer}
-.per-pick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.per-pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px;align-items:end}
+.per-c{display:flex;flex-direction:column;gap:4px;min-width:0}.per-c small{font-size:11.5px;font-weight:500;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.per-pick .per-int{grid-column:1/-1}
 .per-pick input[type=date]{width:100%;min-width:0}
 .per-int{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;font-weight:500!important;font-size:13px;white-space:nowrap;cursor:pointer}
 .per-int input{width:16px!important;height:16px!important;padding:0!important}
@@ -3101,7 +3103,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       <div class="section-lbl">Processo</div>
       <div class="field full"><label for="f-proc">Nº do processo</label><input id="f-proc" class="tnum" placeholder="0000000-00.0000.8.04.2000"></div>
       <div class="field"><label for="f-uc">UC (unidade consumidora)</label><input id="f-uc" class="tnum"></div>
-      <div class="field"><label for="f-per-mes">Período da ação</label><input id="f-periodo" type="hidden"><div class="per-pick"><input id="f-per-mes" type="date" aria-label="Data de início"><label class="per-int"><input id="f-per-dia" type="checkbox"> Mês inteiro</label></div><span class="hint" id="h-per"></span></div>
+      <div class="field"><label for="f-per-mes">Período da ação</label><input id="f-periodo" type="hidden"><div class="per-pick"><span class="per-c"><small>Início</small><input id="f-per-mes" type="date" aria-label="Data de início"></span><span class="per-c"><small>Fim (vazio = até a presente data)</small><input id="f-per-fim" type="date" aria-label="Data fim"></span><label class="per-int"><input id="f-per-dia" type="checkbox"> Mês inteiro</label></div><span class="hint" id="h-per"></span></div>
       <div class="field"><label for="f-dtcad">Data do cadastro</label><input id="f-dtcad" type="date"></div>
       <div class="field"><label for="f-protocolo">Data do protocolo</label><input id="f-protocolo" type="date"><span class="hint" id="h-prot"></span></div>
       <div class="field"><label for="f-contatado">Contato para nova ação</label>
@@ -4416,30 +4418,41 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   /* Período da ação: escolhido numa lista fixa (sem digitar), sempre no formato
      "[DIA DE] MÊS DE ANO ATÉ A PRESENTE DATA". Renovação: avisa se o início não for depois do protocolo da ação anterior. */
   var MESES_PER = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
-  function perLer(t){
-    var m = String(t || '').toUpperCase().replace(/\s+/g, ' ').trim().match(/^(?:(\d{1,2})(?:º)? (?:DE )?)?([A-ZÇ]+) (?:DE )?(\d{4}) AT[ÉE] A PRESENTE DATA$/);
+  // "[DIA DE] MÊS DE ANO ATÉ A PRESENTE DATA" ou "[DIA DE] MÊS DE ANO ATÉ [DIA DE] MÊS DE ANO"
+  function perData(t){
+    var m = String(t || '').trim().match(/^(?:(\d{1,2})º? (?:DE )?)?([A-ZÇ]+) (?:DE )?(\d{4})$/);
     if (!m) return null; var mi = MESES_PER.indexOf(m[2]); if (mi < 0) return null;
     return { dia: m[1] ? +m[1] : 0, ym: m[3] + '-' + String(mi + 1).padStart(2, '0') };
   }
-  function perTexto(dia, ym){ if (!ym) return ''; var a = ym.split('-'); return (dia ? (dia === 1 ? '1º' : dia) + ' DE ' : '') + MESES_PER[+a[1] - 1] + ' DE ' + a[0] + ' ATÉ A PRESENTE DATA'; }
+  function perLer(t){
+    var u = String(t || '').toUpperCase().replace(/\s+/g, ' ').trim(), m = u.match(/^(.+?) AT[ÉE] (.+)$/); if (!m) return null;
+    var ini = perData(m[1]); if (!ini) return null;
+    if (/^A PRESENTE DATA$/.test(m[2])) return { dia: ini.dia, ym: ini.ym, fim: null };
+    var fim = perData(m[2]); if (!fim || !!fim.dia !== !!ini.dia) return null;
+    return { dia: ini.dia, ym: ini.ym, fim: fim };
+  }
+  function perUm(dia, ym){ var a = ym.split('-'); return (dia ? (dia === 1 ? '1º' : dia) + ' DE ' : '') + MESES_PER[+a[1] - 1] + ' DE ' + a[0]; }
+  function perTexto(dia, ym, fdia, fym){ if (!ym) return ''; return perUm(dia, ym) + ' ATÉ ' + (fym ? perUm(fdia, fym) : 'A PRESENTE DATA'); }
   // o seletor existe em dois lugares: ficha completa (f-per-dia/f-per-mes/f-periodo/h-per) e quadro Preencher (pc-…)
-  var perCli = {}, PER_IDS = { f: ['f-per-dia', 'f-per-mes', 'f-periodo', 'h-per'], pc: ['pc-per-dia', 'pc-per-mes', 'pc-periodo', 'pc-h-per'] };
+  var perCli = {}, PER_IDS = { f: ['f-per-dia', 'f-per-mes', 'f-periodo', 'h-per', 'f-per-fim'], pc: ['pc-per-dia', 'pc-per-mes', 'pc-periodo', 'pc-h-per', 'pc-per-fim'] };
   // id[0] = "mês inteiro" (checkbox) · id[1] = data de início (calendário) · id[2] = texto que vai na petição · id[3] = aviso
   function perMontar(r, q){
     q = q || 'f'; var id = PER_IDS[q]; perCli[q] = r || null;
     var atual = r ? String(r.periodo || '').trim() : '', lido = perLer(atual);
     $(id[1]).value = lido ? lido.ym + '-' + String(lido.dia || 1).padStart(2, '0') : '';
-    $(id[1]).max = iso(new Date());
+    $(id[4]).value = lido && lido.fim ? lido.fim.ym + '-' + String(lido.fim.dia || 1).padStart(2, '0') : '';
+    $(id[1]).max = $(id[4]).max = iso(new Date());
     $(id[0]).checked = !!lido && !lido.dia;
     $(id[2]).value = atual; $(id[2]).dataset.legado = atual && !lido ? '1' : '';
     perAviso(q);
   }
   function perAviso(q){
     q = q || 'f'; var id = PER_IDS[q], cli = perCli[q];
-    var dt = $(id[1]).value, inteiro = $(id[0]).checked, h = $(id[3]);
-    if (dt){ $(id[2]).value = perTexto(inteiro ? 0 : +dt.slice(8, 10), dt.slice(0, 7)); $(id[2]).dataset.legado = ''; }
+    var dt = $(id[1]).value, fim = $(id[4]).value, inteiro = $(id[0]).checked, h = $(id[3]);
+    if (dt){ $(id[2]).value = perTexto(inteiro ? 0 : +dt.slice(8, 10), dt.slice(0, 7), inteiro ? 0 : +fim.slice(8, 10), fim.slice(0, 7)); $(id[2]).dataset.legado = ''; }
     else if (!$(id[2]).dataset.legado) $(id[2]).value = '';
     var txt = $(id[2]).value, ant = cli ? acaoAnterior(cli) : null, erro = false;
+    if (dt && fim && fim < dt){ h.textContent = 'A data fim precisa ser depois do início.'; h.classList.add('erro'); return; }
     var msg = txt ? 'Na petição: ' + txt + ($(id[2]).dataset.legado ? ' (escolha uma data para padronizar)' : '') : 'Escolha a data de início. A petição só é gerada com o período.';
     if (ant && dt){
       var ini = inteiro ? dt.slice(0, 8) + '01' : dt, prot = String(ant.protocolo || '').slice(0, 10);
@@ -4448,7 +4461,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     }
     h.textContent = msg; h.classList.toggle('erro', erro);
   }
-  ['change', 'input'].forEach(function(ev){ document.addEventListener(ev, function(e){ var t = e.target.id; if (t === 'f-per-mes' || t === 'f-per-dia') perAviso('f'); if (t === 'pc-per-mes' || t === 'pc-per-dia') perAviso('pc'); }); });
+  ['change', 'input'].forEach(function(ev){ document.addEventListener(ev, function(e){ var t = e.target.id; if (/^f-per-(mes|dia|fim)$/.test(t)) perAviso('f'); if (/^pc-per-(mes|dia|fim)$/.test(t)) perAviso('pc'); }); });
   /* Preencher (etapa Completar dados): quadro pequeno só com o que a petição usa: CPF, endereço, UC e período */
   function abrirPreencher(r){
     var dl = $('dlg-pc');
@@ -4459,7 +4472,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         '<label>CPF<input id="pc-cpf" class="tnum" inputmode="numeric" autocomplete="off"></label>' +
         '<label>Endereço<input id="pc-end" autocomplete="off" placeholder="Rua, nº, bairro, Alvarães/AM"></label>' +
         '<label>Unidade consumidora (UC)<input id="pc-uc" class="tnum" inputmode="numeric" autocomplete="off" placeholder="607722002-38"></label>' +
-        '<label>Período da ação<input id="pc-periodo" type="hidden"><span class="per-pick"><input id="pc-per-mes" type="date" aria-label="Data de início"><span class="per-int"><input id="pc-per-dia" type="checkbox"> Mês inteiro</span></span><span class="hint" id="pc-h-per"></span></label>' +
+        '<label>Período da ação<input id="pc-periodo" type="hidden"><span class="per-pick"><span class="per-c"><small>Início</small><input id="pc-per-mes" type="date" aria-label="Data de início"></span><span class="per-c"><small>Fim (vazio = até a presente data)</small><input id="pc-per-fim" type="date" aria-label="Data fim"></span><span class="per-int"><input id="pc-per-dia" type="checkbox"> Mês inteiro</span></span><span class="hint" id="pc-h-per"></span></label>' +
         '<p class="prot-erro" hidden></p>' +
         '<div class="prot-acoes"><button type="button" class="tb-btn" id="pc-cancelar">Cancelar</button><button type="button" class="btn primary" id="pc-salvar">Gerar petição e deixar apto</button></div></form>';
       document.body.appendChild(dl);
@@ -4469,7 +4482,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       $('pc-salvar').addEventListener('click', async function(){
         var rr = todasRows().filter(function(x){ return x.id === dl.dataset.id; })[0]; if (!rr) return dl.close();
         var erro = dl.querySelector('.prot-erro'), nome = $('pc-nome').value.replace(/\s+/g, ' ').trim(), cpf = $('pc-cpf').value.trim(), end = normEnd($('pc-end').value), uc = normUC($('pc-uc').value), per = $('pc-periodo').value.trim();
-        var falha = !nome ? 'Informe o nome do cliente.' : cpf && !cpfValido(cpf) ? 'CPF inválido.' : uc && !ucValida(uc) ? 'A UC tem 9 ou 10 números, traço e mais 2 (ex.: 607722002-38).' : $('pc-h-per').classList.contains('erro') ? 'O início do período precisa ser depois do protocolo da ação anterior.' : '';
+        var falha = !nome ? 'Informe o nome do cliente.' : cpf && !cpfValido(cpf) ? 'CPF inválido.' : uc && !ucValida(uc) ? 'A UC tem 9 ou 10 números, traço e mais 2 (ex.: 607722002-38).' : $('pc-h-per').classList.contains('erro') ? $('pc-h-per').textContent : '';
         if (falha){ erro.textContent = falha; erro.hidden = false; return; }
         // salvar aqui = conferi os dados com a pasta (sai da Entrada); com tudo preenchido a petição é gerada e o cliente fica apto para protocolo
         var agora = new Date().toISOString(), p = { atualizadoEm: agora, conferirDados: false, conferidoEm: agora, etapaEm: agora };
@@ -7751,7 +7764,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var nome = $('f-nome').value.trim();
     if (/[A-ZÀ-Ý]{2}/.test(nome) && nome === nome.toUpperCase()) nome = nomeProprio(nome);
     if (!nome){ $('f-nome').focus(); toast('Informe o nome do cliente'); return; }
-    if ($('h-per').classList.contains('erro')){ $('f-per-mes').focus(); toast('Período da renovação: o início precisa ser depois do protocolo da ação anterior.'); return; }
+    if ($('h-per').classList.contains('erro')){ $('f-per-mes').focus(); toast('Período da ação: ' + $('h-per').textContent); return; }
     var prev = state.rows.find(function(r){ return r.id === state.editing; }) || {};
     var situacao = $('f-situacao').value, avisado = situacao === 'avisado';
     var avisoEm = $('f-avisoem').value || (avisado ? iso(new Date()) : '');
