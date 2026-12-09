@@ -1992,7 +1992,8 @@ body:has(#view-aud.am-dentro:not([hidden])) .ph{display:none!important}
 #view-aud .am-fin-list .btn,#view-aud .am-fin-list .res-rap button{font-size:14px!important}
 #view-aud .am-fin-list .res-rap button{padding:7px 13px!important}
 #view-aud.am-dentro .am-fin-list .row:not(.head){min-height:78px}
-#view-aud .am-fin-list .row:not([class*="am-g-"]){grid-template-columns:minmax(200px,1.5fr) minmax(170px,1fr) minmax(170px,1.1fr) 110px 320px}
+#view-aud .am-fin-list .row:not([class*="am-g-"]){grid-template-columns:minmax(190px,1.1fr) minmax(300px,1.9fr) minmax(170px,1fr) 125px 300px}
+#view-aud .am-fin-list .chips .chip.renovou{background:var(--green);color:#fff}
 #view-aud .am-fin-list .am-pix small{font-size:12px!important}
 .am-pix em{display:block;font-style:normal;font-size:13px;font-weight:600;color:var(--ink);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
 .am-pix span{display:block}
@@ -8017,7 +8018,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
           lista.map(function(r){
             var rn = jaRenovou(r), v = valorCond(r) * (1 - FIN_ESCRITORIO);
             var pix = prontoPagar(r) ? pixHtml(r) : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ Pix ou dinheiro</button>';
-            var ren = rn ? (renovStatusHtml(r) || '<span class="chip ok">Renovou</span>')
+            var ren = rn ? '<span class="chip renovou" title="Já entrou com a nova ação (identificado pelo CPF)">Renovou</span>' + renovStatusHtml(r)
               : r.naoRenova ? '<span class="nren-box"><span><span class="chip nren">Não quis renovar</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Trocar o motivo ou desfazer">alterar</button></span>' + (r.naoRenovaMotivo ? '<small class="nren-mot" title="' + esc(r.naoRenovaMotivo) + '">' + esc(r.naoRenovaMotivo) + '</small>' : '<small class="nren-mot falta">sem motivo</small>') + '</span>'
               : '<span class="am-sub">ainda não renovou</span><button type="button" class="nren-btn" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar e informar o motivo">não quis renovar</button>';
             return '<div class="row am-frow">' +
