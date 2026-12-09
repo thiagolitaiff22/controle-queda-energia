@@ -4864,10 +4864,12 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     };
   })();
   var ETAPAS_CAD = [
-    ['entrada', 'Entrada', 'conferir dados, período e gerar a petição', 1, 'Protocolo'],
+    ['entrada', 'Entrada', 'todos os clientes · conferir dados, período e gerar a petição', 1, 'Protocolo'],
     ['docs', 'Documentos pendentes', 'cobrar do prospectador', 7, 'Cobrar'],
     ['prot', 'Protocolos', 'protocolados neste mês · já têm nº do processo', 0, '']
   ];
+  // a Entrada mostra TODO cliente do Cadastro (com ou sem documentos ok); "Documentos pendentes" é um recorte de quem ainda tem falta
+  function naEtapaCad(r, k){ var p = !!String(r.processo || '').trim(); return k === 'prot' ? p : k === 'entrada' ? !p : k === 'docs' ? !p && faltaDocs(r).length > 0 : etapaCad(r) === k; }
   function etapaCad(r){
     if (String(r.processo || '').trim()) return 'prot';
     if (r.conferirDados || (!faltaDocs(r).length && !docsConferidos(r))) return 'entrada';
@@ -5727,7 +5729,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     todos.forEach(function(r){ var k = etapaCad(r), pz = prazoCad(r); if (pz === 'vencido') venc[k] = (venc[k] || 0) + 1; if (k === 'docs' && pz === 'hoje') hoje++; if (situacaoCad(r)[0] === 'pronto' && r.peticaoUrl) pront++; if (r.origem !== 'campo' && r.origem !== 'sistema') antigos++; });
     var nVenc = Object.keys(venc).reduce(function(a, k){ return a + venc[k]; }, 0);
     var itens = [];
-    ETAPAS_CAD.forEach(function(e){ var n = todos.filter(function(r){ return etapaCad(r) === e[0]; }).length; if (n && e[0] !== 'pronto') itens.push('<li><b>' + n + '</b> em ' + e[1] + '</li>'); });
+    ETAPAS_CAD.forEach(function(e){ var n = todos.filter(function(r){ return naEtapaCad(r, e[0]); }).length; if (n && e[0] !== 'pronto') itens.push('<li><b>' + n + '</b> em ' + e[1] + '</li>'); });
     if (pront) itens.push('<li><b>' + pront + (pront === 1 ? ' pronto' : ' prontos') + '</b>: dá para rodar o robô em lote agora</li>');
     if (antigos) itens.push('<li><b>' + antigos + (antigos === 1 ? ' antigo' : ' antigos') + '</b> (antes do app) aguardando triagem</li>');
     box.innerHTML = '<div class="card cad-rk"><h3>Prospectadores · ' + esc(nomeMes) + '</h3>' +
@@ -5747,7 +5749,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var nFaltaC = todos.filter(docsPendentes).length;
     var cardC = function(ico, rot, n, cap, cor, filtro){ return '<div class="card stat cad-filtro' + (cadSit === filtro ? ' ativo' : '') + '" role="button" tabindex="0" aria-pressed="' + (cadSit === filtro) + '" data-cad-filtro="' + filtro + '" title="Mostrar na lista" data-cor-fixa="1" style="--cor-linha:var(' + cor + ')"><div class="stat-h"><svg class="i"><use href="#' + ico + '"/></svg>' + rot + '</div><div class="stat-v tnum">' + n + '</div><div class="stat-c">' + cap + '</div><div class="stat-viz"></div></div>'; };
     var porEt = {}, venc = {}, hoje = {};
-    todos.forEach(function(r){ var k = etapaCad(r), pz = prazoCad(r); porEt[k] = (porEt[k] || 0) + 1; if (pz === 'vencido') venc[k] = (venc[k] || 0) + 1; if (pz === 'hoje') hoje[k] = (hoje[k] || 0) + 1; });
+    todos.forEach(function(r){ var pz = prazoCad(r); ETAPAS_CAD.forEach(function(e){ var k = e[0]; if (!naEtapaCad(r, k)) return; porEt[k] = (porEt[k] || 0) + 1; if (pz === 'vencido') venc[k] = (venc[k] || 0) + 1; if (pz === 'hoje') hoje[k] = (hoje[k] || 0) + 1; }); });
     var mes = new Date().toISOString().slice(0, 7), protRows = todasRows().filter(function(r){ return !r.descartado && String(r.processo || '').trim() && String(r.protocolo || '').slice(0, 7) === mes; });
     porEt.prot = protRows.length;
     var nProt = todasRows().filter(function(r){ return String(r.processo || '').trim() && String(r.protocolo || '').slice(0, 7) === mes; }).length;
@@ -5772,13 +5774,13 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     $('cad-stats').querySelectorAll('.cf-et').forEach(function(el){ el.classList.toggle('on', el.dataset.cadFiltro === cadSit); });
     var base = etAtual === 'prot' ? protRows : todos;
     var lista = base.filter(function(r){
-      if (etapaCad(r) !== etAtual) return false;
+      if (!naEtapaCad(r, etAtual)) return false;
       if (cadSeg === 'vencidos' && prazoCad(r) !== 'vencido') return false;
       if (cadSeg === 'hoje' && prazoCad(r) !== 'hoje') return false;
       if (cadProsp && String(r.responsavelId || '') !== (cadProsp === '-' ? '' : cadProsp)) return false;
       return buscaCliente(r, cadQ) || (cadQ && norm(prospName(r.responsavelId)).indexOf(norm(cadQ)) >= 0);
     }).sort(function(a, b){ return horasParado(b) - horasParado(a); });
-    var naEtapa = base.filter(function(r){ return etapaCad(r) === etAtual; });
+    var naEtapa = base.filter(function(r){ return naEtapaCad(r, etAtual); });
     var nV = naEtapa.filter(function(r){ return prazoCad(r) === 'vencido'; }).length, nH = naEtapa.filter(function(r){ return prazoCad(r) === 'hoje'; }).length;
     $('cad-seg').innerHTML = [['', 'Todos', naEtapa.length], ['vencidos', 'Vencidos', nV], ['hoje', 'Vencem hoje', nH]].map(function(o){ return '<button type="button" data-cad-seg="' + o[0] + '" aria-pressed="' + (cadSeg === o[0]) + '">' + o[1] + (o[0] ? ' <b class="tnum">' + o[2] + '</b>' : '') + '</button>'; }).join('');
     var pr = $('cad-prosp'), usados = {}; todos.forEach(function(r){ usados[r.responsavelId || '-'] = 1; });
@@ -5862,7 +5864,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var ids = Object.keys(cadSel), rs = todasRows().filter(function(r){ return cadSel[r.id]; });
     if (!rs.length) return;
     if (b.dataset.lote === 'conferido'){
-      var alvo = rs.filter(function(r){ return etapaCad(r) === 'entrada'; }); if (!alvo.length) return toast('Nenhum dos selecionados está na Entrada.');
+      var alvo = rs.filter(function(r){ return naEtapaCad(r, 'entrada'); }); if (!alvo.length) return toast('Nenhum dos selecionados está na Entrada.');
       b.disabled = true; var agora = new Date().toISOString();
       try { for (var i = 0; i < alvo.length; i++){ var p = { conferirDados: false, etapaEm: agora, conferidoEm: agora, atualizadoEm: agora }; if (!faltaDocs(alvo[i]).length) p.docsCompletos = true; await patchRow(alvo[i].id, p); } toast(alvo.length + (alvo.length === 1 ? ' cliente conferido.' : ' clientes conferidos.')); cadSel = {}; renderCad(); }
       catch(err){ toast(errMsg(err)); } finally { b.disabled = false; }
