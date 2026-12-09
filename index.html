@@ -2470,7 +2470,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 
 /* funil do Cadastro (5 etapas) */
 .cad-funil{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;margin-bottom:6px}
-.cf-et{position:relative;padding:14px 16px 38px;border-right:1px solid var(--line);cursor:pointer;min-width:0}
+.cf-et{position:relative;padding:14px 16px;border-right:1px solid var(--line);cursor:pointer;min-width:0}
 .cf-et.fim{border-right:0;cursor:default}
 .cf-et:not(.fim):hover{background:var(--hover)}
 .cf-et.on{background:var(--soft);box-shadow:inset 0 -3px 0 var(--primary)}
@@ -2500,9 +2500,12 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 .cad-lote{display:inline-flex;align-items:center;gap:8px;margin-left:auto;font-size:12.5px;color:var(--ink-3)}
 .cad-lote[hidden]{display:none}
 .cad-lote .btn{height:36px}
-#app #cad-list .row{grid-template-columns:28px minmax(0,1.7fr) minmax(0,.8fr) minmax(0,2.2fr) 90px 236px!important;gap:14px!important}
+#app #cad-list .row{grid-template-columns:28px minmax(0,1.7fr) minmax(0,.8fr) minmax(0,2.4fr) 236px!important;gap:14px!important}
 #app #cad-list .row.sel{background:var(--blue-soft)}
 .cad-ck{width:15px;height:15px;cursor:pointer}
+.per-pick{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px}
+.per-pick select{width:100%;min-width:0}
+#h-per.erro{color:var(--red)}
 .c-cli{min-width:0;display:flex;flex-wrap:wrap;align-items:center;column-gap:8px}
 .c-cli b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .c-cli small{flex-basis:100%;color:var(--ink-3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2711,7 +2714,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         <div class="fbar">
           <div class="search tb-busca"><svg class="i"><use href="#i-search"/></svg><input id="cad-q" type="search" autocomplete="off" placeholder="Buscar por nome, CPF ou endereço"></div>
           <select id="cad-sit" class="tb-sel" aria-label="Situação do cadastro"></select>
-          <div class="cad-seg" id="cad-seg" role="group" aria-label="Prazo"></div>
+          <div class="cad-seg" id="cad-seg" role="group" aria-label="Prazo" hidden style="display:none"></div>
           <select id="cad-prosp" class="tb-sel" aria-label="Prospectador"></select>
           <button type="button" class="tb-btn cad-novo" id="cad-novo"><svg class="i"><use href="#i-plus"/></svg>Novo cliente</button>
           <span class="cad-lote" id="cad-lote" hidden><span></span><button type="button" class="btn" data-lote="conferido">Conferido</button><button type="button" class="btn" data-lote="cobrar">Cobrar</button></span>
@@ -3077,7 +3080,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       <div class="section-lbl">Processo</div>
       <div class="field full"><label for="f-proc">Nº do processo</label><input id="f-proc" class="tnum" placeholder="0000000-00.0000.8.04.2000"></div>
       <div class="field"><label for="f-uc">UC (unidade consumidora)</label><input id="f-uc" class="tnum"></div>
-      <div class="field"><label for="f-periodo">Período da ação</label><input id="f-periodo"></div>
+      <div class="field"><label for="f-per-mes">Período da ação</label><input id="f-periodo" type="hidden"><div class="per-pick"><select id="f-per-dia" aria-label="Dia de início"></select><select id="f-per-mes" aria-label="Mês de início"></select></div><span class="hint" id="h-per"></span></div>
       <div class="field"><label for="f-dtcad">Data do cadastro</label><input id="f-dtcad" type="date"></div>
       <div class="field"><label for="f-protocolo">Data do protocolo</label><input id="f-protocolo" type="date"><span class="hint" id="h-prot"></span></div>
       <div class="field"><label for="f-contatado">Contato para nova ação</label>
@@ -4389,6 +4392,42 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   }
   /* funil do Cadastro: 1 Entrada (conferir) → 2 Falta documento (com o prospectador) → 3 Completar dados → 4 Pronto → 5 Protocolado
      renovação: só o talão de luz atualizado é cobrado (faltaDocs já filtra) */
+  /* Período da ação: escolhido numa lista fixa (sem digitar), sempre no formato
+     "[DIA DE] MÊS DE ANO ATÉ A PRESENTE DATA". Renovação: avisa se o início não for depois do protocolo da ação anterior. */
+  var MESES_PER = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
+  function perLer(t){
+    var m = String(t || '').toUpperCase().replace(/\s+/g, ' ').trim().match(/^(?:(\d{1,2})(?:º)? (?:DE )?)?([A-ZÇ]+) (?:DE )?(\d{4}) AT[ÉE] A PRESENTE DATA$/);
+    if (!m) return null; var mi = MESES_PER.indexOf(m[2]); if (mi < 0) return null;
+    return { dia: m[1] ? +m[1] : 0, ym: m[3] + '-' + String(mi + 1).padStart(2, '0') };
+  }
+  function perTexto(dia, ym){ if (!ym) return ''; var a = ym.split('-'); return (dia ? dia + ' DE ' : '') + MESES_PER[+a[1] - 1] + ' DE ' + a[0] + ' ATÉ A PRESENTE DATA'; }
+  var perCli = null;
+  function perMontar(r){
+    perCli = r || null;
+    var atual = r ? String(r.periodo || '').trim() : '', lido = perLer(atual), hoje = new Date(), opts = [];
+    for (var y = hoje.getFullYear(), mm = hoje.getMonth(); y > 2024; mm--){ if (mm < 0){ mm = 11; y--; if (y < 2025) break; } opts.push(y + '-' + String(mm + 1).padStart(2, '0')); }
+    $('f-per-dia').innerHTML = '<option value="0">Mês inteiro</option>' + Array.from({ length: 31 }, function(_, i){ return '<option value="' + (i + 1) + '">Dia ' + (i + 1) + '</option>'; }).join('');
+    $('f-per-mes').innerHTML = '<option value="">Escolher o mês…</option>' + (atual && !lido ? '<option value="__x">' + esc(atual) + '</option>' : '') +
+      opts.map(function(ym){ var a = ym.split('-'); return '<option value="' + ym + '">' + MESES_PER[+a[1] - 1].charAt(0) + MESES_PER[+a[1] - 1].slice(1).toLowerCase() + ' de ' + a[0] + '</option>'; }).join('');
+    if (lido && opts.indexOf(lido.ym) < 0){ var a = lido.ym.split('-'); $('f-per-mes').insertAdjacentHTML('beforeend', '<option value="' + lido.ym + '">' + MESES_PER[+a[1] - 1] + ' de ' + a[0] + '</option>'); }
+    $('f-per-dia').value = lido ? String(lido.dia) : '0';
+    $('f-per-mes').value = lido ? lido.ym : atual ? '__x' : '';
+    $('f-periodo').value = atual;
+    perAviso();
+  }
+  function perAviso(){
+    var ym = $('f-per-mes').value, dia = +$('f-per-dia').value, h = $('h-per');
+    $('f-per-dia').disabled = ym === '__x';
+    if (ym !== '__x') $('f-periodo').value = perTexto(dia, ym);
+    var txt = $('f-periodo').value, ant = perCli ? acaoAnterior(perCli) : null, msg = txt ? txt : 'A petição só é gerada com o período escolhido.', erro = false;
+    if (ant && ym && ym !== '__x'){
+      var ini = ym + '-' + String(dia || 1).padStart(2, '0'), prot = String(ant.protocolo || '').slice(0, 10);
+      msg = 'Renovação · ação anterior: ' + (ant.periodo || 'sem período') + (prot ? ', protocolada em ' + fmtDate(prot) : '') + '.';
+      if (prot && ini <= prot && !String(perCli.processo || '').trim()){ erro = true; msg += ' O início precisa ser depois do protocolo anterior.'; }
+    }
+    h.textContent = msg; h.classList.toggle('erro', erro);
+  }
+  document.addEventListener('change', function(e){ if (e.target.id === 'f-per-mes' || e.target.id === 'f-per-dia') perAviso(); });
   var ETAPAS_CAD = [
     ['entrada', 'Entrada', 'conferir dados x documentos', 1, 'Conferido'],
     ['docs', 'Falta documento', 'com o prospectador', 7, 'Cobrar'],
@@ -5249,8 +5288,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     todos.forEach(function(r){ var k = etapaCad(r), pz = prazoCad(r); if (pz === 'vencido') venc[k] = (venc[k] || 0) + 1; if (k === 'docs' && pz === 'hoje') hoje++; if (k === 'pronto') pront++; if (r.origem !== 'campo' && r.origem !== 'sistema') antigos++; });
     var nVenc = Object.keys(venc).reduce(function(a, k){ return a + venc[k]; }, 0);
     var itens = [];
-    itens.push(nVenc ? '<li><b>' + nVenc + (nVenc === 1 ? ' vencido' : ' vencidos') + '</b>: ' + ETAPAS_CAD.filter(function(e){ return venc[e[0]]; }).map(function(e){ return venc[e[0]] + ' em ' + e[1]; }).join(' e ') + '</li>' : '<li><b>Nenhum vencido</b>: tudo dentro do prazo</li>');
-    if (hoje) itens.push('<li><b>' + hoje + (hoje === 1 ? ' cobrança' : ' cobranças') + '</b> de documento vence' + (hoje === 1 ? '' : 'm') + ' hoje</li>');
+    ETAPAS_CAD.forEach(function(e){ var n = todos.filter(function(r){ return etapaCad(r) === e[0]; }).length; if (n && e[0] !== 'pronto') itens.push('<li><b>' + n + '</b> em ' + e[1] + '</li>'); });
     if (pront) itens.push('<li><b>' + pront + (pront === 1 ? ' pronto' : ' prontos') + '</b>: dá para rodar o robô em lote agora</li>');
     if (antigos) itens.push('<li><b>' + antigos + (antigos === 1 ? ' antigo' : ' antigos') + '</b> (antes do app) aguardando triagem</li>');
     box.innerHTML = '<div class="card cad-rk"><h3>Prospectadores · ' + esc(nomeMes) + '</h3>' +
@@ -5276,8 +5314,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     $('cad-stats').innerHTML = ETAPAS_CAD.map(function(e, n){
       var k = 'etapa:' + e[0], v = venc[e[0]] || 0, h = hoje[e[0]] || 0;
       return '<div class="cf-et' + (cadSit === k ? ' on' : '') + '" role="button" tabindex="0" data-cad-filtro="' + k + '" title="Mostrar só esta etapa">' +
-        '<div class="cf-t"><b>' + (n + 1) + '</b>' + e[1] + '</div><div class="cf-n tnum">' + (porEt[e[0]] || 0) + '</div><div class="cf-d">' + e[2] + ' · prazo ' + e[3] + (e[3] === 1 ? ' dia' : ' dias') + '</div>' +
-        (v ? '<span class="cf-v r">' + v + (v === 1 ? ' vencido' : ' vencidos') + '</span>' : h ? '<span class="cf-v a">' + h + ' vence' + (h === 1 ? '' : 'm') + ' hoje</span>' : (porEt[e[0]] ? '<span class="cf-v g">em dia</span>' : '')) + '</div>';
+        '<div class="cf-t"><b>' + (n + 1) + '</b>' + e[1] + '</div><div class="cf-n tnum">' + (porEt[e[0]] || 0) + '</div><div class="cf-d">' + e[2] + '</div></div>';
     }).join('') + '<div class="cf-et fim"><div class="cf-t"><b>5</b>Protocolados</div><div class="cf-n tnum">' + nProt + '</div><div class="cf-d">neste mês · saem do Cadastro</div></div>';
     var nFalta = todos.filter(docsPendentes).length;
     // quantos clientes têm cada falta (para o filtro "O que falta")
@@ -5321,7 +5358,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       '<button type="button" class="btn" data-cad-ia="1">' + (cadSit === 'ia' ? 'Ver todos' : 'Ver só esses') + '</button>';
     var et = ETAPAS_CAD.filter(function(e){ return e[0] === etAtual; })[0];
     var aptos = etAtual === 'pronto' && roboExtensaoOk() ? lista.filter(function(r){ return !roboProblemas(r).length && !roboAtivo(r); }).length : 0;
-    var html = '<div class="row head"><div><input type="checkbox" class="cad-ck" data-cad-todos aria-label="Selecionar todos"' + (lista.length && lista.every(function(r){ return cadSel[r.id]; }) ? ' checked' : '') + '></div><div>Cliente</div><div>Prospectador</div><div>Conferência</div><div>Na etapa</div><div class="c-act">' +
+    var html = '<div class="row head"><div><input type="checkbox" class="cad-ck" data-cad-todos aria-label="Selecionar todos"' + (lista.length && lista.every(function(r){ return cadSel[r.id]; }) ? ' checked' : '') + '></div><div>Cliente</div><div>Prospectador</div><div>Conferência</div><div class="c-act">' +
       (etAtual === 'pronto' && !roboExtensaoOk() ? '<button type="button" class="linkbtn" data-robo-instalar>Instalar o robô de protocolo</button>' : aptos ? '<button type="button" class="linkbtn" data-robo-lote>' + ROBO_ICO + 'Robô: protocolar ' + aptos + '</button>' : '') + '</div></div>';
     if (!lista.length) html += '<div class="empty">' + (naEtapa.length ? 'Nenhum cliente neste filtro.' : 'Nenhum cliente em ' + et[1] + '.') + '</div>';
     lista.slice(0, 300).forEach(function(r){
@@ -5332,7 +5369,6 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         '<div class="c-cli"><b>' + esc(r.nome) + '</b>' + (ehRenovacao(r) ? '<span class="tag-renov">Renovação</span>' : '') + '<small>' + esc((r.cpf ? 'CPF ' + r.cpf : 'sem CPF') + (bairro ? ' · ' + bairro : '')) + '</small></div>' +
         '<div class="c-pr">' + esc(prospName(r.responsavelId) || 'Escritório') + '</div>' +
         '<div class="chips">' + chipsCad(r) + '</div>' +
-        '<div><span class="parado ' + prazoCad(r) + '" title="Parado desde a última mudança">' + paradoTxt(r) + '</span></div>' +
         '<div class="c-act">' + pasta + acaoCad(r) + '</div>' +
       '</div>';
     });
@@ -7585,7 +7621,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     $('f-meio').value = r && r.meioAviso ? r.meioAviso : '';
     $('f-proc').value = r ? r.processo || '' : '';
     $('f-uc').value = r ? r.uc || '' : '';
-    $('f-periodo').value = r ? r.periodo || '' : '';    $('f-tese').value = r ? r.tese || '' : '';
+    perMontar(r);    $('f-tese').value = r ? r.tese || '' : '';
     $('f-protocolo').value = r ? r.protocolo || '' : ''; // protocolo só quando o processo for protocolado no PROJUDI
     $('f-dtcad').value = r ? (r.dataCadastro || String(r.criadoEm || '').slice(0, 10)) : iso(new Date()); // cadastro inicial: hoje
     $('f-contatado').value = r && r.contatadoRetorno ? 'sim' : '';
@@ -7632,6 +7668,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var nome = $('f-nome').value.trim();
     if (/[A-ZÀ-Ý]{2}/.test(nome) && nome === nome.toUpperCase()) nome = nomeProprio(nome);
     if (!nome){ $('f-nome').focus(); toast('Informe o nome do cliente'); return; }
+    if ($('h-per').classList.contains('erro')){ $('f-per-mes').focus(); toast('Período da renovação: o início precisa ser depois do protocolo da ação anterior.'); return; }
     var prev = state.rows.find(function(r){ return r.id === state.editing; }) || {};
     var situacao = $('f-situacao').value, avisado = situacao === 'avisado';
     var avisoEm = $('f-avisoem').value || (avisado ? iso(new Date()) : '');
@@ -7961,7 +7998,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   var VIEWS = { g: ['tab-painel', 'view-painel'], l: ['tab-lista', 'view-lista'], d: ['tab-cad', 'view-cad'], n: ['tab-novo', 'view-novo'], c: ['tab-clientes', 'view-clientes'], f: ['tab-fin', 'view-fin'], r: ['tab-ret', 'view-ret'], t: ['tab-ct', 'view-ct'], h: ['tab-aud', 'view-aud'], e: ['tab-equipe', 'view-equipe'], i: ['tab-integ', 'view-integ'] };
   var TITULOS = {
     g: ['Painel', 'Visão geral da Queda de Energia por leva (cada leva é um mutirão de audiências): resultados, renovação e todos os clientes'],
-    d: ['Cadastro', 'Do cadastro ao protocolo · cada etapa tem dono e prazo'],
+    d: ['Cadastro', 'Do cadastro ao protocolo · cada etapa tem dono'],
     n: ['Novo cliente', 'Mesmo cadastro do aplicativo: dados do cliente e documentos'],
     c: ['Audiências', 'Avisos: quem já foi avisado da audiência, quem falta e convites para quem não tem telefone'],
     a: ['Audiências', 'Pauta por dia, avisos e convites'],
