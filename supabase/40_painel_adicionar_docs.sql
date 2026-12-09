@@ -1,4 +1,4 @@
--- Painel: "Adicionar" cliente com anexo dos documentos, pelo mesmo caminho do aplicativo (09/12/2026).
+-- Painel: "Adicionar" cliente com anexo dos documentos, pelo mesmo caminho do aplicativo (09/12/2026, já aplicado).
 -- O painel envia os arquivos para o script do Google (ações "arquivo" e "fechar", as mesmas do aplicativo),
 -- que cria a pasta em CLIENTES › PENDENTES DE PROTOCOLO, monta os PDFs e registra o cliente.
 -- Para isso o painel precisa de um token de envio: o do prospectador escolhido (o mesmo do link dele,
