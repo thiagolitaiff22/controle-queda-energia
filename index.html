@@ -1876,6 +1876,20 @@ a.rep-st.ok{text-decoration:none}
 .am-row{display:grid;grid-template-columns:34px minmax(180px,1.6fr) minmax(0,1.2fr) minmax(0,.9fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
 .am-row.am-head{border-top:0;background:var(--soft);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);font-weight:600;padding-block:10px}
 .am-row .am-nm b{display:block;cursor:pointer}.am-row .am-nm small,.am-row .am-sub{color:var(--ink-3);font-size:12px}
+.am-funil{grid-template-columns:repeat(4,minmax(0,1fr))!important;margin-bottom:14px}
+.am-et{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;border:0;border-right:1px solid var(--line);background:none;padding:16px 20px}.am-et:last-child{border-right:0}.am-et.on{background:var(--soft)}
+.am-et-h{display:flex;align-items:center;gap:8px;font-weight:600}.am-n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--soft);font-size:11px}
+.am-et.on .am-n{background:var(--blue);color:#fff}.am-et-v{font-size:13px}.am-et-v.warn{color:var(--amber)}.am-et-v.ok{color:var(--green)}
+.am-barra{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:4px 0 14px}
+.am-grupos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;width:100%}
+.am-gr{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 14px;font:inherit;color:var(--ink);cursor:pointer}
+.am-gr[aria-pressed="true"]{border-color:var(--blue)}.am-gr-t{font-size:12.5px;font-weight:600;display:flex;gap:6px}.am-gr-t b{color:var(--ink-3)}.am-gr-v{font-size:22px;font-weight:700}
+.am-gr .ct-cart-tag{color:#fff;font-size:11px;padding:2px 8px;border-radius:5px}
+.am-row.am-c-av{grid-template-columns:34px minmax(180px,1.6fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1.2fr)}
+.am-row.am-c-ct{grid-template-columns:34px minmax(180px,1.4fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,1.5fr) minmax(0,1.5fr) 80px}
+.am-row.am-c-res{grid-template-columns:34px minmax(180px,1.4fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,1.2fr) minmax(0,1.6fr)}
+.am-row.am-c-fin{grid-template-columns:34px minmax(180px,1.5fr) minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.7fr) minmax(0,1.6fr)}
+@media (max-width:1250px){ .am-grupos{grid-template-columns:repeat(3,minmax(0,1fr))} }
 .am-vazio{padding:30px;text-align:center;color:var(--ink-3)}
 .pt-card{border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden}
 .pt-card.perto{border-color:var(--line-2)}
@@ -7544,7 +7558,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   });
 
   /* ---------- Audiências: Pauta (PROJUDI) · Contestações · Resultados ---------- */
-  var audModo = 'meses', pautaAberta = {}, audMes = '', audDia = '';
+  var audModo = 'meses', pautaAberta = {}, audMes = '', audDia = '', audEtapa = 'aviso', amGrupo = '';
   function pintarAudModo(){
     var v = state.view === 't' ? 'ct' : state.view === 'c' ? 'av' : audModo;
     Array.prototype.forEach.call(document.querySelectorAll('.aud-sub [data-aus]'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.aus === v)); });
@@ -7618,17 +7632,72 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     }
     var rs = g[audMes], cont = {}; rs.forEach(function(r){ var d = r.audData.slice(0, 10); cont[d] = (cont[d] || 0) + 1; });
     if (audDia && !cont[audDia]) audDia = '';
-    var lista = rs.filter(function(r){ return !audDia || r.audData.slice(0, 10) === audDia; }).sort(amOrdem);
-    $('au-count').textContent = lista.length + (lista.length === 1 ? ' cliente' : ' clientes');
-    box.innerHTML = '<button type="button" class="am-volta" data-am-volta>‹ Todos os meses</button>' +
+    var doDia = rs.filter(function(r){ return !audDia || r.audData.slice(0, 10) === audDia; }).sort(amOrdem);
+    // as 4 etapas do mês: aviso → contestação → resultado → financeiro
+    var nAv = doDia.filter(function(r){ return !jaRealizada(r) && !r.avisado; }).length;
+    var nCt = doDia.filter(function(r){ return !grupoCart(r); }).length;
+    var nRes = doDia.filter(function(r){ return jaRealizada(r) && !resAud(r); }).length;
+    var ganhos = doDia.filter(function(r){ return resAud(r) === 'procedente'; }), nFin = ganhos.filter(function(r){ return !(r.repasse && r.repasse.data); }).length;
+    var ET = [['aviso', 'Aviso', nAv ? nAv + ' a avisar' : 'todos avisados', nAv], ['contest', 'Contestação', nCt ? nCt + ' sem análise' : 'todas analisadas', nCt], ['res', 'Resultado', nRes ? nRes + ' sem resultado' : 'todos lançados', nRes], ['fin', 'Financeiro', ganhos.length ? (nFin ? nFin + ' a pagar' : 'todos pagos') : 'nenhum procedente', nFin]];
+    var h = '<button type="button" class="am-volta" data-am-volta>‹ Todos os meses</button>' +
       '<div class="am-tit"><h2>' + nomeMes(audMes) + '</h2><span>· ' + rs.length + ' clientes</span></div>' +
       '<div class="am-dias"><button type="button" class="am-dia" data-am-dia="" aria-pressed="' + !audDia + '">Todos os dias</button>' +
       Object.keys(cont).sort().map(function(d){ return '<button type="button" class="am-dia tnum" data-am-dia="' + d + '" aria-pressed="' + (audDia === d) + '">' + fmtDate(d).slice(0, 5) + ' · ' + cont[d] + '</button>'; }).join('') + '</div>' +
-      '<div class="card list">' + AM_HEAD + lista.map(function(r, i){ return amLinha(r, i + 1); }).join('') + '</div>';
+      '<div class="cad-funil am-funil">' + ET.map(function(e, i){ return '<button type="button" class="cf-et am-et' + (audEtapa === e[0] ? ' on' : '') + '" data-am-et="' + e[0] + '"><span class="am-et-h"><b class="am-n">' + (i + 1) + '</b>' + e[1] + '</span><span class="am-et-v ' + (e[3] ? 'warn' : 'ok') + '">' + e[2] + '</span></button>'; }).join('') + '</div>';
+    var lista = doDia, corpo = '', barra = '';
+    if (audEtapa === 'aviso'){
+      var conv = doDia.filter(precisaConvite); state.convList = conv;
+      barra = '<button type="button" class="btn" data-am-conv' + (conv.length ? '' : ' disabled') + '><svg class="i"><use href="#i-file"/></svg>Gerar convites (' + conv.length + ')</button>';
+      var av = doDia.filter(function(r){ return r.avisado; }).length;
+      barra += '<span class="am-sub">' + av + ' de ' + doDia.length + ' avisados</span>';
+      corpo = '<div class="am-row am-head am-c-av"><span>#</span><span>Cliente</span><span>Telefone</span><span>Audiência</span><span>Responsável</span><span>Aviso</span></div>' +
+        lista.map(function(r, i){ return '<div class="am-row am-c-av">' + amNum(i) + amNome(r) + '<span>' + telCell(r) + '</span><span>' + amAud(r) + '</span><span class="am-sub">' + esc(primeiroUltimo(prospName(respAviso(r)) || '') || '—') + '</span><span>' + avisoCell(r) + '</span></div>'; }).join('');
+    } else if (audEtapa === 'contest'){
+      var gc = {}, sem = 0; GRUPOS_CART.forEach(function(x){ gc[x[0]] = 0; }); doDia.forEach(function(r){ var k = grupoCart(r); if (k) gc[k]++; else sem++; });
+      if (amGrupo && amGrupo !== 'sem' && !gc[amGrupo]) amGrupo = '';
+      barra = '<div class="am-grupos">' + GRUPOS_CART.map(function(x, i){ return '<button type="button" class="am-gr" data-am-gr="' + x[0] + '" aria-pressed="' + (amGrupo === x[0]) + '"><span class="am-gr-t"><b>' + (i + 1) + '</b>' + x[1] + '</span><span class="am-gr-v tnum">' + gc[x[0]] + '</span><span class="ct-cart-tag ' + (x[3] === 'liberar' ? 'lib' : 'perm') + '">' + (x[3] === 'liberar' ? 'Liberar' : 'Permanecer') + '</span></button>'; }).join('') +
+        '<button type="button" class="am-gr" data-am-gr="sem" aria-pressed="' + (amGrupo === 'sem') + '"><span class="am-gr-t">Sem análise</span><span class="am-gr-v tnum">' + sem + '</span><span class="am-sub">lançar as alegações</span></button></div>';
+      lista = doDia.filter(function(r){ return !amGrupo || (amGrupo === 'sem' ? !grupoCart(r) : grupoCart(r) === amGrupo); });
+      corpo = '<div class="am-row am-head am-c-ct"><span>#</span><span>Cliente</span><span>Processo</span><span>Audiência</span><span>Alegações da contestação</span><span>Grupo</span><span></span></div>' +
+        lista.map(function(r, i){ var t = tesesDe(r); return '<div class="am-row am-c-ct">' + amNum(i) + amNome(r) + '<span class="am-sub tnum">' + esc(r.processo || '') + '</span><span>' + amAud(r) + '</span><div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span class="al">Sem tese</span>') + '</div><span>' + grupoCel(r) + '</span><span><button type="button" class="btn" data-act="edit" data-id="' + esc(r.id) + '">Editar</button></span></div>'; }).join('');
+    } else if (audEtapa === 'res'){
+      var cr = { procedente: 0, conclusos: 0, faltou: 0, improcedente: 0, '': 0 }; doDia.forEach(function(r){ cr[resAud(r)]++; });
+      barra = '<div class="am-tags"><span class="cad-sit ok">Procedentes ' + cr.procedente + '</span><span class="cad-sit warn">Conclusos ' + cr.conclusos + '</span><span class="cad-sit crit">Faltaram ' + cr.faltou + '</span><span class="cad-sit crit">Improcedentes ' + cr.improcedente + '</span><span class="cad-sit">Sem resultado ' + cr[''] + '</span></div>';
+      corpo = '<div class="am-row am-head am-c-res"><span>#</span><span>Cliente</span><span>Processo</span><span>Audiência</span><span>Alegações</span><span>Resultado na audiência</span></div>' +
+        lista.map(function(r, i){ var t = tesesDe(r); return '<div class="am-row am-c-res">' + amNum(i) + amNome(r) + '<span class="am-sub tnum">' + esc(r.processo || '') + '</span><span>' + amAud(r) + '</span><div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span class="am-sub">—</span>') + '</div><span><span class="res-rap" role="group">' +
+          CT_RES.filter(function(x){ return x[0] !== 'improcedente'; }).map(function(x){ return '<button type="button" class="r-' + x[0] + '" data-res="' + x[0] + '" data-id="' + esc(r.id) + '" aria-pressed="' + (resAud(r) === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</span>' + (resAud(r) === 'improcedente' ? ' <span class="res-imp">Improcedente</span>' : '') + '</span></div>'; }).join('');
+    } else {
+      lista = ganhos;
+      if (!isAdmin()) corpo = '<div class="am-vazio">O financeiro é só para administradores.</div>';
+      else {
+        barra = '<span class="am-sub">Só os procedentes deste ' + (audDia ? 'dia' : 'mês') + ': registre quando o dinheiro caiu e pague o cliente por Pix.</span>';
+        corpo = '<div class="am-row am-head am-c-fin"><span>#</span><span>Cliente</span><span>Processo</span><span>Resultado</span><span>Previsão</span><span>Pagamento ao cliente</span></div>' +
+          lista.map(function(r, i){ var rt = RES_TXT[r.resultado] || ['Procedente', 'ok']; return '<div class="am-row am-c-fin">' + amNum(i) + amNome(r) + '<span class="am-sub tnum">' + esc(r.processo || '') + '</span><span><span class="cad-sit ok">' + rt[0] + '</span></span><span class="am-sub tnum">' + (r.previsao ? fmtDate(r.previsao) : '—') + '</span><span>' + repasseCell(r) + '</span></div>'; }).join('');
+      }
+    }
+    $('au-count').textContent = lista.length + (lista.length === 1 ? ' cliente' : ' clientes');
+    box.innerHTML = h + (barra ? '<div class="am-barra">' + barra + '</div>' : '') + '<div class="card list am-list">' + (corpo && lista.length ? corpo : corpo.indexOf('am-vazio') >= 0 ? corpo : '<div class="am-vazio">Ninguém nesta etapa.</div>') + '</div>';
   }
+  function amNum(i){ return '<span class="am-sub tnum">' + (i + 1) + '</span>'; }
+  function amNome(r){ return '<div class="am-nm"><b data-card-cpf="' + esc(r.cpf || '') + '" data-card-nome="' + esc(r.nome || '') + '" data-card-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div>'; }
+  function amAud(r){ return '<span class="tnum">' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + (r.audHora ? ' · ' + esc(r.audHora) : '') + '</span>' + (r.online ? ' <span class="pt-tag">online</span>' : ''); }
   $('au-pauta').addEventListener('click', function(e){
     if (audModo !== 'meses') return;
-    var m = e.target.closest('[data-am-mes]'); if (m){ audMes = m.dataset.amMes; audDia = ''; renderAudMeses(); window.scrollTo({ top: 0 }); return; }
+    var m = e.target.closest('[data-am-mes]'); if (m){ audMes = m.dataset.amMes; audDia = ''; audEtapa = 'aviso'; amGrupo = ''; renderAudMeses(); window.scrollTo({ top: 0 }); return; }
+    var et = e.target.closest('[data-am-et]'); if (et){ audEtapa = et.dataset.amEt; amGrupo = ''; renderAudMeses(); return; }
+    var gr = e.target.closest('[data-am-gr]'); if (gr){ amGrupo = amGrupo === gr.dataset.amGr ? '' : gr.dataset.amGr; renderAudMeses(); return; }
+    var cv = e.target.closest('[data-am-conv]'); if (cv){ openConv(cv); return; }
+    var rp = e.target.closest('[data-rep]');
+    if (rp){ var rr = state.rows.filter(function(x){ return x.id === rp.dataset.id; })[0]; if (rr){ if (rp.dataset.rep === 'caiu') abrirRec(rr); else abrirRep(rr); } return; }
+    var rs0 = e.target.closest('[data-res]');
+    if (rs0){
+      var r0 = state.rows.filter(function(x){ return x.id === rs0.dataset.id; })[0]; if (!r0) return;
+      var antes = { resultado: r0.resultado || '', concluso: !!r0.concluso, comparecimento: r0.comparecimento || '' };
+      var k = resAud(r0) === rs0.dataset.res ? '' : rs0.dataset.res;
+      patchRow(r0.id, camposRes(k, r0)).then(function(){ toast((k ? CT_RES.filter(function(x){ return x[0] === k; })[0][1] + ': ' : 'Resultado apagado: ') + (r0.nome || ''), 'Desfazer', function(){ patchRow(r0.id, antes).catch(function(e2){ toast(errMsg(e2)); }); }); }, function(err){ toast(errMsg(err)); });
+      return;
+    }
+    if (e.target.closest('[data-act]')) listClick(e);
     if (e.target.closest('[data-am-volta]')){ audMes = ''; audDia = ''; renderAudMeses(); return; }
     var d = e.target.closest('[data-am-dia]'); if (d){ audDia = d.dataset.amDia; renderAudMeses(); }
   });
