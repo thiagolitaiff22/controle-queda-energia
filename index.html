@@ -2259,6 +2259,17 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
 #cad-list .row[data-linha],#list .row[data-linha],tr[data-ct]{cursor:pointer}
 .cc-cad .cc-st{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cc-cad .cc-st .cad-sit{margin-left:auto;text-transform:none;letter-spacing:0}
+.cc-cad-curto{display:flex;flex-direction:column;gap:10px}
+.ccc-h{display:flex;align-items:center;gap:10px}
+.ccc-et{font-weight:600;font-size:13.5px}
+.ccc-bts{margin-left:auto;display:flex;align-items:center;gap:12px}
+.ccc-bts .linkbtn{font-size:12.5px;color:var(--ink-3)}
+.cc-cad-curto .chips{display:flex;gap:6px;flex-wrap:wrap}
+.cc-cad-curto .chip{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--soft);color:var(--ink-2);white-space:nowrap}
+.cc-cad-curto .chip.ok{background:var(--green-soft);color:var(--green)}
+.ccc-l{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--ink-3)}
+.ccc-l b{font-weight:500;color:var(--ink)}.ccc-l .falta,.ccc-l b.falta{color:var(--amber)}
+.ccc-l a{color:var(--green);font-weight:500}
 .cc-cad-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin-bottom:12px}
 .cc-cad-g > div{display:flex;flex-direction:column;gap:4px;min-width:0}
 .cc-cad-g span{font-size:11.5px;color:var(--ink-3)}
@@ -4480,6 +4491,14 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var b = e.target.closest('[data-cad-preencher]'); if (!b) return;
     var r = todasRows().filter(function(x){ return x.id === b.dataset.cadPreencher; })[0]; if (r) abrirPreencher(r);
   });
+  // botão da etapa (o mesmo da lista do Cadastro e da ficha do cliente)
+  function cadBotao(r){
+    var k = etapaCad(r), id = esc(r.id);
+    if (k === 'entrada') return '<button type="button" class="btn primary cad-acao" data-cad-conferido="' + id + '" title="Conferi os dados com os documentos da pasta">Conferido</button>';
+    if (k === 'docs') return '<button type="button" class="btn primary cad-acao" data-cad-cobrar="' + id + '" title="Mandar no WhatsApp do prospectador o que falta">Cobrar</button>';
+    if (k === 'dados') return '<button type="button" class="btn primary cad-acao" data-cad-preencher="' + id + '" title="Preencher os dados que faltam">Preencher</button>';
+    return '<button type="button" class="btn primary cad-acao" data-protocolar="' + id + '" title="Já protocolou no PROJUDI à mão? Registre o número do processo">Protocolado</button>';
+  }
   var ETAPAS_CAD = [
     ['entrada', 'Entrada', 'conferir dados x documentos', 1, 'Conferido'],
     ['docs', 'Falta documento', 'com o prospectador', 7, 'Cobrar'],
@@ -5496,7 +5515,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     });
     if (sem.length) toast('Sem telefone cadastrado: ' + sem.join(', ') + '.');
   });
-  $('cad-list').addEventListener('click', async function(e){
+  var cadBtnClick = async function(e){
     var c = e.target.closest('[data-cad-conferido]'), w = e.target.closest('[data-cad-cobrar]');
     if (!c && !w) return;
     e.stopPropagation();
@@ -5514,7 +5533,9 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var txt = 'Olá, ' + String(pr.nome || '').split(' ')[0] + '! Falta mandar ' + (ehRenovacao(r) ? 'o talão de luz atualizado' : faltaTexto(r)) + ' do cliente ' + r.nome + (r.cpf ? ' (CPF ' + r.cpf + ')' : '') + '. Pelo aplicativo: abra o cliente e toque em Completar documentos.';
     window.open('https://wa.me/55' + dig.replace(/^55/, '') + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
     patchRow(r.id, { cobradoEm: new Date().toISOString() }).catch(function(){});
-  }, true);
+  };
+  $('cad-list').addEventListener('click', cadBtnClick, true);
+  document.addEventListener('click', function(e){ if (!e.target.closest('#cad-list')) cadBtnClick(e); });   // mesmos botões na ficha do cliente
   $('cad-ia').addEventListener('click', function(e){ var rb = e.target.closest('[data-reler-fora]'); if (rb) relerForaAlvaraes(rb); });
   $('cad-ia').addEventListener('click', function(e){ if (!e.target.closest('[data-cad-ia]')) return; cadSit = cadSit === 'ia' ? '' : 'ia'; renderCad(); });
   $('cad-list').addEventListener('click', function(e){
@@ -5867,10 +5888,15 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         (p.pastaUrl ? bt(p.pastaUrl, 'i-folder', 'Pasta no Drive') : '') +
         '<button type="button" class="cc-bt prim" data-act="edit" data-id="' + esc(p.id) + '">' + ico('i-pencil') + '<span>Editar cadastro</span></button>' +
       '</div>' +
-      (function(){ var c = p._acoes.filter(noCadastro)[0]; if (!c) return ''; var s = situacaoCad(c);
-        return '<div class="cc-sec cc-cad"><div class="cc-st">' + ico('i-clip') + 'No Cadastro · ainda sem protocolo<span class="cad-sit ' + s[2] + '">' + esc(s[1]) + '</span></div>' +
-          '<div class="cc-cad-g"><div><span>Documentos</span>' + docCurto(c) + '</div><div><span>Petição inicial</span>' + petCell(c) + '</div><div><span>Período da ação</span><b>' + esc(c.periodo || 'Falta preencher') + '</b></div><div><span>Unidade consumidora</span><b>' + esc(c.uc || 'Falta preencher') + '</b></div></div>' +
-          cadAcoesHtml(c, true).replace(/<button type="button" class="btn" data-act="edit"[\s\S]*?<\/button>/, '').replace(/<a class="btn" href="[^"]*" target="_blank" rel="noopener"><svg class="i"><use href="#i-folder"\/><\/svg>Pasta no Drive<\/a>/, '') + '</div>'; })() +
+      (function(){ var c = p._acoes.filter(noCadastro)[0]; if (!c) return '';
+        // Cadastro em versão curta: etapa + botão da etapa, documentos na pasta e uma linha com o que a petição usa
+        var et = ETAPAS_CAD.filter(function(e){ return e[0] === etapaCad(c); })[0];
+        var pet = c.peticaoUrl && c.peticaoChave === chavePeticao(c) ? '<a href="' + esc(c.peticaoUrl) + '" target="_blank" rel="noopener">Petição ✓</a>' : '<span class="falta">Petição: falta ' + esc(faltaPeticao(c)[0] || 'gerar') + '</span>';
+        return '<div class="cc-sec cc-cad cc-cad-curto">' +
+          '<div class="ccc-h"><span class="ccc-et">' + esc(et[1]) + '</span><span class="ccc-bts"><button type="button" class="linkbtn" data-descartar="' + esc(c.id) + '">Descartar</button>' + cadBotao(c) + '</span></div>' +
+          '<div class="chips">' + chipsCad(c) + '</div>' +
+          '<div class="ccc-l"><span>Período: <b class="' + (c.periodo ? '' : 'falta') + '">' + esc(c.periodo || 'falta') + '</b></span><span>UC: <b class="' + (c.uc ? '' : 'falta') + '">' + esc(c.uc || 'falta') + '</b></span>' + pet + '</div>' +
+        '</div>'; })() +
       '<div class="cc-sec"><div class="cc-st">' + ico('i-scale') + (p._acoes.length > 1 ? 'Andamento · ' + p._acoes.length + ' ações' : 'Andamento do processo') + '</div><ol class="cc-tl">' + acoes + '</ol></div>' +
       '<div class="cc-sec"><div class="cc-st">' + ico('i-users') + 'Dados pessoais</div><div class="cc-g">' +
         item('i-phone', 'Telefone', tel) + item('i-cal', 'Nascimento', p.nascimento ? fmtAny(String(p.nascimento).slice(0, 10)) + (idade != null ? ' · ' + idade + ' anos' : '') : '') +
