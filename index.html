@@ -1385,6 +1385,21 @@ section.vw-dash{gap:10px!important}
 #app #cad-list .row{grid-template-columns:minmax(230px,2.2fr) 128px minmax(110px,1fr) minmax(220px,1.8fr) 96px minmax(120px,1fr) 130px 30px!important;gap:12px!important}
 .prot-btn{color:var(--ink-2)}
 .prot-btn:hover{color:var(--ink);border-color:var(--ink-3)}
+.end3{display:grid;grid-template-columns:minmax(0,1fr) 108px;gap:10px 12px}
+.end3 .end-bai{grid-column:1/-1}
+.end3 label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink-2);min-width:0}
+.end3 input{height:40px;border:1px solid var(--line-2);border-radius:9px;background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;font-size:14px;font-weight:400;width:100%;min-width:0;letter-spacing:normal}
+.end3 input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+.end3 input.falta{border-color:var(--amber);background:var(--amber-soft)}
+.end3 .obr{font-style:normal;color:var(--red,#e5484d)}
+.end3 .end-fim{grid-column:1/-1;margin:0;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-3)}
+.end3 .end-fim .i{width:14px;height:14px}
+.end-bloco{display:flex;flex-direction:column;gap:8px;min-width:0}
+.end-bloco .end-t{font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.end-bloco.ia-preencheu .end3 input,.end3.ia-preencheu input{border-color:var(--blue)}
+.end-card{width:min(520px,94vw)}
+.end-card .prot-erro{margin:10px 0 0}
+#cad-list .cel-in.end-cel{cursor:pointer;text-overflow:ellipsis}
 .prot-card{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:22px 22px 18px;width:min(440px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .prot-card::backdrop{background:rgba(0,0,0,.45)}
 .prot-card h3{margin:0 0 4px;font-size:18px}
@@ -1907,7 +1922,7 @@ a.rep-st.ok{text-decoration:none}
 .am-chips{display:flex;flex-wrap:wrap;gap:8px}
 .am-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;background:none;padding:6px 12px;font:inherit;font-size:12.5px;color:var(--ink-2);cursor:pointer}
 .am-chip b{font-weight:700;color:var(--ink)}.am-chip[aria-pressed="true"]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--ink)}
-.am-chip i,.am-leg i{width:8px;height:8px;border-radius:50%;display:inline-block}.am-chip i.lib,.am-leg i.lib{background:var(--green)}.am-chip i.perm,.am-leg i.perm{background:var(--amber)}.am-chip i.sem{background:var(--ink-3)}
+.am-chip i,.am-leg i{width:8px;height:8px;border-radius:50%;display:inline-block}.am-chip i.lib,.am-leg i.lib{background:var(--green)}.am-chip i.perm,.am-leg i.perm{background:var(--amber)}.am-chip i.sem{background:var(--ink-3)}.am-chip i.ren{background:var(--blue)}
 .am-leg{display:flex;gap:16px;color:var(--ink-3);font-size:12px}.am-leg span{display:inline-flex;align-items:center;gap:6px}
 .am-kpis{display:flex;gap:10px;flex-wrap:wrap}.am-kpis span{display:flex;align-items:baseline;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:12.5px;color:var(--ink-3)}
 .am-kpis b{font-size:18px;color:var(--ink)}.am-kpis .ok b{color:var(--green)}.am-kpis .warn b{color:var(--amber)}.am-kpis .crit b{color:var(--red)}
@@ -2868,6 +2883,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
   <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6"/><path d="M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
   <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
 </svg>
 
@@ -3195,7 +3211,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
               <label class="nc-full">Nome completo<input id="nc-nome" required placeholder="Nome do cliente"></label>
               <label>CPF<input id="nc-cpf" inputmode="numeric" placeholder="000.000.000-00" class="tnum"></label>
               <label>Telefone<input id="nc-tel" inputmode="tel" placeholder="+55 (97) 99999-9999" class="tnum"></label>
-              <label class="nc-full">Endereço<input id="nc-end" placeholder="Rua, número, bairro, Alvarães/AM, CEP 69475-000"></label>
+              <div class="nc-full end-bloco" id="nc-end-bloco"></div>
               <label class="nc-full">Prospectador<select id="nc-prosp"></select></label>
               <div class="nc-full nc-pix" id="nc-pix" hidden></div>
             </div>
@@ -3371,7 +3387,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       <div class="field full"><label>Pasta do cliente</label><div class="folder-box" id="f-pasta"></div></div>
       <div class="field"><label for="f-cpf">CPF</label><input id="f-cpf" inputmode="numeric" placeholder="000.000.000-00" class="tnum"><span class="hint" id="h-cpf"></span></div>
       <div class="field"><label for="f-rg">RG</label><input id="f-rg" class="tnum" inputmode="numeric" placeholder="2960881-3"><span class="hint">Opcional. A petição usa o número do CPF ("portador do RG/CPF").</span></div>
-      <div class="field full"><label for="f-end">Endereço</label><input id="f-end" placeholder="Rua, número, bairro, cidade/UF"></div>
+      <div class="field full end-bloco" id="f-end-bloco"><label>Endereço</label></div>
       <div class="field full"><label for="f-contato">Contato (telefone / WhatsApp)</label><input id="f-contato" inputmode="tel" placeholder="(97) 00000-0000" class="tnum"></div>
       <div class="field full"><label for="f-resp">Prospectador</label><select id="f-resp"><option value="">Sem prospectador</option></select><span class="hint">Quem trouxe o cliente. É ele quem vê o cliente no aplicativo e cuida do aviso da audiência.</span></div>
       <div class="field full" id="f-via-box" hidden><label>Avisado via outro cliente</label><div class="integ-row"><span id="f-via-nome" class="val"></span><button type="button" class="btn" id="f-via-tirar" style="padding:5px 10px;font-size:12.5px">Desfazer vínculo</button></div></div>
@@ -3930,9 +3946,72 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   }
   function ucValida(v){ return /^\d{9,10}-\d{2}$/.test(String(v || '').trim()) && !/^123456789/.test(String(v || '')); }
   // endereço: tira traço dobrado, espaços e vírgulas repetidas; cidade sempre "Alvarães/AM"
-  function normEnd(v){
-    return String(v || '').replace(/\s+/g, ' ').replace(/-{2,}/g, '-').replace(/\s*,\s*(,\s*)+/g, ', ').replace(/(^|[^a-zà-ú])[aá]lvar[aã]?es\b(\s*[\/-]\s*am\b)?/ig, '$1Alvarães/AM').replace(/(Alvarães\/AM,\s*)+Alvarães\/AM/g, 'Alvarães/AM').trim();
+  // endereço sempre termina em "Alvarães/AM, CEP 69475-000" (obrigatório no app e no sistema)
+  // soCep: correção automática dos antigos, só completa o CEP de quem já é de Alvarães (não força a cidade em endereço de fora)
+  var END_FIM = 'Alvarães/AM, CEP 69475-000';
+  // separa o endereço em pedaços e tira cidade/UF/CEP (só quando é um pedaço próprio: "Estrada Alvarães Nogueira" fica)
+  var END_CID = /^[aá]lvar[aã]?es(\s*[\/\-–]?\s*am)?\.?$/i, END_CEP = /^(cep[\s:.]*)?69\.?475\s*-?\s*000\.?$/i;
+  function endPartes(v){
+    var cid = false, p = String(v || '').normalize('NFC').replace(/\s+/g, ' ').replace(/-{2,}/g, '-').split(',').map(function(x){
+      var t = x.trim(), a = t;
+      t = t.replace(/\s*\b(cep[\s:.]*)?69\.?475\s*-?\s*000\b\.?/ig, '').replace(/\s*[\-–\/]\s*[aá]lvar[aã]?es(\s*[\/\-–]?\s*am)?\.?$/i, '').trim();
+      if (t !== a) cid = true;
+      return t;
+    }).filter(function(t){ if (!t) return false; if (END_CID.test(t) || END_CEP.test(t) || /^(am|cep)$/i.test(t)){ cid = true; return false; } return true; });
+    return { p: p, cid: cid };
   }
+  function endNum(v){ v = String(v || '').replace(/^n[º°o]?\.?\s*/i, '').trim(); return /^s\s*\/?\s*n\.?$/i.test(v) ? 'S/N' : v; }
+  function normEnd(v, soCep){
+    var x = endPartes(v);
+    if (soCep && !x.cid) return String(v || '').replace(/\s+/g, ' ').replace(/-{2,}/g, '-').replace(/\s*,\s*(,\s*)+/g, ', ').trim();
+    return x.p.length ? x.p.join(', ') + ', ' + END_FIM : '';
+  }
+  // endereço em 3 campos obrigatórios (logradouro, número, bairro), como no app; cidade e CEP fixos
+  function endSeparar(v){
+    var p = endPartes(v).p, NUM = /^(n[º°o]?\.?\s*)?(\d+[a-z]?|s\s*\/?\s*n)\.?$/i, i, m;
+    if (!p.length) return { log: '', num: '', bai: '' };
+    for (i = 0; i < p.length; i++) if (NUM.test(p[i])) break;
+    if (i > 0 && i < p.length) return { log: p.slice(0, i).join(', '), num: endNum(p[i]), bai: p.slice(i + 1).join(', ') };
+    if ((m = p[0].match(/^(.*\D)\s+(?:n[º°o]?\.?\s*)?(\d+[a-z]?|s\/n)$/i))) return { log: m[1].trim(), num: endNum(m[2]), bai: p.slice(1).join(', ') };
+    if (p[1] && (m = p[1].match(/^(?:n[º°o]?\.?\s*)?(\d+[a-z]?|s\/n)\s+(.+)$/i))) return { log: p[0], num: endNum(m[1]), bai: [m[2]].concat(p.slice(2)).join(', ') };
+    return { log: p[0], num: '', bai: p.slice(1).join(', ') };
+  }
+  function endJuntar(log, num, bai){
+    var l = [log, endNum(num), bai].map(function(x){ return String(x || '').replace(/\s+/g, ' ').replace(/^[\s,]+|[\s,]+$/g, ''); }).filter(Boolean);
+    return l.length ? normEnd(l.join(', ')) : '';
+  }
+  function endCamposHtml(id){
+    return '<input type="hidden" id="' + id + '"><div class="end3" data-end-de="' + id + '">' +
+      '<label class="end-log"><span>Logradouro <em class="obr">*</em></span><input data-end="log" autocomplete="off" placeholder="Rua, avenida, travessa, comunidade"></label>' +
+      '<label class="end-num"><span>Número <em class="obr">*</em></span><input data-end="num" autocomplete="off" placeholder="123 ou S/N"></label>' +
+      '<label class="end-bai"><span>Bairro <em class="obr">*</em></span><input data-end="bai" autocomplete="off" placeholder="Bairro ou comunidade"></label>' +
+      '<p class="end-fim"><svg class="i"><use href="#i-pin"/></svg>Alvarães/AM · CEP 69475-000</p></div>';
+  }
+  function endCaixa(id){ return document.querySelector('[data-end-de="' + id + '"]'); }
+  function endLer(id){ var c = endCaixa(id), g = function(k){ return c.querySelector('[data-end="' + k + '"]').value; }; return endJuntar(g('log'), g('num'), g('bai')); }
+  function endPor(id, v){
+    var c = endCaixa(id); if (!c) return;
+    var s = endSeparar(v);
+    ['log', 'num', 'bai'].forEach(function(k){ var el = c.querySelector('[data-end="' + k + '"]'); el.value = s[k]; el.classList.remove('falta'); });
+    $(id).value = endLer(id);
+  }
+  // primeiro campo vazio do endereço (marca os vazios em amarelo); null = completo
+  function endFalta(id){
+    var c = endCaixa(id), prim = null;
+    ['log', 'num', 'bai'].forEach(function(k){ var el = c.querySelector('[data-end="' + k + '"]'), v = !el.value.trim(); el.classList.toggle('falta', v); if (v && !prim) prim = el; });
+    return prim;
+  }
+  function endVazio(id){ var c = endCaixa(id); return !c || ![].some.call(c.querySelectorAll('[data-end]'), function(el){ return el.value.trim(); }); }
+  ['nc-end', 'f-end'].forEach(function(id){ var b = $(id + '-bloco'); if (b) b.insertAdjacentHTML('beforeend', (id === 'nc-end' ? '<span class="end-t">Endereço</span>' : '') + endCamposHtml(id)); });
+  document.addEventListener('input', function(e){
+    var el = e.target.closest && e.target.closest('[data-end]'); if (!el) return;
+    var c = el.closest('[data-end-de]'); el.classList.remove('falta'); $(c.dataset.endDe).value = endLer(c.dataset.endDe);
+  });
+  document.addEventListener('change', function(e){
+    var el = e.target.closest && e.target.closest('[data-end]'); if (!el) return;
+    if (el.dataset.end === 'num') el.value = endNum(el.value);
+    var c = el.closest('[data-end-de]'), h = $(c.dataset.endDe); h.value = endLer(c.dataset.endDe); h.dispatchEvent(new Event('change', { bubbles: true }));
+  });
   function faltaPeticao(r){
     var f = [['nome', 'nome'], ['cpf', 'CPF'], ['endereco', 'endereço'], ['uc', 'unidade consumidora'], ['periodo', 'período da ação']]
       .filter(function(c){ return !String(r[c[0]] || '').trim(); }).map(function(c){ return c[1]; });
@@ -4115,7 +4194,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       var trocaEnd = endLido && endAtual && endAtual !== endLido;
       var endMsg = !endLido ? ' A IA não achou o endereço no talão.' : trocaEnd ? ' Endereço no talão: ' + endLido + '.' : '';
       var msgIA = (feitos.length ? 'A IA preencheu: ' + feitos.join(', ') + '.' : 'Nenhum dado novo para preencher.') + docsMsg + endMsg;
-      if (trocaEnd) toast(msgIA, 'Usar este endereço', function(){ patchRow(r.id, { endereco: endLido, atualizadoEm: new Date().toISOString() }).then(function(){ toast('Endereço trocado'); }, function(err){ toast(errMsg(err)); }); });
+      if (trocaEnd) toast(msgIA, 'Usar este endereço', function(){ patchRow(r.id, { endereco: normEnd(endLido), atualizadoEm: new Date().toISOString() }).then(function(){ toast('Endereço trocado'); }, function(err){ toast(errMsg(err)); }); });
       else toast(msgIA);
       if (dd.observacao) toast('Atenção: ' + dd.observacao);
     } catch(err){ toast('Não foi possível ler a pasta: ' + (err.message || err)); }
@@ -4797,7 +4876,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
               '<label class="pt-full">Nome completo<input id="pc-nome" autocomplete="off"></label>' +
               '<label>CPF<input id="pc-cpf" class="tnum" inputmode="numeric" autocomplete="off"></label>' +
               '<label>Unidade consumidora<input id="pc-uc" class="tnum" inputmode="numeric" autocomplete="off" placeholder="607722002-38"></label>' +
-              '<label class="pt-full">Endereço<input id="pc-end" autocomplete="off" placeholder="Rua, nº, bairro, Alvarães/AM"></label>' +
+              '<div class="pt-full end-bloco"><span class="end-t">Endereço</span>' + endCamposHtml('pc-end') + '</div>' +
             '</div>' +
             '<div class="pt-t pt-t2">Período da ação</div><input id="pc-periodo" type="hidden">' +
             '<div class="pt-g"><label>Início<input id="pc-per-mes" type="date" aria-label="Data de início"></label><label class="pt-fim"><span>Fim <em class="tag-opc">OPCIONAL</em><button type="button" class="fim-tg" data-fim-tg="pc"></button></span><input id="pc-per-fim" type="date" aria-label="Data fim (opcional)"><small></small></label></div>' +
@@ -4824,6 +4903,8 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         var outro = proc ? todasRows().filter(function(x){ return x.id !== rr.id && String(x.processo || '').replace(/\D/g, '') === proc.replace(/\D/g, ''); })[0] : null;
         var falha = !nome ? 'Informe o nome do cliente.' : cpf && !cpfValido(cpf) ? 'CPF inválido.' : uc && !ucValida(uc) ? 'A UC tem 9 ou 10 números, traço e mais 2 (ex.: 607722002-38).' : $('pc-h-per').classList.contains('erro') ? $('pc-h-per').textContent :
           proc && proc.replace(/\D/g, '').length !== 20 ? 'O número do processo tem 20 dígitos (ex.: 0003123-27.2026.8.04.2000).' : outro ? 'Esse número de processo já está no cadastro de ' + outro.nome + '.' : '';
+        var endF = !falha && !endVazio('pc-end') ? endFalta('pc-end') : null;
+        if (endF){ falha = 'Endereço incompleto: preencha logradouro, número e bairro (sem número, escreva S/N).'; endF.focus(); }
         if (falha){ erro.textContent = falha; erro.hidden = false; return; }
         // salvar = conferi os dados com a pasta (sai da Entrada); com tudo preenchido a petição é gerada e o cliente fica apto; com número, vira protocolado
         var agora = new Date().toISOString(), p = { atualizadoEm: agora, conferirDados: false, conferidoEm: agora, etapaEm: agora };
@@ -4844,7 +4925,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     dl.dataset.id = r.id;
     $('pt-nome-t').innerHTML = '· ' + esc(r.nome || '') + (ehRenovacao(r) ? '<span class="tag-renov">Renovação</span>' : '<span class="tag-renov tag-novo">Novo</span>');
     dl.querySelector('.prot-erro').hidden = true;
-    $('pc-nome').value = r.nome || ''; $('pc-cpf').value = r.cpf || ''; $('pc-end').value = r.endereco || ''; $('pc-uc').value = r.uc || ''; $('pt-proc').value = r.processo || '';
+    $('pc-nome').value = r.nome || ''; $('pc-cpf').value = r.cpf || ''; endPor('pc-end', r.endereco || ''); $('pc-uc').value = r.uc || ''; $('pt-proc').value = r.processo || '';
     // nº do processo só depois que a petição foi gerada (e o protocolo feito no PROJUDI)
     var petOk = !!(r.peticaoUrl && r.peticaoChave === chavePeticao(r));
     $('pt-proc').disabled = !petOk; $('pt-proc').closest('label').classList.toggle('off', !petOk);
@@ -4866,13 +4947,13 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     ptBotao(); ptStatus();
     dl.showModal();
     var vazio = [['pc-nome', r.nome], ['pc-cpf', r.cpf], ['pc-end', r.endereco], ['pc-uc', r.uc]].filter(function(c){ return !String(c[1] || '').trim(); })[0];
-    (vazio ? $(vazio[0]) : $('pc-per-mes')).focus();
+    (vazio ? (vazio[0] === 'pc-end' ? endFalta('pc-end') : $(vazio[0])) : $('pc-per-mes')).focus();
   }
   function ptBotao(){ var r = todasRows().filter(function(x){ return x.id === $('dlg-pc').dataset.id; })[0], petOk = r && r.peticaoUrl && r.peticaoChave === chavePeticao(r);
     $('pc-salvar').textContent = $('pt-proc').value.trim() ? 'Salvar protocolo' : petOk ? 'Salvar' : 'Gerar petição e deixar apto'; }
   function ptStatus(){
     var dl = $('dlg-pc'); if (!dl) return;
-    var f = [['pc-nome', 'nome'], ['pc-cpf', 'CPF'], ['pc-end', 'endereço'], ['pc-uc', 'UC'], ['pc-periodo', 'período']].filter(function(c){ return !$(c[0]).value.trim(); }).map(function(c){ return c[1]; });
+    var f = [['pc-nome', 'nome'], ['pc-cpf', 'CPF'], ['pc-end', 'endereço'], ['pc-uc', 'UC'], ['pc-periodo', 'período']].filter(function(c){ return c[0] === 'pc-end' ? [].some.call(endCaixa('pc-end').querySelectorAll('[data-end]'), function(el){ return !el.value.trim(); }) : !$(c[0]).value.trim(); }).map(function(c){ return c[1]; });
     var t = (f.length ? 'Falta: ' + f.join(', ') : 'Dados completos') + (dl.dataset.faltaDoc ? ' · na pasta falta ' + dl.dataset.faltaDoc : '');
     $('pt-st').textContent = t; $('pt-st').className = 'pt-st' + (f.length || dl.dataset.faltaDoc ? ' aviso' : ' ok');
   }
@@ -5403,7 +5484,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       var av = $('nc-renov'); av.hidden = !r; av.textContent = r ? 'Renovação: só a procuração e o talão de luz atualizados' : '';
       av.title = r ? 'Já tem ação protocolada (' + (r.processo || '') + '). Os outros documentos estão na pasta da ação anterior.' : '';
       f.querySelector('.nc-ident').hidden = !!r;
-      if (r){ if (!$('nc-nome').value.trim() && r.nome) $('nc-nome').value = nomeProprio(r.nome); if (!$('nc-tel').value.trim() && r.contato) $('nc-tel').value = ncMascaraTel(r.contato); }
+      if (r){ if (!$('nc-nome').value.trim() && r.nome) $('nc-nome').value = nomeProprio(r.nome); if (!$('nc-tel').value.trim() && r.contato) $('nc-tel').value = ncMascaraTel(r.contato); if (endVazio('nc-end') && r.endereco) endPor('nc-end', r.endereco); }
       ncPixResp = ''; ncPintarPix();
       ncPintarDocs();
     }
@@ -5543,7 +5624,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     });
     function ncAbrir(){
       if (enviandoNc) return ncDlg.showModal();
-      ncProspectadores(); f.reset(); ncArq = {}; ncIdent = 'rg'; prospManual = false; ncEnvio = ''; ncRenov = null; ncPixResp = ''; ncPixSalvo = null; $('nc-pix').hidden = true; $('nc-renov').hidden = true; f.querySelector('.nc-ident').hidden = false;
+      ncProspectadores(); f.reset(); endPor('nc-end', ''); ncArq = {}; ncIdent = 'rg'; prospManual = false; ncEnvio = ''; ncRenov = null; ncPixResp = ''; ncPixSalvo = null; $('nc-pix').hidden = true; $('nc-renov').hidden = true; f.querySelector('.nc-ident').hidden = false;
       f.querySelectorAll('[data-nc-ident]').forEach(function(x){ x.setAttribute('aria-pressed', String(x.dataset.ncIdent === 'rg')); });
       ncPintarDocs(); ncDlg.showModal(); setTimeout(function(){ $('nc-nome').focus(); }, 50);
     }
@@ -5603,7 +5684,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       if (!cpf) return falha('Informe o CPF do cliente.', $('nc-cpf'));
       if (!cpfValido(cpf)) return falha('Este CPF não existe. Confira os números.', $('nc-cpf'));
       if (tel && !/^\+55 \(\d{2}\) \d{4,5}-\d{4}$/.test(tel)) return falha('O telefone está incompleto. Use DDD e número.', $('nc-tel'));
-      if (!end) return falha('Informe o endereço do cliente.', $('nc-end'));
+      var endF = endFalta('nc-end'); if (endF) return falha('Preencha o endereço: logradouro, número e bairro (sem número, escreva S/N).', endF);
       erro.hidden = true;
       var dig = cpf.replace(/\D/g, ''), mesmos = todasRows().filter(function(x){ return String(x.cpf || '').replace(/\D/g, '') === dig && !x.descartado; });
       var emCadastro = mesmos.filter(function(x){ return !String(x.processo || '').trim(); })[0];
@@ -5647,6 +5728,37 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       } finally { enviandoNc = false; $('nc-salvar').disabled = false; $('nc-voltar').disabled = false; }
     });
   })();
+  /* Cadastro: endereço editado num quadro com logradouro, número e bairro */
+  function abrirEndereco(r){
+    var dl = $('dlg-end');
+    if (!dl){
+      dl = document.createElement('dialog'); dl.id = 'dlg-end'; dl.className = 'prot-card end-card';
+      dl.innerHTML = '<h3>Endereço</h3><p class="prot-nome"></p><div class="end-bloco">' + endCamposHtml('de-end') + '</div><p class="prot-erro" hidden></p>' +
+        '<div class="prot-acoes"><button type="button" class="tb-btn" id="de-cancelar">Cancelar</button><button type="button" class="btn primary" id="de-salvar">Salvar endereço</button></div>';
+      document.body.appendChild(dl);
+      $('de-cancelar').addEventListener('click', function(){ dl.close(); });
+      dl.addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target.closest('[data-end]')){ e.preventDefault(); $('de-salvar').click(); } });
+      $('de-salvar').addEventListener('click', async function(){
+        var rr = todasRows().filter(function(x){ return x.id === dl.dataset.id; })[0]; if (!rr) return dl.close();
+        var f = endFalta('de-end'), er = dl.querySelector('.prot-erro');
+        if (f){ er.textContent = 'Preencha logradouro, número e bairro (sem número, escreva S/N).'; er.hidden = false; f.focus(); return; }
+        var v = endLer('de-end'); if (v === String(rr.endereco || '').trim()) return dl.close();
+        this.disabled = true;
+        try { await patchRow(rr.id, { endereco: v, atualizadoEm: new Date().toISOString() }); dl.close(); toast('Endereço salvo: ' + rr.nome); }
+        catch(err){ toast(errMsg(err)); }
+        finally { this.disabled = false; }
+      });
+    }
+    dl.dataset.id = r.id; dl.querySelector('.prot-erro').hidden = true;
+    dl.querySelector('.prot-nome').textContent = r.nome + (r.cpf ? ' · CPF ' + r.cpf : '');
+    endPor('de-end', r.endereco || '');
+    dl.showModal(); (endFalta('de-end') || dl.querySelector('[data-end="log"]')).focus();
+    [].forEach.call(dl.querySelectorAll('[data-end]'), function(el){ if (el.value.trim()) el.classList.remove('falta'); });
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-end-editar]'); if (!b) return;
+    var r = todasRows().filter(function(x){ return x.id === b.dataset.endEditar; })[0]; if (r) abrirEndereco(r);
+  });
   /* Descartar: motivo (padrão: já tem processo com outro advogado); o cliente sai do Cadastro e fica em "Descartados" */
   var MOTIVOS_DESC = ['Já tem processo com outro advogado', 'Desistiu', 'Não é de Alvarães', 'Cadastro repetido', 'Outro motivo'];
   function abrirDescarte(r){
@@ -5691,6 +5803,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   }
   function celCad(r, campo, rot){
     var v = String(r[campo] || '');
+    if (campo === 'endereco') return '<div><span class="lbl">' + rot + '</span><input readonly class="cel-in end-cel' + (v.trim() ? '' : ' vazio') + (endForaAlvaraes(r) ? ' fora' : '') + '" data-end-editar="' + esc(r.id) + '" value="' + esc(v) + '" placeholder="' + rot + '" title="' + esc(v || 'Clique para preencher o endereço') + '"></div>';
     return '<div><span class="lbl">' + rot + '</span><input class="cel-in' + (v.trim() ? '' : ' vazio') + (campo === 'endereco' && endForaAlvaraes(r) ? ' fora' : '') + '" data-cad-campo="' + campo + '" data-id="' + esc(r.id) + '" value="' + esc(v) + '" placeholder="' + (campo === 'periodo' ? 'ex.: JANEIRO DE 2026 ATÉ A PRESENTE DATA' : rot) + '" title="' + esc(v || rot) + '"' + (campo === 'periodo' ? ' list="dl-periodos"' : '') + (campo === 'uc' ? ' inputmode="numeric"' : '') + '></div>';
   }
   // documentos em uma palavra (cabe na planilha); o que falta aparece ao passar o mouse
@@ -5753,9 +5866,8 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   function corrigirFormatos(){
     if (formatosCorrigidos) return; formatosCorrigidos = true;
     state.rows.filter(noCadastro).forEach(function(r){
-      var p = {}, uc = normUC(r.uc), en = normEnd(r.endereco);
+      var p = {}, uc = normUC(r.uc);
       if (r.uc && uc !== r.uc && ucValida(uc)) p.uc = uc;
-      if (r.endereco && en !== String(r.endereco)) p.endereco = en;
       if (Object.keys(p).length){ p.atualizadoEm = new Date().toISOString(); patchRow(r.id, p).catch(function(){}); }
     });
   }
@@ -7885,7 +7997,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   });
 
   /* ---------- Audiências: Pauta (PROJUDI) · Contestações · Resultados ---------- */
-  var amRen = '';
+  var amRen = {};  // filtros de renovação do Financeiro (balões combináveis)
   var audModo = 'meses', pautaAberta = {}, audMes = '', audDia = '', audEtapa = 'aviso', amGrupo = '', amFin = '', amQ = '', amSoLista = false, amQT = 0;
   function pintarAudModo(){
     var v = state.view === 't' ? 'ct' : state.view === 'c' ? 'av' : audModo;
@@ -8017,10 +8129,13 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         if (!F.some(function(f){ return f[0] === amFin; })) amFin = '';
         acoes = '<select class="tb-sel am-fsel" data-am-fsel aria-label="Mostrar">' + F.map(function(f){ return '<option value="' + f[0] + '"' + (amFin === f[0] ? ' selected' : '') + '>' + f[1] + (f[0] === '' ? ' · ' + f[2] : '') + ' (' + (f[0] === '' ? f[3].split(' ')[0] : f[2]) + ')</option>'; }).join('') + '</select>';
         var baseF = gF.filter(function(r){ return amFin === 'pagos' ? pago(r) : !pago(r) && (!amFin || (amFin === 'prio' ? jaRenovou(r) : amFin === 'sempix' ? !prontoPagar(r) : amFin === 'compix' ? prontoPagar(r) : caiu(r))); });
-        if (!FIN_REN.some(function(f){ return f[0] === amRen; })) amRen = '';
-        acoes += '<select class="tb-sel am-fsel" data-am-rsel aria-label="Renovação">' + FIN_REN.map(function(f){ return '<option value="' + f[0] + '"' + (amRen === f[0] ? ' selected' : '') + '>' + f[1] + (f[2] ? ' (' + baseF.filter(f[2]).length + ')' : '') + '</option>'; }).join('') + '</select>';
-        var fRen = FIN_REN.filter(function(f){ return f[0] === amRen; })[0];
-        lista = baseF.filter(function(r){ return !fRen || !fRen[2] || fRen[2](r); })
+        var renAtivos = FIN_REN.filter(function(f){ return amRen[f[0]]; }), renPassa = function(r, l){ return l.every(function(f){ return f[3](r); }); };
+        barra = '<div class="am-chips am-ren-chips"><button type="button" class="am-chip" data-am-ren="" aria-pressed="' + !renAtivos.length + '">Todos <b>' + baseF.length + '</b></button>' +
+          FIN_REN.map(function(f){
+            var com = renAtivos.filter(function(x){ return x[2] !== f[2]; }).concat([f]);
+            return '<button type="button" class="am-chip" data-am-ren="' + f[0] + '" aria-pressed="' + !!amRen[f[0]] + '" title="' + esc(f[4]) + '"><i class="' + f[5] + '"></i>' + f[1] + ' <b>' + baseF.filter(function(r){ return renPassa(r, com); }).length + '</b></button>';
+          }).join('') + '</div>' + (renAtivos.length > 1 ? '<div class="am-leg">Mostrando quem tem: ' + renAtivos.map(function(f){ return f[1]; }).join(' + ') + '</div>' : '');
+        lista = baseF.filter(function(r){ return renPassa(r, renAtivos); })
           .sort(function(a, b){ return (pagarHoje(b) ? 1 : 0) - (pagarHoje(a) ? 1 : 0) || (pagarHoje(a) && pagarHoje(b) ? dataLocal(a.pixEm).localeCompare(dataLocal(b.pixEm)) : 0) || (jaRenovou(b) ? 1 : 0) - (jaRenovou(a) ? 1 : 0) || (renovOk(b) ? 1 : 0) - (renovOk(a) ? 1 : 0) || (prontoPagar(b) ? 1 : 0) - (prontoPagar(a) ? 1 : 0) || (caiu(b) ? 1 : 0) - (caiu(a) ? 1 : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
         var nRenL = lista.filter(jaRenovou).length, grp = amFin !== 'pagos' && amFin !== 'prio';
         corpo = '<div class="row head"><div>Cliente</div><div>Renovação</div><div>Recebimento</div><div class="c-val">Valor do cliente</div><div class="c-act">Pagamento</div></div>' +
@@ -8111,7 +8226,16 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     return { ren: true, proc: !!t.procuracao, luz: !!t.luz };
   }
   function renovOk(r){ var s = renovSit(r); return s.ren && s.proc && s.luz; }
-  var FIN_REN = [['', 'Renovação: todas'], ['pagar', 'Pagar já: renovação OK e Pix/dinheiro', function(r){ return renovOk(r) && prontoPagar(r); }], ['ren', 'Renovou', function(r){ return renovSit(r).ren; }], ['nren', 'Não renovou', function(r){ return !renovSit(r).ren; }], ['ok', 'Renovação OK (procuração e talão)', renovOk], ['procok', 'Procuração OK', function(r){ return renovSit(r).proc; }], ['procpend', 'Pendente procuração', function(r){ var s = renovSit(r); return s.ren && !s.proc; }], ['luzpend', 'Pendente talão de luz', function(r){ var s = renovSit(r); return s.ren && !s.luz; }]];
+  // [id, rótulo, grupo (no mesmo grupo só um fica ligado), teste, dica, cor da bolinha]; ligados juntos = precisa atender a todos
+  var FIN_REN = [
+    ['pagar', 'Pagar já', 'pagar', function(r){ return renovOk(r) && prontoPagar(r); }, 'Renovou com procuração e talão atualizados e tem Pix ou dinheiro', 'lib'],
+    ['ren', 'Renovou', 'ren', function(r){ return renovSit(r).ren; }, 'Já entrou com a nova ação', 'ren'],
+    ['nren', 'Não renovou', 'ren', function(r){ return !renovSit(r).ren; }, 'Ainda sem nova ação', 'sem'],
+    ['procok', 'Procuração OK', 'proc', function(r){ return renovSit(r).proc; }, 'Renovou com a procuração atualizada', 'lib'],
+    ['procpend', 'Pendente procuração', 'proc', function(r){ var x = renovSit(r); return x.ren && !x.proc; }, 'Renovou, mas falta a procuração atualizada', 'perm'],
+    ['luzok', 'Talão OK', 'luz', function(r){ return renovSit(r).luz; }, 'Renovou com o talão de luz atualizado', 'lib'],
+    ['luzpend', 'Pendente talão de luz', 'luz', function(r){ var x = renovSit(r); return x.ren && !x.luz; }, 'Renovou, mas falta o talão de luz atualizado', 'perm']
+  ];
   function jaRenovou(r){
     var d = digits(r.cpf); if (d.length !== 11) return false;
     var ref = String(r.protocolo || r.criadoEm || '').slice(0, 10);
@@ -8188,6 +8312,13 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var m = e.target.closest('[data-am-mes]'); if (m){ audMes = m.dataset.amMes; audDia = ''; audEtapa = 'aviso'; amGrupo = ''; amQ = ''; renderAudMeses(); window.scrollTo({ top: 0 }); return; }
     var et = e.target.closest('[data-am-et]'); if (et){ audEtapa = et.dataset.amEt; amGrupo = ''; renderAudMeses(); return; }
     var gr = e.target.closest('[data-am-gr]'); if (gr){ amGrupo = gr.dataset.amGr; renderAudMeses(); return; }
+    var rc = e.target.closest('[data-am-ren]'); if (rc){
+      var k = rc.dataset.amRen, f = FIN_REN.filter(function(x){ return x[0] === k; })[0];
+      if (!f) amRen = {};
+      else if (amRen[k]) delete amRen[k];
+      else { FIN_REN.forEach(function(x){ if (x[2] === f[2]) delete amRen[x[0]]; }); amRen[k] = true; }
+      renderAudMeses(); return;
+    }
     var cv = e.target.closest('[data-am-conv]'); if (cv){ openConv(cv); return; }
     var fi = e.target.closest('[data-am-fin]'); if (fi){ amFin = fi.dataset.amFin; renderAudMeses(); return; }
     if (audAcao(e)) return;
@@ -8218,7 +8349,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if (e.target.closest('[data-act]')){ listClick(e); return true; }
     return false;
   }
-  $('au-pauta').addEventListener('change', function(e){ var rs = e.target.closest('[data-am-rsel]'); if (rs){ amRen = rs.value; renderAudMeses(); return; } var sl = e.target.closest('[data-am-fsel]'); if (!sl) return; amFin = sl.value; renderAudMeses(); });
+  $('au-pauta').addEventListener('change', function(e){ var sl = e.target.closest('[data-am-fsel]'); if (!sl) return; amFin = sl.value; renderAudMeses(); });
   // busca dentro da etapa: espera a pessoa parar de digitar (e terminar o acento) e filtra só a lista
   function amBuscar(b){
     amQ = b.value; clearTimeout(amQT);
@@ -8438,7 +8569,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       var d = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao: 'lerPasta', jwt: jwt, pastaId: r.pastaId }) }).then(function(x){ return x.json(); });
       if (!d || !d.ok) throw new Error(d && d.erro || 'falhou');
       var CAMPOS = [['cpf', 'f-cpf', 'CPF'], ['rg', 'f-rg', 'RG'], ['endereco', 'f-end', 'endereço'], ['uc', 'f-uc', 'unidade consumidora']], feitos = [];
-      CAMPOS.forEach(function(c){ var el = $(c[1]), v = d.dados && d.dados[c[0]]; if (el && v && !el.value.trim()){ el.value = v; el.classList.add('ia-preencheu'); feitos.push(c[2]); } });
+      CAMPOS.forEach(function(c){ var el = $(c[1]), v = d.dados && d.dados[c[0]]; if (el && v && !el.value.trim()){ if (c[1] === 'f-end') endPor('f-end', v); else el.value = v; (c[1] === 'f-end' ? endCaixa('f-end') : el).classList.add('ia-preencheu'); feitos.push(c[2]); } });
       $('f-pasta-msg').textContent = (feitos.length ? 'Preenchido pela IA: ' + feitos.join(', ') + '. Confira e clique em Salvar.' : 'Nada novo: os campos já estavam preenchidos ou não foram encontrados.') + (d.dados && d.dados.observacao ? ' Atenção: ' + d.dados.observacao : '') + ' (' + d.arquivos + ' arquivo' + (d.arquivos === 1 ? '' : 's') + ' lido' + (d.arquivos === 1 ? '' : 's') + ')';
       toast(feitos.length ? 'A IA preencheu: ' + feitos.join(', ') : 'A IA não encontrou dados novos');
     } catch(err){ toast('Não foi possível ler a pasta: ' + (err.message || err)); }
@@ -8522,7 +8653,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     $('f-nome').value = r ? r.nome || '' : '';
     $('f-cpf').value = r ? r.cpf || '' : '';
     $('f-rg').value = r ? r.rg || '' : '';
-    $('f-end').value = r ? r.endereco || '' : '';
+    endPor('f-end', r ? r.endereco || '' : '');
     $('f-contato').value = r ? r.contato || '' : '';
     // clients still without a phone start unchecked: a number filled in now stays out of the régua until released
     $('f-regua').checked = r ? (temContato(r) && !r.foraDaRegua) : true;
@@ -8589,11 +8720,12 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if (/[A-ZÀ-Ý]{2}/.test(nome) && nome === nome.toUpperCase()) nome = nomeProprio(nome);
     if (!nome){ $('f-nome').focus(); toast('Informe o nome do cliente'); return; }
     if ($('h-per').classList.contains('erro')){ $('f-per-mes').focus(); toast('Período da ação: ' + $('h-per').textContent); return; }
+    if (!state.editing || !endVazio('f-end')){ var endF = endFalta('f-end'); if (endF){ endF.focus(); toast('Endereço: preencha logradouro, número e bairro (sem número, escreva S/N)'); return; } }
     var prev = state.rows.find(function(r){ return r.id === state.editing; }) || {};
     var situacao = $('f-situacao').value, avisado = situacao === 'avisado';
     var avisoEm = $('f-avisoem').value || (avisado ? iso(new Date()) : '');
     var data = Object.assign({}, prev, {
-      nome: nome, cpf: $('f-cpf').value.trim(), rg: formatarRG($('f-rg').value), endereco: $('f-end').value.trim(),
+      nome: nome, cpf: $('f-cpf').value.trim(), rg: formatarRG($('f-rg').value), endereco: normEnd($('f-end').value),
       contato: $('f-contato').value.trim(), foraDaRegua: !$('f-regua').checked,
       contatoVia: $('f-via-box').dataset.tirar ? null : (prev.contatoVia || null),
       telefoneAdicionadoEm: !prev.contato && $('f-contato').value.trim() ? new Date().toISOString() : (prev.telefoneAdicionadoEm || ''),
