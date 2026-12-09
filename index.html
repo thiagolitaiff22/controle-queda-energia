@@ -1649,6 +1649,7 @@ section.vw-dash{gap:10px!important}
 #dlg-docs .docs-quais label{display:flex;gap:8px;align-items:center;cursor:pointer}
 .tag-renov{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;color:#2563eb;background:rgba(37,99,235,.12);text-decoration:none;vertical-align:1px}
 a.tag-renov:hover{background:rgba(37,99,235,.2)}
+.cad-proc{display:flex;flex-direction:column;align-items:flex-end;line-height:1.3;white-space:nowrap}.cad-proc b{font-size:13px;font-weight:600;color:var(--green)}.cad-proc small{font-size:11.5px;color:var(--ink-3)}
 .tag-renov.tag-novo{color:#059669;background:rgba(5,150,105,.14)}
 
 #dlg-docs label{flex-direction:row!important;font-size:14px!important;font-weight:500!important;color:var(--ink)!important;gap:8px!important;margin:0!important}
@@ -4640,7 +4641,9 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   // botão da etapa (o mesmo da lista do Cadastro e da ficha do cliente)
   function cadBotao(r){
     var k = etapaCad(r), id = esc(r.id);
-    if (k === 'entrada' || k === 'dados') return '<button type="button" class="btn primary cad-acao" data-cad-preencher="' + id + '" title="Conferir os dados, escolher o período e gerar a petição inicial">Protocolo</button>';
+    if (k === 'prot') return '<span class="cad-proc"><b class="tnum">' + esc(r.processo) + '</b><small>protocolado em ' + esc(fmtDate(String(r.protocolo || '').slice(0, 10))) + '</small></span>';
+    if (k === 'entrada' && r.peticaoUrl && r.peticaoChave === chavePeticao(r)) return '<button type="button" class="btn primary cad-acao" data-cad-preencher="' + id + '" title="Petição pronta. Já protocolou no PROJUDI? Coloque o número do processo">Protocolado</button>';
+    if (k === 'entrada') return '<button type="button" class="btn primary cad-acao" data-cad-preencher="' + id + '" title="Conferir os dados, escolher o período e gerar a petição inicial">Protocolo</button>';
     if (k === 'docs') return '<button type="button" class="btn primary cad-acao" data-cad-cobrar="' + id + '" title="Mandar no WhatsApp do prospectador o que falta">Cobrar</button>';
     return '<button type="button" class="btn primary cad-acao" data-cad-preencher="' + id + '" title="Já protocolou no PROJUDI? Registre o número do processo">Protocolado</button>';
   }
@@ -4658,13 +4661,13 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   var ETAPAS_CAD = [
     ['entrada', 'Entrada', 'conferir dados, período e gerar a petição', 1, 'Protocolo'],
     ['docs', 'Documentos pendentes', 'cobrar do prospectador', 7, 'Cobrar'],
-    ['pronto', 'Protocolos', 'petição pronta · protocolar e pôr o nº do processo', 2, 'Protocolado']
+    ['prot', 'Protocolos', 'protocolados neste mês · já têm nº do processo', 0, '']
   ];
   function etapaCad(r){
+    if (String(r.processo || '').trim()) return 'prot';
     if (r.conferirDados || (!faltaDocs(r).length && !docsConferidos(r))) return 'entrada';
     if (faltaDocs(r).length) return 'docs';
-    if (faltasCad(r).some(function(x){ return x[0].slice(0, 2) === 'd-'; })) return 'entrada';   // dados incompletos ficam na Entrada
-    return 'pronto';
+    return 'entrada';   // dados incompletos ou petição pronta esperando o protocolo ficam na Entrada
   }
   // há quanto tempo o cliente está parado: desde a última mudança de etapa registrada (ou a última alteração / o cadastro)
   function paradoDesde(r){ return String(r.etapaEm || r.atualizadoEm || r.criadoEm || r.dataCadastro || ''); }
@@ -4879,7 +4882,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   }
   document.addEventListener('click', function(e){
     var b;
-    if ((b = e.target.closest('[data-robo-lote]'))){ roboComecar(state.rows.filter(function(r){ return noCadastro(r) && etapaCad(r) === 'pronto'; }).map(function(r){ return r.id; })); return; }
+    if ((b = e.target.closest('[data-robo-lote]'))){ roboComecar(state.rows.filter(function(r){ return noCadastro(r) && !roboProblemas(r).length; }).map(function(r){ return r.id; })); return; }
     if ((b = e.target.closest('[data-robo-instalar]'))){ roboInstalar(); return; }
     if ((b = e.target.closest('[data-robo-um]'))){ roboComecar([b.dataset.roboUm]); return; }
     if ((b = e.target.closest('[data-robo-log]'))){ roboVerLog(b.dataset.roboLog); return; }
@@ -5511,7 +5514,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var lin = Object.keys(rk).map(function(k){ var o = rk[k]; return { nome: prospName(k) || 'Escritório', n: o.n, pct: Math.round(o.falta / o.n * 100), dias: o.dias.length ? o.dias.reduce(function(a, b){ return a + b; }, 0) / o.dias.length : null }; }).sort(function(a, b){ return b.n - a.n; });
     var cor = function(p){ return p <= 20 ? 'var(--green)' : p <= 45 ? 'var(--amber)' : 'var(--red)'; };
     var venc = {}, hoje = 0, pront = 0, antigos = 0;
-    todos.forEach(function(r){ var k = etapaCad(r), pz = prazoCad(r); if (pz === 'vencido') venc[k] = (venc[k] || 0) + 1; if (k === 'docs' && pz === 'hoje') hoje++; if (k === 'pronto') pront++; if (r.origem !== 'campo' && r.origem !== 'sistema') antigos++; });
+    todos.forEach(function(r){ var k = etapaCad(r), pz = prazoCad(r); if (pz === 'vencido') venc[k] = (venc[k] || 0) + 1; if (k === 'docs' && pz === 'hoje') hoje++; if (situacaoCad(r)[0] === 'pronto' && r.peticaoUrl) pront++; if (r.origem !== 'campo' && r.origem !== 'sistema') antigos++; });
     var nVenc = Object.keys(venc).reduce(function(a, k){ return a + venc[k]; }, 0);
     var itens = [];
     ETAPAS_CAD.forEach(function(e){ var n = todos.filter(function(r){ return etapaCad(r) === e[0]; }).length; if (n && e[0] !== 'pronto') itens.push('<li><b>' + n + '</b> em ' + e[1] + '</li>'); });
@@ -5535,7 +5538,9 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var cardC = function(ico, rot, n, cap, cor, filtro){ return '<div class="card stat cad-filtro' + (cadSit === filtro ? ' ativo' : '') + '" role="button" tabindex="0" aria-pressed="' + (cadSit === filtro) + '" data-cad-filtro="' + filtro + '" title="Mostrar na lista" data-cor-fixa="1" style="--cor-linha:var(' + cor + ')"><div class="stat-h"><svg class="i"><use href="#' + ico + '"/></svg>' + rot + '</div><div class="stat-v tnum">' + n + '</div><div class="stat-c">' + cap + '</div><div class="stat-viz"></div></div>'; };
     var porEt = {}, venc = {}, hoje = {};
     todos.forEach(function(r){ var k = etapaCad(r), pz = prazoCad(r); porEt[k] = (porEt[k] || 0) + 1; if (pz === 'vencido') venc[k] = (venc[k] || 0) + 1; if (pz === 'hoje') hoje[k] = (hoje[k] || 0) + 1; });
-    var mes = new Date().toISOString().slice(0, 7), nProt = todasRows().filter(function(r){ return String(r.processo || '').trim() && String(r.protocolo || '').slice(0, 7) === mes; }).length;
+    var mes = new Date().toISOString().slice(0, 7), protRows = todasRows().filter(function(r){ return !r.descartado && String(r.processo || '').trim() && String(r.protocolo || '').slice(0, 7) === mes; });
+    porEt.prot = protRows.length;
+    var nProt = todasRows().filter(function(r){ return String(r.processo || '').trim() && String(r.protocolo || '').slice(0, 7) === mes; }).length;
     $('cad-stats').className = 'cad-funil';
     $('cad-stats').innerHTML = ETAPAS_CAD.map(function(e, n){
       var k = 'etapa:' + e[0], v = venc[e[0]] || 0, h = hoje[e[0]] || 0;
@@ -5555,14 +5560,15 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var etAtual = cadSit.slice(0, 6) === 'etapa:' ? cadSit.slice(6) : '';
     if (!etAtual){ etAtual = (ETAPAS_CAD.filter(function(e){ return porEt[e[0]]; })[0] || ETAPAS_CAD[0])[0]; cadSit = 'etapa:' + etAtual; }
     $('cad-stats').querySelectorAll('.cf-et').forEach(function(el){ el.classList.toggle('on', el.dataset.cadFiltro === cadSit); });
-    var lista = todos.filter(function(r){
+    var base = etAtual === 'prot' ? protRows : todos;
+    var lista = base.filter(function(r){
       if (etapaCad(r) !== etAtual) return false;
       if (cadSeg === 'vencidos' && prazoCad(r) !== 'vencido') return false;
       if (cadSeg === 'hoje' && prazoCad(r) !== 'hoje') return false;
       if (cadProsp && String(r.responsavelId || '') !== (cadProsp === '-' ? '' : cadProsp)) return false;
       return buscaCliente(r, cadQ) || (cadQ && norm(prospName(r.responsavelId)).indexOf(norm(cadQ)) >= 0);
     }).sort(function(a, b){ return horasParado(b) - horasParado(a); });
-    var naEtapa = todos.filter(function(r){ return etapaCad(r) === etAtual; });
+    var naEtapa = base.filter(function(r){ return etapaCad(r) === etAtual; });
     var nV = naEtapa.filter(function(r){ return prazoCad(r) === 'vencido'; }).length, nH = naEtapa.filter(function(r){ return prazoCad(r) === 'hoje'; }).length;
     $('cad-seg').innerHTML = [['', 'Todos', naEtapa.length], ['vencidos', 'Vencidos', nV], ['hoje', 'Vencem hoje', nH]].map(function(o){ return '<button type="button" data-cad-seg="' + o[0] + '" aria-pressed="' + (cadSeg === o[0]) + '">' + o[1] + (o[0] ? ' <b class="tnum">' + o[2] + '</b>' : '') + '</button>'; }).join('');
     var pr = $('cad-prosp'), usados = {}; todos.forEach(function(r){ usados[r.responsavelId || '-'] = 1; });
@@ -5583,9 +5589,9 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if (semLeitura.length) $('cad-ia').innerHTML = '<b>A IA não conseguiu ler o talão de ' + semLeitura.length + (semLeitura.length === 1 ? ' cliente' : ' clientes') + '.</b> <span>Preencha à mão o endereço ou a UC (lápis): ' + esc(semLeitura.slice(0, 4).map(function(r){ return r.nome + ' (' + iaNaoLeu(r).join(' e ') + ')'; }).join(' · ')) + (semLeitura.length > 4 ? ' …' : '') + '</span>' +
       '<button type="button" class="btn" data-cad-ia="1">' + (cadSit === 'ia' ? 'Ver todos' : 'Ver só esses') + '</button>';
     var et = ETAPAS_CAD.filter(function(e){ return e[0] === etAtual; })[0];
-    var aptos = etAtual === 'pronto' && roboExtensaoOk() ? lista.filter(function(r){ return !roboProblemas(r).length && !roboAtivo(r); }).length : 0;
+    var aptos = etAtual === 'entrada' && roboExtensaoOk() ? lista.filter(function(r){ return !roboProblemas(r).length && !roboAtivo(r); }).length : 0;
     var html = '<div class="row head"><div><input type="checkbox" class="cad-ck" data-cad-todos aria-label="Selecionar todos"' + (lista.length && lista.every(function(r){ return cadSel[r.id]; }) ? ' checked' : '') + '></div><div>Cliente</div><div>Prospectador</div><div>Conferência</div><div class="c-act">' +
-      (etAtual === 'pronto' && !roboExtensaoOk() ? '<button type="button" class="linkbtn" data-robo-instalar>Instalar o robô de protocolo</button>' : aptos ? '<button type="button" class="linkbtn" data-robo-lote>' + ROBO_ICO + 'Robô: protocolar ' + aptos + '</button>' : '') + '</div></div>';
+      (false ? '<button type="button" class="linkbtn" data-robo-instalar>Instalar o robô de protocolo</button>' : aptos ? '<button type="button" class="linkbtn" data-robo-lote>' + ROBO_ICO + 'Robô: protocolar ' + aptos + '</button>' : '') + '</div></div>';
     if (!lista.length) html += '<div class="empty">' + (naEtapa.length ? 'Nenhum cliente neste filtro.' : 'Nenhum cliente em ' + et[1] + '.') + '</div>';
     lista.slice(0, 300).forEach(function(r){
       var pasta = r.pastaUrl ? '<a class="btn cad-acao sec" href="' + esc(r.pastaUrl) + '" target="_blank" rel="noopener">Abrir pasta</a>' : '<button type="button" class="btn cad-acao sec" data-pasta-cad="' + esc(r.id) + '" title="Procurar a pasta deste cliente no Drive">Ligar pasta</button>';
@@ -5595,7 +5601,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         '<div class="c-cli"><b>' + esc(r.nome) + '</b>' + (ehRenovacao(r) ? '<span class="tag-renov">Renovação</span>' : '<span class="tag-renov tag-novo" title="Primeira ação deste cliente">Novo</span>') + '<small>' + esc((r.cpf ? 'CPF ' + r.cpf : 'sem CPF') + (bairro ? ' · ' + bairro : '')) + '</small></div>' +
         '<div class="c-pr">' + esc(prospName(r.responsavelId) || 'Escritório') + '</div>' +
         '<div class="chips">' + chipsCad(r) + '</div>' +
-        '<div class="c-act">' + pasta + acaoCad(r) + '</div>' +
+        '<div class="c-act">' + (etapaCad(r) === 'prot' ? '' : pasta) + acaoCad(r) + '</div>' +
       '</div>';
     });
     function acaoCad(r){ return cadBotao(r); }
