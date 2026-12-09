@@ -2543,7 +2543,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 .cc-hist-d small{color:var(--ink-3);font-size:11.5px}
 
 /* funil do Cadastro (5 etapas) */
-.cad-funil{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;margin-bottom:6px}
+.cad-funil{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;margin-bottom:6px}
 .cf-et{position:relative;padding:14px 16px;border-right:1px solid var(--line);cursor:pointer;min-width:0}
 .cf-et.fim{border-right:0;cursor:default}
 .cf-et:not(.fim):hover{background:var(--hover)}
@@ -4655,15 +4655,14 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     };
   })();
   var ETAPAS_CAD = [
-    ['entrada', 'Entrada', 'conferir e gerar a petição', 1, 'Protocolo'],
-    ['docs', 'Falta documento', 'com o prospectador', 7, 'Cobrar'],
-    ['dados', 'Completar dados', 'UC, período e o que faltar', 2, 'Protocolo'],
-    ['pronto', 'Pronto p/ protocolar', 'petição e robô do PROJUDI', 2, 'Protocolado']
+    ['entrada', 'Entrada', 'conferir dados, período e gerar a petição', 1, 'Protocolo'],
+    ['docs', 'Documentos pendentes', 'cobrar do prospectador', 7, 'Cobrar'],
+    ['pronto', 'Protocolos', 'petição pronta · protocolar e pôr o nº do processo', 2, 'Protocolado']
   ];
   function etapaCad(r){
     if (r.conferirDados || (!faltaDocs(r).length && !docsConferidos(r))) return 'entrada';
     if (faltaDocs(r).length) return 'docs';
-    if (faltasCad(r).some(function(x){ return x[0].slice(0, 2) === 'd-'; })) return 'dados';
+    if (faltasCad(r).some(function(x){ return x[0].slice(0, 2) === 'd-'; })) return 'entrada';   // dados incompletos ficam na Entrada
     return 'pronto';
   }
   // há quanto tempo o cliente está parado: desde a última mudança de etapa registrada (ou a última alteração / o cadastro)
@@ -5541,7 +5540,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       var k = 'etapa:' + e[0], v = venc[e[0]] || 0, h = hoje[e[0]] || 0;
       return '<div class="cf-et' + (cadSit === k ? ' on' : '') + '" role="button" tabindex="0" data-cad-filtro="' + k + '" title="Mostrar só esta etapa">' +
         '<div class="cf-t"><b>' + (n + 1) + '</b>' + e[1] + '</div><div class="cf-n tnum">' + (porEt[e[0]] || 0) + '</div><div class="cf-d">' + e[2] + '</div></div>';
-    }).join('') + '<div class="cf-et fim"><div class="cf-t"><b>5</b>Protocolados</div><div class="cf-n tnum">' + nProt + '</div><div class="cf-d">neste mês · saem do Cadastro</div></div>';
+    }).join('');
     var nFalta = todos.filter(docsPendentes).length;
     // quantos clientes têm cada falta (para o filtro "O que falta")
     var porFalta = {}, rotFalta = {};
