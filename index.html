@@ -8011,13 +8011,13 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         if (!F.some(function(f){ return f[0] === amFin; })) amFin = '';
         acoes = '<select class="tb-sel am-fsel" data-am-fsel aria-label="Mostrar">' + F.map(function(f){ return '<option value="' + f[0] + '"' + (amFin === f[0] ? ' selected' : '') + '>' + f[1] + (f[0] === '' ? ' · ' + f[2] : '') + ' (' + (f[0] === '' ? f[3].split(' ')[0] : f[2]) + ')</option>'; }).join('') + '</select>';
         lista = gF.filter(function(r){ return amFin === 'pagos' ? pago(r) : !pago(r) && (!amFin || (amFin === 'prio' ? jaRenovou(r) : amFin === 'sempix' ? !prontoPagar(r) : amFin === 'compix' ? prontoPagar(r) : caiu(r))); })
-          .sort(function(a, b){ return (jaRenovou(b) ? 1 : 0) - (jaRenovou(a) ? 1 : 0) || (prontoPagar(b) ? 1 : 0) - (prontoPagar(a) ? 1 : 0) || (caiu(b) ? 1 : 0) - (caiu(a) ? 1 : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
+          .sort(function(a, b){ return (pagarHoje(b) ? 1 : 0) - (pagarHoje(a) ? 1 : 0) || (pagarHoje(a) && pagarHoje(b) ? dataLocal(a.pixEm).localeCompare(dataLocal(b.pixEm)) : 0) || (jaRenovou(b) ? 1 : 0) - (jaRenovou(a) ? 1 : 0) || (prontoPagar(b) ? 1 : 0) - (prontoPagar(a) ? 1 : 0) || (caiu(b) ? 1 : 0) - (caiu(a) ? 1 : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
         var nRenL = lista.filter(jaRenovou).length, grp = amFin !== 'pagos' && amFin !== 'prio';
         corpo = '<div class="row head"><div>Cliente</div><div>Renovação</div><div>Recebimento</div><div class="c-val">Valor do cliente</div><div class="c-act">Pagamento</div></div>' +
           lista.map(function(r){
             var rn = jaRenovou(r), v = valorCond(r) * (1 - FIN_ESCRITORIO);
             var pix = prontoPagar(r) ? pixHtml(r) : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ Pix ou dinheiro</button>';
-            var ren = rn ? '<span class="chip ok" title="Já entrou com uma nova ação (identificado pelo CPF): pagar primeiro">Renovou · prioridade</span>'
+            var ren = rn ? (renovStatusHtml(r) || '<span class="chip ok">Renovação OK</span>')
               : r.naoRenova ? '<span class="nren-box"><span><span class="chip nren">Não quis renovar</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Trocar o motivo ou desfazer">alterar</button></span>' + (r.naoRenovaMotivo ? '<small class="nren-mot" title="' + esc(r.naoRenovaMotivo) + '">' + esc(r.naoRenovaMotivo) + '</small>' : '<small class="nren-mot falta">sem motivo</small>') + '</span>'
               : '<span class="am-sub">ainda não renovou</span><button type="button" class="nren-btn" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar e informar o motivo">não quis renovar</button>';
             return '<div class="row am-frow">' +
@@ -8068,6 +8068,8 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   // como o cliente vai receber a indenização: Pix (padrão) ou dinheiro em mãos (data.formaReceber, gravado aqui ou pelo app)
   function emDinheiro(r){ return r.formaReceber === 'dinheiro'; }
   function prontoPagar(r){ return emDinheiro(r) || !!r.pixChave; }
+  // regra do escritório: Pix (ou dinheiro) informado num dia é pago no dia seguinte; informado até ontem e ainda não pago vai para o topo da fila (sem etiqueta)
+  function pagarHoje(r){ var d = dataLocal(r.pixEm); return prontoPagar(r) && !(r.repasse && r.repasse.data) && !!d && d < iso(new Date()); }
   function pixTerceiro(r){ var t = String(r.pixTitular || '').trim(); return !!t && norm(t) !== norm(r.nome || ''); }
   function pixTitularTxt(r){ return pixTerceiro(r) ? String(r.pixTitular).trim() : (r.nome || ''); }
   // quem recebe: nome + etiqueta verde "Cliente" ou azul "Terceiro"
@@ -8076,6 +8078,20 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   function pixDe(r){ return r.pixChave ? { chave: r.pixChave, tipo: r.pixTipo || 'cpf', titular: r.pixTitular || '' } : null; }
   var PIX_TIPOS = { cpf: 'CPF', celular: 'Celular', email: 'E-mail', aleatoria: 'Aleatória', cnpj: 'CNPJ' };
   // renovou: o mesmo CPF tem uma ação mais nova que esta (no Cadastro ou já protocolada)
+  // a ação nova (renovação) deste cliente: mesmo CPF, mais nova que esta
+  function acaoRenovacao(r){
+    var d = digits(r.cpf); if (d.length !== 11) return null;
+    var ref = String(r.protocolo || r.criadoEm || '').slice(0, 10);
+    return todasRows().filter(function(x){ return x.id !== r.id && !x.descartado && digits(x.cpf) === d && (x.acaoAnteriorId === r.id || String(x.protocolo || x.criadoEm || x.dataCadastro || '').slice(0, 10) > ref); })
+      .sort(function(a, b){ return String(b.criadoEm || b.dataCadastro || '').localeCompare(String(a.criadoEm || a.dataCadastro || '')); })[0] || null;
+  }
+  // Financeiro: a renovação está ok (procuração e talão atualizados) ou o que falta
+  function renovStatusHtml(r){
+    var n = acaoRenovacao(r); if (!n) return '';
+    if (String(n.processo || '').trim()) return '<span class="chip ok" title="Renovação já protocolada">Renovação OK</span>';
+    var t = docsNaPasta(n), f = [['procuracao', 'Pendente procuração atualizada'], ['luz', 'Pendente talão de luz']].filter(function(c){ return !t[c[0]]; });
+    return f.length ? f.map(function(c){ return '<span class="chip pend" title="Renovação: cobrar do cliente">' + c[1] + '</span>'; }).join('') : '<span class="chip ok" title="Procuração e talão de luz atualizados">Renovação OK</span>';
+  }
   function jaRenovou(r){
     var d = digits(r.cpf); if (d.length !== 11) return false;
     var ref = String(r.protocolo || r.criadoEm || '').slice(0, 10);
