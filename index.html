@@ -8017,7 +8017,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
           lista.map(function(r){
             var rn = jaRenovou(r), v = valorCond(r) * (1 - FIN_ESCRITORIO);
             var pix = prontoPagar(r) ? pixHtml(r) : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ Pix ou dinheiro</button>';
-            var ren = rn ? (renovStatusHtml(r) || '<span class="chip ok">Renovação OK</span>')
+            var ren = rn ? (renovStatusHtml(r) || '<span class="chip ok">Renovou</span>')
               : r.naoRenova ? '<span class="nren-box"><span><span class="chip nren">Não quis renovar</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Trocar o motivo ou desfazer">alterar</button></span>' + (r.naoRenovaMotivo ? '<small class="nren-mot" title="' + esc(r.naoRenovaMotivo) + '">' + esc(r.naoRenovaMotivo) + '</small>' : '<small class="nren-mot falta">sem motivo</small>') + '</span>'
               : '<span class="am-sub">ainda não renovou</span><button type="button" class="nren-btn" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar e informar o motivo">não quis renovar</button>';
             return '<div class="row am-frow">' +
@@ -8088,9 +8088,9 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   // Financeiro: a renovação está ok (procuração e talão atualizados) ou o que falta
   function renovStatusHtml(r){
     var n = acaoRenovacao(r); if (!n) return '';
-    if (String(n.processo || '').trim()) return '<span class="chip ok" title="Renovação já protocolada">Renovação OK</span>';
-    var t = docsNaPasta(n), f = [['procuracao', 'Pendente procuração atualizada'], ['luz', 'Pendente talão de luz']].filter(function(c){ return !t[c[0]]; });
-    return f.length ? f.map(function(c){ return '<span class="chip pend" title="Renovação: cobrar do cliente">' + c[1] + '</span>'; }).join('') : '<span class="chip ok" title="Procuração e talão de luz atualizados">Renovação OK</span>';
+    // mesmo estilo do Cadastro: procuração e talão, cada um verde (chegou) ou amarelo (pendente)
+    var t = String(n.processo || '').trim() ? { procuracao: 1, luz: 1 } : docsNaPasta(n);
+    return [['procuracao', 'Procuração atualizada', 'Pendente procuração atualizada'], ['luz', 'Talão atualizado', 'Pendente talão de luz']].map(function(c){ return t[c[0]] ? '<span class="chip ok">' + c[1] + '</span>' : '<span class="chip pend" title="Renovação: cobrar do cliente">' + c[2] + '</span>'; }).join('');
   }
   function jaRenovou(r){
     var d = digits(r.cpf); if (d.length !== 11) return false;
