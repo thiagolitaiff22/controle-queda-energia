@@ -8004,7 +8004,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 
   /* ---------- Audiências: Pauta (PROJUDI) · Contestações · Resultados ---------- */
   var amRen = {};  // filtros de renovação do Financeiro (balões combináveis)
-  var audModo = 'meses', pautaAberta = {}, audMes = '', audDia = '', audEtapa = 'aviso', amGrupo = '', amFin = '', amQ = '', amSoLista = false, amQT = 0;
+  var audModo = 'meses', pautaAberta = {}, audMes = '', audDia = '', audEtapa = 'aviso', amGrupo = '', amFin = 'todos', amQ = '', amSoLista = false, amQT = 0;
   function pintarAudModo(){
     var v = state.view === 't' ? 'ct' : state.view === 'c' ? 'av' : audModo;
     Array.prototype.forEach.call(document.querySelectorAll('.aud-sub [data-aus]'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.aus === v)); });
@@ -8131,10 +8131,10 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         var nRen = gF.filter(function(r){ return !pago(r) && jaRenovou(r); }).length, nSemPix = gF.filter(function(r){ return !pago(r) && !prontoPagar(r); }).length;
         var nCaiu = gF.filter(function(r){ return !pago(r) && caiu(r); }).length, nPago = gF.filter(pago).length;
         var aPagar = gF.filter(function(r){ return !pago(r); }).reduce(function(t, r){ return t + valorCond(r) * (1 - FIN_ESCRITORIO); }, 0);
-        var F = [['', 'A pagar', brl(aPagar), (gF.length - nPago) + ' clientes', ''], ['prio', 'Prioridade', nRen, 'renovaram', 'ok'], ['compix', 'Prontos para pagar (Pix ou dinheiro)', gF.filter(function(r){ return !pago(r) && prontoPagar(r); }).length, 'prontos para pagar', 'ok'], ['sempix', 'Sem chave Pix nem dinheiro', nSemPix, 'pedir a chave', 'warn'], ['caiu', 'Dinheiro caiu', nCaiu, 'pagar agora', 'ok'], ['pagos', 'Pagos', nPago, 'já receberam', '']];
-        if (!F.some(function(f){ return f[0] === amFin; })) amFin = '';
+        var F = [['todos', 'Todos: pagos e a pagar', gF.length, '', ''], ['', 'A pagar', brl(aPagar), (gF.length - nPago) + ' clientes', ''], ['prio', 'Prioridade', nRen, 'renovaram', 'ok'], ['compix', 'Prontos para pagar (Pix ou dinheiro)', gF.filter(function(r){ return !pago(r) && prontoPagar(r); }).length, 'prontos para pagar', 'ok'], ['sempix', 'Sem chave Pix nem dinheiro', nSemPix, 'pedir a chave', 'warn'], ['caiu', 'Dinheiro caiu', nCaiu, 'pagar agora', 'ok'], ['pagos', 'Pagos', nPago, 'já receberam', '']];
+        if (!F.some(function(f){ return f[0] === amFin; })) amFin = 'todos';
         acoes = '<select class="tb-sel am-fsel" data-am-fsel aria-label="Mostrar">' + F.map(function(f){ return '<option value="' + f[0] + '"' + (amFin === f[0] ? ' selected' : '') + '>' + f[1] + (f[0] === '' ? ' · ' + f[2] : '') + ' (' + (f[0] === '' ? f[3].split(' ')[0] : f[2]) + ')</option>'; }).join('') + '</select>';
-        var baseF = gF.filter(function(r){ return amFin === 'pagos' ? pago(r) : !pago(r) && (!amFin || (amFin === 'prio' ? jaRenovou(r) : amFin === 'sempix' ? !prontoPagar(r) : amFin === 'compix' ? prontoPagar(r) : caiu(r))); });
+        var baseF = amFin === 'todos' ? gF.slice() : gF.filter(function(r){ return amFin === 'pagos' ? pago(r) : !pago(r) && (!amFin || (amFin === 'prio' ? jaRenovou(r) : amFin === 'sempix' ? !prontoPagar(r) : amFin === 'compix' ? prontoPagar(r) : caiu(r))); });
         var renAtivos = FIN_REN.filter(function(f){ return amRen[f[0]]; }), renPassa = function(r, l){ return l.every(function(f){ return f[3](r); }); };
         barra = '<div class="am-chips am-ren-chips"><button type="button" class="am-chip" data-am-ren="" aria-pressed="' + !renAtivos.length + '">Todos <b>' + baseF.length + '</b></button>' +
           FIN_REN.map(function(f){
@@ -8142,7 +8142,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
             return '<button type="button" class="am-chip" data-am-ren="' + f[0] + '" aria-pressed="' + !!amRen[f[0]] + '" title="' + esc(f[4]) + '"><i class="' + f[5] + '"></i>' + f[1] + ' <b>' + baseF.filter(function(r){ return renPassa(r, com); }).length + '</b></button>';
           }).join('') + '</div>' + (renAtivos.length > 1 ? '<div class="am-leg">Mostrando quem tem: ' + renAtivos.map(function(f){ return f[1]; }).join(' + ') + '</div>' : '');
         lista = baseF.filter(function(r){ return renPassa(r, renAtivos); })
-          .sort(function(a, b){ return (pagarHoje(b) ? 1 : 0) - (pagarHoje(a) ? 1 : 0) || (pagarHoje(a) && pagarHoje(b) ? dataLocal(a.pixEm).localeCompare(dataLocal(b.pixEm)) : 0) || (jaRenovou(b) ? 1 : 0) - (jaRenovou(a) ? 1 : 0) || (renovOk(b) ? 1 : 0) - (renovOk(a) ? 1 : 0) || (prontoPagar(b) ? 1 : 0) - (prontoPagar(a) ? 1 : 0) || (caiu(b) ? 1 : 0) - (caiu(a) ? 1 : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
+          .sort(function(a, b){ return (pago(a) ? 1 : 0) - (pago(b) ? 1 : 0) || (pagarHoje(b) ? 1 : 0) - (pagarHoje(a) ? 1 : 0) || (pagarHoje(a) && pagarHoje(b) ? dataLocal(a.pixEm).localeCompare(dataLocal(b.pixEm)) : 0) || (jaRenovou(b) ? 1 : 0) - (jaRenovou(a) ? 1 : 0) || (renovOk(b) ? 1 : 0) - (renovOk(a) ? 1 : 0) || (prontoPagar(b) ? 1 : 0) - (prontoPagar(a) ? 1 : 0) || (caiu(b) ? 1 : 0) - (caiu(a) ? 1 : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
         var nRenL = lista.filter(jaRenovou).length, grp = amFin !== 'pagos' && amFin !== 'prio';
         corpo = '<div class="row head"><div>Cliente</div><div>Renovação</div><div>Recebimento</div><div class="c-val">Valor do cliente</div><div class="c-act">Pagamento</div></div>' +
           lista.map(function(r){
@@ -8242,7 +8242,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   function renovOk(r){ var s = renovSit(r); return s.ren && s.proc && s.luz; }
   // [id, rótulo, grupo (no mesmo grupo só um fica ligado), teste, dica, cor da bolinha]; ligados juntos = precisa atender a todos
   var FIN_REN = [
-    ['pagar', 'Pagar já', 'pagar', function(r){ return renovOk(r) && prontoPagar(r); }, 'Renovou com procuração e talão atualizados e tem Pix ou dinheiro', 'lib'],
+    ['pagar', 'Pagar já', 'pagar', function(r){ return renovOk(r) && prontoPagar(r) && !(r.repasse && r.repasse.data); }, 'Renovou com procuração e talão atualizados e tem Pix ou dinheiro', 'lib'],
     ['ren', 'Renovou', 'ren', function(r){ return renovSit(r).ren; }, 'Já entrou com a nova ação', 'ren'],
     ['nren', 'Ainda não renovou', 'ren', function(r){ return !renovSit(r).ren && !r.naoRenova; }, 'Ainda sem nova ação e não marcado como "não quis renovar"', 'sem'],
     ['nquis', 'Não quis renovar', 'ren', function(r){ return !renovSit(r).ren && !!r.naoRenova; }, 'Marcados como "não quis renovar" (com o motivo)', 'nquis'],
