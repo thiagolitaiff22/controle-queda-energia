@@ -2713,6 +2713,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 #cad-list .chips{display:flex;gap:6px;flex-wrap:wrap}
 #cad-list .chip{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--soft);color:var(--ink-2);white-space:nowrap}
 #cad-list .chip.ok{background:var(--green-soft);color:var(--green)}
+.chip.pend,#cad-list .chip.pend,.pc-docs .chip.pend,.cc-cad-curto .chip.pend{background:var(--amber-soft);color:var(--amber)}
 #cad-list .chip.f{background:var(--red-soft);color:var(--red)}
 #app #cad-list .c-act{display:flex;justify-content:flex-end;gap:8px}
 .cad-acao{min-width:0!important}
@@ -5604,7 +5605,9 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     (Array.isArray(r.campoDocs) ? r.campoDocs : []).concat(Array.isArray(r.pastaDocs) ? r.pastaDocs : []).forEach(function(k){ tem[k === 'rg_verso' ? 'rg_frente' : k] = 1; });
     if (r.docsCompletos === true && !faltaDocs(r).length) (ehRenovacao(r) ? ['luz'] : ['procuracao', 'rg_frente'].concat(cin ? [] : ['cpf']).concat(['luz', 'cliente'])).forEach(function(k){ tem[k] = 1; });
     var l = ORDEM.filter(function(k){ return tem[k]; });
-    return l.length ? l.map(function(k){ return '<span class="chip ok">' + ROT[k] + '</span>'; }).join('') : '<span class="chip">Pasta sem documentos</span>';
+    // renovação: o cliente costuma assinar só a procuração; o talão de luz atualizado fica para cobrar (etiqueta amarela)
+    var talPend = ehRenovacao(r) && !tem.luz && !String(r.processo || '').trim() ? '<span class="chip pend" title="Renovação: cobrar o talão de luz atualizado do cliente">Pendente talão de luz</span>' : '';
+    return talPend + (l.length ? l.map(function(k){ return '<span class="chip ok">' + ROT[k] + '</span>'; }).join('') : talPend ? '' : '<span class="chip">Pasta sem documentos</span>');
   }
   function cadLote(){
     var n = Object.keys(cadSel).length, b = $('cad-lote'); if (!b) return;
