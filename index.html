@@ -1492,7 +1492,7 @@ section.vw-dash{gap:10px!important}
 .nc-ident button{height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:7px;background:var(--bg);color:var(--ink-2);font:inherit;font-size:12.5px;cursor:pointer}
 .nc-ident button[aria-pressed="true"]{border-color:var(--blue);color:var(--blue);font-weight:600}
 .nc-docs{display:flex;flex-direction:column;border:1px solid var(--line-2);border-radius:12px;background:var(--bg);overflow:hidden}
-.nc-doc{display:grid;grid-template-columns:16px 112px minmax(0,1fr) 72px;align-items:center;column-gap:12px;min-height:46px;padding:0 12px;border-bottom:1px solid var(--line);box-sizing:border-box}
+.nc-doc{display:grid;grid-template-columns:16px 104px minmax(0,1fr) 50px 18px 72px;align-items:center;column-gap:12px;min-height:46px;padding:0 12px;border-bottom:1px solid var(--line);box-sizing:border-box}
 .nc-doc:last-child{border-bottom:0}
 .nc-doc::before{content:'';width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-2);box-sizing:border-box}
 .nc-doc.ok::before{background:var(--green);border-color:var(--green);box-shadow:inset 0 0 0 3px var(--bg)}
@@ -1502,12 +1502,13 @@ section.vw-dash{gap:10px!important}
 .nc-doc .nd-c small.req{color:var(--amber)}
 .nc-doc > button{width:72px;height:28px;padding:0;border:1px solid var(--line-2);border-radius:7px;background:var(--bg);color:var(--ink-2);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
 .nc-doc button.nd-tira{border:0;color:var(--red);padding:0 6px}
-.nd-minis{display:flex;gap:8px;flex-wrap:nowrap;overflow:hidden;padding:6px 6px 2px 0}
-.nd-mini{position:relative;width:30px;height:30px;border-radius:6px;border:1px solid var(--line-2);background:var(--soft);cursor:pointer;display:grid;place-items:center;font-size:10px;font-weight:700;color:var(--ink-3);overflow:visible}
-.nd-mini.pdf{cursor:default}
-.nd-mini img{width:100%;height:100%;object-fit:cover;border-radius:5px}
-.nd-mini:hover:not(.pdf){border-color:var(--blue)}
-.nd-x{position:absolute;top:-6px;right:-6px;width:17px;height:17px!important;padding:0!important;border-radius:50%!important;border:0!important;background:var(--red)!important;color:#fff!important;font-size:12px!important;line-height:1;display:grid;place-items:center;cursor:pointer}
+.nc-doc:not(.ok) .nd-c{grid-column:3 / 6}
+.nd-col{display:flex;align-items:center;justify-content:center}
+.nd-minis{display:flex;align-items:center;gap:10px;min-width:0}
+.nd-ok{color:var(--green);font-size:12.5px;font-weight:600;white-space:nowrap}
+.nd-aj{border:0;background:none;padding:0;color:var(--blue);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.nd-aj:hover{text-decoration:underline}
+.nd-x{width:18px;height:18px;padding:0;border:0;border-radius:50%;background:var(--red);color:#fff;font-size:12px;line-height:1;display:grid;place-items:center;cursor:pointer;flex:none}
 .nc-rec{width:min(980px,96vw);height:min(88vh,820px);padding:0!important;display:none;flex-direction:column}
 .nc-rec[open]{display:flex}
 .nc-rec > h3{margin:0!important;padding:13px 16px 13px 26px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
@@ -4805,11 +4806,11 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     function ncPintarDocs(){
       $('nc-docs').innerHTML = ncDocsVisiveis().map(function(d){
         var l = ncArq[d.k] || [], sub = d.k === 'rg_frente' && ncIdent === 'cin' ? 'Carteira de Identidade Nacional, frente e verso' : d.s;
-        var minis = l.map(function(a, n){
-          return '<span class="nd-mini' + (a.pdf ? ' pdf' : '') + '" ' + (a.pdf ? 'title="' + esc(a.nome) + '"' : 'data-nc-ed="' + d.k + ':' + n + '" title="Clique para ajustar o recorte"') + '>' + (a.pdf ? 'PDF' : '<img alt="" src="' + a.url + '">') +
-            '<button type="button" class="nd-x" data-nc-rm="' + d.k + ':' + n + '" aria-label="Tirar este arquivo" title="Tirar este arquivo">×</button></span>';
-        }).join('');
-        return '<div class="nc-doc' + (l.length ? ' ok' : '') + '"><span class="nd-t">' + esc(ncDocNome(d)) + '</span><span class="nd-c">' + (l.length ? '<span class="nd-minis">' + minis + '</span>' : '<small class="' + (d.req ? 'req' : '') + '" title="' + esc(sub) + '">' + esc(sub) + '</small>') + '</span>' +
+        var nImg = l.filter(function(a){ return !a.pdf; }).length;
+        var minis = '<span class="nd-ok">✓ OK' + (l.length > 1 ? ' · ' + l.length + ' arquivos' : '') + '</span>';
+        var extra = !l.length ? '' : '<span class="nd-col">' + (nImg ? '<button type="button" class="nd-aj" data-nc-ed="' + d.k + '" title="Ajustar o recorte das fotos">Ajustar</button>' : '') + '</span>' +
+          '<span class="nd-col">' + (l.length ? '<button type="button" class="nd-x" data-nc-rm="' + d.k + '" aria-label="Tirar os arquivos" title="Tirar os arquivos deste documento">×</button>' : '') + '</span>';
+        return '<div class="nc-doc' + (l.length ? ' ok' : '') + '"><span class="nd-t">' + esc(ncDocNome(d)) + '</span><span class="nd-c">' + (l.length ? '<span class="nd-minis">' + minis + '</span>' : '<small class="' + (d.req ? 'req' : '') + '" title="' + esc(sub) + '">' + esc(sub) + '</small>') + '</span>' + extra +
           '<button type="button" data-nc-anexar="' + d.k + '">' + (l.length ? 'Mais' : 'Anexar') + '</button></div>';
       }).join('');
       var fl = ncDocsVisiveis().filter(function(d){ return d.req && !(ncArq[d.k] || []).length; }).map(ncDocNome), fe = $('nc-falta');
@@ -4818,8 +4819,8 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     }
     $('nc-docs').addEventListener('click', function(e){
       var rm = e.target.closest('[data-nc-rm]'), ed = e.target.closest('[data-nc-ed]'), a = e.target.closest('[data-nc-anexar]');
-      if (rm){ var pr = rm.dataset.ncRm.split(':'), l0 = ncArq[pr[0]] || []; var x0 = l0.splice(+pr[1], 1)[0]; if (x0 && x0.url) URL.revokeObjectURL(x0.url); if (!l0.length) delete ncArq[pr[0]]; ncPintarDocs(); return; }
-      if (ed){ var pe = ed.dataset.ncEd.split(':'); ncEditar(pe[0], +pe[1]); return; }
+      if (rm){ (ncArq[rm.dataset.ncRm] || []).forEach(function(x){ if (x.url) URL.revokeObjectURL(x.url); }); delete ncArq[rm.dataset.ncRm]; ncPintarDocs(); return; }
+      if (ed){ var ke = ed.dataset.ncEd, fe2 = (ncArq[ke] || []).map(function(x, n){ return x.pdf ? -1 : n; }).filter(function(n){ return n >= 0; }), px = function(){ var n = fe2.shift(); if (n != null) ncEditar(ke, n, px); }; px(); return; }
       if (!a) return;
       ncAlvo = a.dataset.ncAnexar; var inp = $('nc-arq');
       inp.accept = ncAlvo === 'cliente' ? 'image/*' : 'image/*,application/pdf'; inp.value = ''; inp.click();
