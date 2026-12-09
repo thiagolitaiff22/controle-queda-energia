@@ -8014,6 +8014,9 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   function showTab(which){
     state.view = which;
     if ((which === 'e' || which === 'f' || which === 'i') && !isAdmin()) which = 'c';
+    // Cadastro não usa o filtro Antigos x Novos: some da tela e mostra sempre todos
+    if ($('base-seg')) $('base-seg').style.display = which === 'd' ? 'none' : '';
+    if (which === 'd' && state.base !== 'todos'){ state.base = 'todos'; state.rows = filtroBase(todasRows()); render(); }
     if (TITULOS[which]){ $('pg-tit').textContent = TITULOS[which][0]; $('pg-sub').textContent = TITULOS[which][1]; }
     $('btn-novo').hidden = which === 'e' || which === 'i';
     Object.keys(VIEWS).forEach(function(k){ $(VIEWS[k][0]).setAttribute('aria-selected', k === which ? 'true' : 'false'); $(VIEWS[k][1]).hidden = k !== which; });
