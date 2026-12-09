@@ -7927,11 +7927,11 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         var nRen = ganhos.filter(function(r){ return !pago(r) && jaRenovou(r); }).length, nSemPix = ganhos.filter(function(r){ return !pago(r) && !r.pixChave; }).length;
         var nCaiu = ganhos.filter(function(r){ return !pago(r) && caiu(r); }).length, nPago = ganhos.filter(pago).length;
         var aPagar = ganhos.filter(function(r){ return !pago(r); }).reduce(function(t, r){ return t + valorCond(r) * (1 - FIN_ESCRITORIO); }, 0);
-        var F = [['', 'A pagar', brl(aPagar), (ganhos.length - nPago) + ' clientes', ''], ['prio', 'Prioridade', nRen, 'renovaram', 'ok'], ['sempix', 'Sem chave Pix', nSemPix, 'pedir a chave', 'warn'], ['caiu', 'Dinheiro caiu', nCaiu, 'pagar agora', 'ok'], ['pagos', 'Pagos', nPago, 'já receberam', '']];
+        var F = [['', 'A pagar', brl(aPagar), (ganhos.length - nPago) + ' clientes', ''], ['prio', 'Prioridade', nRen, 'renovaram', 'ok'], ['compix', 'Com chave Pix', ganhos.filter(function(r){ return !pago(r) && r.pixChave; }).length, 'prontos para pagar', 'ok'], ['sempix', 'Sem chave Pix', nSemPix, 'pedir a chave', 'warn'], ['caiu', 'Dinheiro caiu', nCaiu, 'pagar agora', 'ok'], ['pagos', 'Pagos', nPago, 'já receberam', '']];
         if (!F.some(function(f){ return f[0] === amFin; })) amFin = '';
         acoes = '<select class="tb-sel am-fsel" data-am-fsel aria-label="Mostrar">' + F.map(function(f){ return '<option value="' + f[0] + '"' + (amFin === f[0] ? ' selected' : '') + '>' + f[1] + (f[0] === '' ? ' · ' + f[2] : '') + ' (' + (f[0] === '' ? f[3].split(' ')[0] : f[2]) + ')</option>'; }).join('') + '</select>';
-        lista = ganhos.filter(function(r){ return amFin === 'pagos' ? pago(r) : !pago(r) && (!amFin || (amFin === 'prio' ? jaRenovou(r) : amFin === 'sempix' ? !r.pixChave : caiu(r))); })
-          .sort(function(a, b){ return (jaRenovou(b) ? 1 : 0) - (jaRenovou(a) ? 1 : 0) || (caiu(b) ? 1 : 0) - (caiu(a) ? 1 : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
+        lista = ganhos.filter(function(r){ return amFin === 'pagos' ? pago(r) : !pago(r) && (!amFin || (amFin === 'prio' ? jaRenovou(r) : amFin === 'sempix' ? !r.pixChave : amFin === 'compix' ? !!r.pixChave : caiu(r))); })
+          .sort(function(a, b){ return (jaRenovou(b) ? 1 : 0) - (jaRenovou(a) ? 1 : 0) || (b.pixChave ? 1 : 0) - (a.pixChave ? 1 : 0) || (caiu(b) ? 1 : 0) - (caiu(a) ? 1 : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
         var nRenL = lista.filter(jaRenovou).length, grp = amFin !== 'pagos' && amFin !== 'prio';
         corpo = '<div class="row head"><div>Cliente</div><div>Renovação</div><div>Chave Pix</div><div class="c-val">Valor do cliente</div><div class="c-act">Pagamento</div></div>' +
           lista.map(function(r){
