@@ -5219,12 +5219,13 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   // conferência em etiquetas: verde = ok, vermelho = falta, cinza com "?" = ninguém conferiu; dados que faltam para a petição em vermelho
   function chipsCad(r){
     // conferência: só os documentos que foram colocados na pasta (enviados pelo app ou pelo Adicionar, ou marcados como completos pelo escritório)
-    var cin = r.identidade === 'cin', ROT = { procuracao: 'Procuração', rg_frente: cin ? 'CIN' : 'RG', rg_verso: cin ? 'CIN' : 'RG', cpf: 'CPF', luz: ehRenovacao(r) ? 'Talão atualizado' : 'Talão', cliente: 'Foto', arogo: 'A rogo', outro: 'Outros' };
-    var ORDEM = ['procuracao', 'rg_frente', 'cpf', 'luz', 'cliente', 'arogo', 'outro'], tem = {};
-    (Array.isArray(r.campoDocs) ? r.campoDocs : []).forEach(function(k){ tem[k === 'rg_verso' ? 'rg_frente' : k] = 1; });
+    var cin = r.identidade === 'cin', ROT = { procuracao: 'Procuração', rg_frente: cin ? 'CIN' : 'RG', rg_verso: cin ? 'CIN' : 'RG', cpf: 'CPF', luz: ehRenovacao(r) ? 'Talão atualizado' : 'Talão', cliente: 'Foto', arogo: 'A rogo', outro: 'Outros', pessoais: 'Doc. pessoais', documentos: 'Documentos', inicial: 'Petição inicial' };
+    var ORDEM = ['procuracao', 'pessoais', 'documentos', 'rg_frente', 'cpf', 'luz', 'cliente', 'arogo', 'inicial', 'outro'], tem = {};
+    // campoDocs: enviados pelo app/Adicionar · pastaDocs: lidos dos arquivos da pasta no Drive (clientes antigos)
+    (Array.isArray(r.campoDocs) ? r.campoDocs : []).concat(Array.isArray(r.pastaDocs) ? r.pastaDocs : []).forEach(function(k){ tem[k === 'rg_verso' ? 'rg_frente' : k] = 1; });
     if (r.docsCompletos === true && !faltaDocs(r).length) (ehRenovacao(r) ? ['luz'] : ['procuracao', 'rg_frente'].concat(cin ? [] : ['cpf']).concat(['luz', 'cliente'])).forEach(function(k){ tem[k] = 1; });
     var l = ORDEM.filter(function(k){ return tem[k]; });
-    return l.length ? l.map(function(k){ return '<span class="chip ok">' + ROT[k] + '</span>'; }).join('') : '<span class="chip">Nenhum documento registrado</span>';
+    return l.length ? l.map(function(k){ return '<span class="chip ok">' + ROT[k] + '</span>'; }).join('') : '<span class="chip">Pasta sem documentos</span>';
   }
   function cadLote(){
     var n = Object.keys(cadSel).length, b = $('cad-lote'); if (!b) return;
