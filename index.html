@@ -2280,6 +2280,35 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
 #cad-list .row[data-linha],#list .row[data-linha],tr[data-ct]{cursor:pointer}
 .cc-cad .cc-st{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cc-cad .cc-st .cad-sit{margin-left:auto;text-transform:none;letter-spacing:0}
+.pt-dlg{width:min(900px,96vw);max-height:calc(100vh - 16px);overflow:auto;padding:0!important}
+.pt-dlg > h3{margin:0!important;padding:13px 16px 13px 26px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-size:16px}
+.pt-dlg > h3 small{font-size:14px;font-weight:500;color:var(--ink-3)}
+.pt-dlg > h3 .dlg-x{position:static}
+.pt-cols{display:grid;grid-template-columns:1fr 1fr}
+.pt-col{padding:16px 26px 18px;min-width:0;box-sizing:border-box}
+.pt-col:first-child{border-right:1px solid var(--line)}
+.pt-col-d{background:var(--soft)}
+.pt-t{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.pt-t2{margin-top:18px}
+.pt-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px}.pt-g .pt-full{grid-column:1/-1}
+.pt-dlg label{display:flex;flex-direction:column;gap:5px;font-size:12px!important;font-weight:600;color:var(--ink-2);min-width:0}
+.pt-dlg label i{font-style:normal;font-weight:400;color:var(--ink-3)}
+.pt-dlg input:not([type=checkbox]){box-sizing:border-box;width:100%;min-width:0;height:36px!important;font-size:14px!important;letter-spacing:0!important}
+.pt-dlg .per-int{margin-top:10px;display:inline-flex!important;flex-direction:row!important;align-items:center;gap:7px;font-weight:500!important;font-size:12.5px!important}
+.pt-docs{display:flex;flex-direction:column;border:1px solid var(--line-2);border-radius:12px;background:var(--bg);overflow:hidden}
+.pt-doc{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;column-gap:12px;min-height:42px;padding:0 14px;border-bottom:1px solid var(--line)}
+.pt-doc:last-child{border-bottom:0}
+.pt-doc::before{content:'';width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-2);box-sizing:border-box}
+.pt-doc.ok::before{background:var(--green);border-color:var(--green);box-shadow:inset 0 0 0 3px var(--bg)}
+.pt-doc b{font-size:13px;font-weight:600}
+.pt-doc small{font-size:12px;color:var(--ink-3)}.pt-doc.ok small{color:var(--green);font-weight:600}.pt-doc small.req{color:var(--amber)}
+.pt-proc input{font-size:15px!important}
+.pt-proc.off{opacity:.55}.pt-doc small a{color:var(--blue);font-weight:600}
+.pt-nota{margin:8px 0 0;font-size:12px;color:var(--ink-3);line-height:1.45}
+.pt-rod{display:flex;align-items:center;gap:8px;padding:12px 26px;border-top:1px solid var(--line)}
+.pt-st{margin-right:auto;font-size:12.5px;color:var(--ink-3)}.pt-st.aviso{color:var(--amber)}.pt-st.ok{color:var(--green)}
+.pt-rod .prot-erro{margin:0 8px 0 0!important;padding:0!important;font-size:12.5px}
+@media (max-width:760px){ .pt-cols{grid-template-columns:1fr} .pt-col:first-child{border-right:0;border-bottom:1px solid var(--line)} }
 .pc-docs .chips{display:flex;gap:6px;flex-wrap:wrap}
 .pc-docs .chip{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--soft);color:var(--ink-2);white-space:nowrap}
 .pc-docs .chip.ok{background:var(--green-soft);color:var(--green)}
@@ -4487,58 +4516,93 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   function abrirPreencher(r){
     var dl = $('dlg-pc');
     if (!dl){
-      dl = document.createElement('dialog'); dl.id = 'dlg-pc'; dl.className = 'prot-card pc-card';
-      dl.innerHTML = '<form method="dialog">' +
-        '<div class="pc-top"><div><h3>Protocolo</h3><p class="pc-sub">Confira os dados e o período. A petição inicial é gerada na pasta do cliente.</p></div></div><p class="prot-nome" hidden></p>' +
-        '<div class="pc-sec"><div class="pc-st">Documentos na pasta</div><div class="pc-docs"></div></div>' +
-        '<div class="pc-sec"><div class="pc-st">Dados da petição</div><div class="pc-g">' +
-          '<label class="pc-full">Nome completo<input id="pc-nome" autocomplete="off"></label>' +
-          '<label>CPF<input id="pc-cpf" class="tnum" inputmode="numeric" autocomplete="off"></label>' +
-          '<label>Unidade consumidora<input id="pc-uc" class="tnum" inputmode="numeric" autocomplete="off" placeholder="607722002-38"></label>' +
-          '<label class="pc-full">Endereço<input id="pc-end" autocomplete="off" placeholder="Rua, nº, bairro, Alvarães/AM"></label>' +
-        '</div></div>' +
-        '<div class="pc-sec pc-per"><div class="pc-st">Período da ação</div><input id="pc-periodo" type="hidden">' +
-          '<div class="per-pick"><label class="per-c">Início<input id="pc-per-mes" type="date" aria-label="Data de início"></label><label class="per-c"><span>Fim <i>(opcional)</i></span><input id="pc-per-fim" type="date" aria-label="Data fim"></label></div>' +
-          '<label class="per-int"><input id="pc-per-dia" type="checkbox"> Considerar o mês inteiro</label>' +
-          '<div class="pc-prev hint" id="pc-h-per"></div></div>' +
-        '<p class="prot-erro" hidden></p>' +
-        '<div class="prot-acoes"><button type="button" class="tb-btn" id="pc-cancelar">Cancelar</button><button type="button" class="btn primary" id="pc-salvar">Gerar petição e deixar apto</button></div></form>';
+      dl = document.createElement('dialog'); dl.id = 'dlg-pc'; dl.className = 'prot-card pt-dlg';
+      dl.innerHTML = '<h3><span>Protocolo <small id="pt-nome-t"></small></span><button type="button" class="dlg-x" id="pt-x" aria-label="Fechar">&times;</button></h3><p class="prot-nome" hidden></p>' +
+        '<div class="pt-cols">' +
+          '<div class="pt-col">' +
+            '<div class="pt-t">Dados da petição</div>' +
+            '<div class="pt-g">' +
+              '<label class="pt-full">Nome completo<input id="pc-nome" autocomplete="off"></label>' +
+              '<label>CPF<input id="pc-cpf" class="tnum" inputmode="numeric" autocomplete="off"></label>' +
+              '<label>Unidade consumidora<input id="pc-uc" class="tnum" inputmode="numeric" autocomplete="off" placeholder="607722002-38"></label>' +
+              '<label class="pt-full">Endereço<input id="pc-end" autocomplete="off" placeholder="Rua, nº, bairro, Alvarães/AM"></label>' +
+            '</div>' +
+            '<div class="pt-t pt-t2">Período da ação</div><input id="pc-periodo" type="hidden">' +
+            '<div class="pt-g"><label>Início<input id="pc-per-mes" type="date" aria-label="Data de início"></label><label><span>Fim <i>(opcional)</i></span><input id="pc-per-fim" type="date" aria-label="Data fim"></label></div>' +
+            '<label class="per-int"><input id="pc-per-dia" type="checkbox"> Considerar o mês inteiro</label>' +
+            '<div class="pc-prev hint" id="pc-h-per"></div>' +
+          '</div>' +
+          '<div class="pt-col pt-col-d">' +
+            '<div class="pt-t">Documentos na pasta</div><div class="pt-docs" id="pt-docs"></div>' +
+            '<div class="pt-t pt-t2">Processo</div>' +
+            '<label class="pt-proc">Nº do processo<input id="pt-proc" class="tnum" inputmode="numeric" autocomplete="off" placeholder="0000000-00.0000.8.04.2000"></label>' +
+            '<p class="pt-nota" id="pt-nota"></p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="pt-rod"><span class="pt-st" id="pt-st"></span><p class="prot-erro" hidden></p><button type="button" class="tb-btn" id="pc-cancelar">Cancelar</button><button type="button" class="btn primary" id="pc-salvar">Gerar petição e deixar apto</button></div>';
       document.body.appendChild(dl);
       $('pc-cpf').addEventListener('input', function(){ this.value = maskCPF(this.value); });
+      $('pt-proc').addEventListener('input', function(){ this.value = mascaraProc(this.value); ptBotao(); });
       $('pc-cancelar').addEventListener('click', function(){ dl.close(); });
-      ['input', 'change'].forEach(function(ev){ dl.addEventListener(ev, function(){ dl.querySelector('.prot-erro').hidden = true; }); });
+      $('pt-x').addEventListener('click', function(){ dl.close(); });
+      ['input', 'change'].forEach(function(ev){ dl.addEventListener(ev, function(){ dl.querySelector('.prot-erro').hidden = true; ptStatus(); }); });
       $('pc-salvar').addEventListener('click', async function(){
         var rr = todasRows().filter(function(x){ return x.id === dl.dataset.id; })[0]; if (!rr) return dl.close();
-        var erro = dl.querySelector('.prot-erro'), nome = $('pc-nome').value.replace(/\s+/g, ' ').trim(), cpf = $('pc-cpf').value.trim(), end = normEnd($('pc-end').value), uc = normUC($('pc-uc').value), per = $('pc-periodo').value.trim();
-        var falha = !nome ? 'Informe o nome do cliente.' : cpf && !cpfValido(cpf) ? 'CPF inválido.' : uc && !ucValida(uc) ? 'A UC tem 9 ou 10 números, traço e mais 2 (ex.: 607722002-38).' : $('pc-h-per').classList.contains('erro') ? $('pc-h-per').textContent : '';
+        var erro = dl.querySelector('.prot-erro'), nome = $('pc-nome').value.replace(/\s+/g, ' ').trim(), cpf = $('pc-cpf').value.trim(), end = normEnd($('pc-end').value), uc = normUC($('pc-uc').value), per = $('pc-periodo').value.trim(), proc = $('pt-proc').value.trim();
+        var outro = proc ? todasRows().filter(function(x){ return x.id !== rr.id && String(x.processo || '').replace(/\D/g, '') === proc.replace(/\D/g, ''); })[0] : null;
+        var falha = !nome ? 'Informe o nome do cliente.' : cpf && !cpfValido(cpf) ? 'CPF inválido.' : uc && !ucValida(uc) ? 'A UC tem 9 ou 10 números, traço e mais 2 (ex.: 607722002-38).' : $('pc-h-per').classList.contains('erro') ? $('pc-h-per').textContent :
+          proc && proc.replace(/\D/g, '').length !== 20 ? 'O número do processo tem 20 dígitos (ex.: 0003123-27.2026.8.04.2000).' : outro ? 'Esse número de processo já está no cadastro de ' + outro.nome + '.' : '';
         if (falha){ erro.textContent = falha; erro.hidden = false; return; }
-        // salvar aqui = conferi os dados com a pasta (sai da Entrada); com tudo preenchido a petição é gerada e o cliente fica apto para protocolo
+        // salvar = conferi os dados com a pasta (sai da Entrada); com tudo preenchido a petição é gerada e o cliente fica apto; com número, vira protocolado
         var agora = new Date().toISOString(), p = { atualizadoEm: agora, conferirDados: false, conferidoEm: agora, etapaEm: agora };
         if (!faltaDocs(rr).length) p.docsCompletos = true;
         [['nome', nome], ['cpf', cpf], ['endereco', end], ['uc', uc], ['periodo', per]].forEach(function(c){ if (c[1] !== String(rr[c[0]] || '').trim()) p[c[0]] = c[1]; });
+        if (proc){ p.processo = proc; p.protocolo = iso(new Date()); }
         this.disabled = true;
         try {
           await patchRow(rr.id, p); dl.close();
           var novo = Object.assign({}, rr, p), f = faltaPeticao(novo);
-          if (f.length) toast(rr.nome + ': salvo. Para gerar a petição ainda falta ' + f.join(', ') + '.');
+          if (proc) toast(rr.nome + ': protocolado em ' + fmtDate(iso(new Date())) + ' (processo ' + proc + '). Foi para o Controle.');
+          else if (f.length) toast(rr.nome + ': salvo. Para gerar a petição ainda falta ' + f.join(', ') + '.');
           else { toast(rr.nome + ': gerando a petição inicial…'); gerarPeticao(novo, false); }
         } catch(err){ erro.textContent = errMsg(err); erro.hidden = false; }
         finally { this.disabled = false; }
       });
     }
     dl.dataset.id = r.id;
-    dl.querySelector('.prot-nome').textContent = r.nome;
+    $('pt-nome-t').textContent = '· ' + (r.nome || '');
     dl.querySelector('.prot-erro').hidden = true;
-    // documentos que estão na pasta + aviso do que costuma faltar (o escritório confere antes de seguir)
-    var tem = {}; (Array.isArray(r.campoDocs) ? r.campoDocs : []).concat(Array.isArray(r.pastaDocs) ? r.pastaDocs : []).forEach(function(k){ tem[k] = 1; });
-    var falta = ehRenovacao(r) ? (tem.luz ? [] : ['talão atualizado']) : [['procuracao', 'procuração'], ['luz', 'talão']].filter(function(c){ return !tem[c[0]] && !(r.docsCompletos === true); }).map(function(c){ return c[1]; })
-      .concat(!(tem.rg_frente || tem.pessoais || tem.documentos || r.docsCompletos === true) ? ['documento pessoal'] : []);
-    dl.querySelector('.pc-docs').innerHTML = '<div class="chips">' + chipsCad(r) + '</div>' + (falta.length ? '<p class="pc-alerta">Não achei na pasta: ' + esc(falta.join(', ')) + '. Confira antes de seguir.</p>' : '');
-    $('pc-nome').value = r.nome || ''; $('pc-cpf').value = r.cpf || ''; $('pc-end').value = r.endereco || ''; $('pc-uc').value = r.uc || '';
+    $('pc-nome').value = r.nome || ''; $('pc-cpf').value = r.cpf || ''; $('pc-end').value = r.endereco || ''; $('pc-uc').value = r.uc || ''; $('pt-proc').value = r.processo || '';
+    // nº do processo só depois que a petição foi gerada (e o protocolo feito no PROJUDI)
+    var petOk = !!(r.peticaoUrl && r.peticaoChave === chavePeticao(r));
+    $('pt-proc').disabled = !petOk; $('pt-proc').closest('label').classList.toggle('off', !petOk);
+    $('pt-nota').textContent = petOk ? 'Petição gerada. Depois de protocolar no PROJUDI, coloque o número aqui: o cliente vai para o Controle.' : 'Libera depois que a petição for gerada. Primeiro confira os dados e clique em "Gerar petição e deixar apto".';
+    // documentos da pasta, um por linha (verde = está na pasta)
+    var tem = {}; (Array.isArray(r.campoDocs) ? r.campoDocs : []).concat(Array.isArray(r.pastaDocs) ? r.pastaDocs : []).forEach(function(k){ tem[k === 'rg_verso' ? 'rg_frente' : k] = 1; });
+    var comp = r.docsCompletos === true && !faltaDocs(r).length, ren = ehRenovacao(r), cin = r.identidade === 'cin';
+    var LIN = ren ? [['luz', 'Talão atualizado', tem.luz || comp, true]] : [
+      ['procuracao', 'Procuração', tem.procuracao || comp, true],
+      ['pessoal', cin ? 'CIN' : 'RG e CPF', tem.rg_frente || tem.cpf || tem.pessoais || tem.documentos || comp, true],
+      ['luz', 'Talão de luz', tem.luz || comp, true],
+      ['cliente', 'Foto do cliente', tem.cliente || comp, false]];
+    if (tem.arogo) LIN.push(['arogo', 'A rogo', true, false]);
+    if (tem.outro) LIN.push(['outro', 'Outros', true, false]);
+    LIN.push(['peticao', 'Petição inicial', petOk, false, 'é gerada ao salvar']);
+    $('pt-docs').innerHTML = LIN.map(function(l){ return '<div class="pt-doc' + (l[2] ? ' ok' : '') + '"><b>' + esc(l[1]) + '</b><small class="' + (!l[2] && l[3] ? 'req' : '') + '">' + (l[0] === 'peticao' && petOk ? '<a href="' + esc(r.peticaoUrl) + '" target="_blank" rel="noopener">Abrir</a>' : l[2] ? 'OK' : l[4] || (l[3] ? 'não achei na pasta' : '—')) + '</small></div>'; }).join('');
+    dl.dataset.faltaDoc = LIN.filter(function(l){ return l[3] && !l[2]; }).map(function(l){ return l[1].toLowerCase(); }).join(', ');
     perMontar(r, 'pc');
+    ptBotao(); ptStatus();
     dl.showModal();
     var vazio = [['pc-nome', r.nome], ['pc-cpf', r.cpf], ['pc-end', r.endereco], ['pc-uc', r.uc]].filter(function(c){ return !String(c[1] || '').trim(); })[0];
     (vazio ? $(vazio[0]) : $('pc-per-mes')).focus();
+  }
+  function ptBotao(){ var r = todasRows().filter(function(x){ return x.id === $('dlg-pc').dataset.id; })[0], petOk = r && r.peticaoUrl && r.peticaoChave === chavePeticao(r);
+    $('pc-salvar').textContent = $('pt-proc').value.trim() ? 'Salvar protocolo' : petOk ? 'Salvar' : 'Gerar petição e deixar apto'; }
+  function ptStatus(){
+    var dl = $('dlg-pc'); if (!dl) return;
+    var f = [['pc-nome', 'nome'], ['pc-cpf', 'CPF'], ['pc-end', 'endereço'], ['pc-uc', 'UC'], ['pc-periodo', 'período']].filter(function(c){ return !$(c[0]).value.trim(); }).map(function(c){ return c[1]; });
+    var t = (f.length ? 'Falta: ' + f.join(', ') : 'Dados completos') + (dl.dataset.faltaDoc ? ' · na pasta falta ' + dl.dataset.faltaDoc : '');
+    $('pt-st').textContent = t; $('pt-st').className = 'pt-st' + (f.length || dl.dataset.faltaDoc ? ' aviso' : ' ok');
   }
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-cad-preencher]'); if (!b) return;
@@ -4549,7 +4613,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var k = etapaCad(r), id = esc(r.id);
     if (k === 'entrada' || k === 'dados') return '<button type="button" class="btn primary cad-acao" data-cad-preencher="' + id + '" title="Conferir os dados, escolher o período e gerar a petição inicial">Protocolo</button>';
     if (k === 'docs') return '<button type="button" class="btn primary cad-acao" data-cad-cobrar="' + id + '" title="Mandar no WhatsApp do prospectador o que falta">Cobrar</button>';
-    return '<button type="button" class="btn primary cad-acao" data-protocolar="' + id + '" title="Já protocolou no PROJUDI à mão? Registre o número do processo">Protocolado</button>';
+    return '<button type="button" class="btn primary cad-acao" data-cad-preencher="' + id + '" title="Já protocolou no PROJUDI? Registre o número do processo">Protocolado</button>';
   }
   // todo quadro pequeno (prot-card) ganha um × para fechar, se ainda não tiver um
   (function(){
