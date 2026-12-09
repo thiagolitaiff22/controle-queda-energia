@@ -1398,8 +1398,10 @@ section.vw-dash{gap:10px!important}
 .pc-top{display:flex;align-items:flex-start;gap:12px;padding:20px 22px 14px}
 .pc-top h3{margin:0;font-size:18px}
 .pc-sub{margin:3px 0 0;font-size:12.5px;color:var(--ink-3)}
-.pc-x{margin-left:auto;width:30px;height:30px;border-radius:8px;border:0;background:var(--soft);color:var(--ink-2);font-size:18px;line-height:1;cursor:pointer;flex:none}
-.pc-x:hover{background:var(--hover);color:var(--ink)}
+.prot-card{position:relative}
+.dlg-x{position:absolute;top:14px;right:14px;z-index:2;width:32px;height:32px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--line-2);background:var(--panel);color:var(--ink);font-size:20px;line-height:1;cursor:pointer;padding:0}
+.dlg-x:hover{background:var(--hover)}
+.prot-card > form > h3,.pc-top{padding-right:44px}
 .pc-sec{padding:14px 22px;border-top:1px solid var(--line)}
 .pc-st{font-size:11.5px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
 .pc-g{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}.pc-g .pc-full{grid-column:1/-1}
@@ -4487,7 +4489,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if (!dl){
       dl = document.createElement('dialog'); dl.id = 'dlg-pc'; dl.className = 'prot-card pc-card';
       dl.innerHTML = '<form method="dialog">' +
-        '<div class="pc-top"><div><h3>Protocolo</h3><p class="pc-sub">Confira os dados e o período. A petição inicial é gerada na pasta do cliente.</p></div><button type="button" class="pc-x" id="pc-x" aria-label="Fechar">&times;</button></div><p class="prot-nome" hidden></p>' +
+        '<div class="pc-top"><div><h3>Protocolo</h3><p class="pc-sub">Confira os dados e o período. A petição inicial é gerada na pasta do cliente.</p></div></div><p class="prot-nome" hidden></p>' +
         '<div class="pc-sec"><div class="pc-st">Documentos na pasta</div><div class="pc-docs"></div></div>' +
         '<div class="pc-sec"><div class="pc-st">Dados da petição</div><div class="pc-g">' +
           '<label class="pc-full">Nome completo<input id="pc-nome" autocomplete="off"></label>' +
@@ -4503,7 +4505,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         '<div class="prot-acoes"><button type="button" class="tb-btn" id="pc-cancelar">Cancelar</button><button type="button" class="btn primary" id="pc-salvar">Gerar petição e deixar apto</button></div></form>';
       document.body.appendChild(dl);
       $('pc-cpf').addEventListener('input', function(){ this.value = maskCPF(this.value); });
-      $('pc-cancelar').addEventListener('click', function(){ dl.close(); }); $('pc-x').addEventListener('click', function(){ dl.close(); });
+      $('pc-cancelar').addEventListener('click', function(){ dl.close(); });
       ['input', 'change'].forEach(function(ev){ dl.addEventListener(ev, function(){ dl.querySelector('.prot-erro').hidden = true; }); });
       $('pc-salvar').addEventListener('click', async function(){
         var rr = todasRows().filter(function(x){ return x.id === dl.dataset.id; })[0]; if (!rr) return dl.close();
@@ -4549,6 +4551,17 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if (k === 'docs') return '<button type="button" class="btn primary cad-acao" data-cad-cobrar="' + id + '" title="Mandar no WhatsApp do prospectador o que falta">Cobrar</button>';
     return '<button type="button" class="btn primary cad-acao" data-protocolar="' + id + '" title="Já protocolou no PROJUDI à mão? Registre o número do processo">Protocolado</button>';
   }
+  // todo quadro pequeno (prot-card) ganha um × para fechar, se ainda não tiver um
+  (function(){
+    var orig = HTMLDialogElement.prototype.showModal;
+    HTMLDialogElement.prototype.showModal = function(){
+      if (this.classList.contains('prot-card') && !this.querySelector('.dlg-x, #nc-x, [data-fechar]')){
+        var x = document.createElement('button'); x.type = 'button'; x.className = 'dlg-x'; x.setAttribute('aria-label', 'Fechar'); x.innerHTML = '&times;';
+        var dl = this; x.addEventListener('click', function(){ dl.close(); }); this.appendChild(x);
+      }
+      return orig.apply(this, arguments);
+    };
+  })();
   var ETAPAS_CAD = [
     ['entrada', 'Entrada', 'conferir e gerar a petição', 1, 'Protocolo'],
     ['docs', 'Falta documento', 'com o prospectador', 7, 'Cobrar'],
