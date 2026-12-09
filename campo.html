@@ -1247,6 +1247,18 @@ html[data-tema="dark"] .pq-resumo{background:var(--card)}
 .pq-resumo button{flex:none;border:0;background:none;color:var(--acc2);font:inherit;font-size:13.5px;font-weight:600;padding:4px}
 .pq-selo{font-style:normal;white-space:nowrap;display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:rgba(var(--acc-rgb),.12);color:var(--acc2);margin-left:6px;vertical-align:middle}
 .pq-selo.novo{background:var(--okbg);color:var(--ok)}
+/* endereço: logradouro, número e bairro obrigatórios; cidade e CEP fixos */
+.pq-end .rot:first-child{margin-top:0!important}
+html[data-tema] body .pq-end .rot{margin:16px 2px 8px!important}
+html[data-tema] body .pq-end .rot:first-child{margin-top:0!important}
+.pq-num{display:flex;gap:10px;align-items:stretch}
+.pq-num .fone{flex:1;min-width:0}
+.pq-num button{flex:none;height:52px;border:1px solid var(--lv-l1,var(--line2));border-radius:14px;background:var(--lv-s1,var(--card));color:var(--lv-i1,var(--ink));font:inherit;font-size:14.5px;font-weight:600;padding:0 16px;white-space:nowrap}
+.pq-num button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pq-cid{display:flex;align-items:center;gap:10px;margin:16px 0 0;padding:0 14px;height:48px;border-radius:14px;border:1px dashed var(--lv-l2,var(--line2));color:var(--lv-i2,var(--ink2));font-size:15px;font-weight:600}
+.pq-cid svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pq-cid span{flex:1;min-width:0}
+.pq-cid em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--lv-i3,var(--ink2))}
 
 /* balão da chave Pix (renovação) */
 .pix-bal{position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
@@ -1275,6 +1287,8 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
   <symbol id="i-idv" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h12M6 12h12M6 15h7"/></symbol>
   <symbol id="i-luz" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
   <symbol id="i-casa" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 3L8 21M16 3l-2 18"/></symbol>
   <symbol id="i-dedo" viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-7 7v2M19 10a7 7 0 0 0-3-5.7M8.5 21c1-2 1.5-4.5 1.5-7.5a2 2 0 0 1 4 0c0 3-.5 5.5-1.5 7.5M5 15.5c.7-1 1-2.3 1-4a6 6 0 0 1 12 0c0 2.5-.3 5-1 7"/></symbol>
   <symbol id="i-mais" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></symbol>
   <symbol id="i-pessoa" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
@@ -1829,6 +1843,42 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
     return s;
   }
   function telCerto(v){ var d = String(v || '').replace(/\D/g, ''); return d.length === 12 || d.length === 13; }
+  // endereço: mesmas regras do sistema (index.html). Sempre termina em "Alvarães/AM, CEP 69475-000".
+  var END_FIM = 'Alvarães/AM, CEP 69475-000';
+  var END_CID = /^[aá]lvar[aã]?es(\s*[\/\-–]?\s*am)?\.?$/i, END_CEP = /^(cep[\s:.]*)?69\.?475\s*-?\s*000\.?$/i;
+  function endPartes(v){
+    var cid = false, p = String(v || '').normalize('NFC').replace(/\s+/g, ' ').replace(/-{2,}/g, '-').split(',').map(function(x){
+      var t = x.trim(), a = t;
+      t = t.replace(/\s*\b(cep[\s:.]*)?69\.?475\s*-?\s*000\b\.?/ig, '').replace(/\s*[\-–\/]\s*[aá]lvar[aã]?es(\s*[\/\-–]?\s*am)?\.?$/i, '').trim();
+      if (t !== a) cid = true;
+      return t;
+    }).filter(function(t){ if (!t) return false; if (END_CID.test(t) || END_CEP.test(t) || /^(am|cep)$/i.test(t)){ cid = true; return false; } return true; });
+    return { p: p, cid: cid };
+  }
+  function endNum(v){ v = String(v || '').replace(/^n[º°o]?\.?\s*/i, '').trim(); return /^s\s*\/?\s*n\.?$/i.test(v) ? 'S/N' : v; }
+  function endSeparar(v){
+    var p = endPartes(v).p, NUM = /^(n[º°o]?\.?\s*)?(\d+[a-z]?|s\s*\/?\s*n)\.?$/i, i, m;
+    if (!p.length) return { log: '', num: '', bai: '' };
+    for (i = 0; i < p.length; i++) if (NUM.test(p[i])) break;
+    if (i > 0 && i < p.length) return { log: p.slice(0, i).join(', '), num: endNum(p[i]), bai: p.slice(i + 1).join(', ') };
+    if ((m = p[0].match(/^(.*\D)\s+(?:n[º°o]?\.?\s*)?(\d+[a-z]?|s\/n)$/i))) return { log: m[1].trim(), num: endNum(m[2]), bai: p.slice(1).join(', ') };
+    if (p[1] && (m = p[1].match(/^(?:n[º°o]?\.?\s*)?(\d+[a-z]?|s\/n)\s+(.+)$/i))) return { log: p[0], num: endNum(m[1]), bai: [m[2]].concat(p.slice(2)).join(', ') };
+    return { log: p[0], num: '', bai: p.slice(1).join(', ') };
+  }
+  function endLimpo(x){ return String(x || '').replace(/\s+/g, ' ').replace(/^[\s,]+|[\s,]+$/g, ''); }
+  function endJuntar(log, num, bai){
+    var l = [log, endNum(num), bai].map(endLimpo).filter(Boolean), x = endPartes(l.join(', '));
+    return x.p.length ? x.p.join(', ') + ', ' + END_FIM : '';
+  }
+  // o que o prospectador já digitou (rascunho antigo só tinha o endereço inteiro: separa)
+  function endAtual(){
+    var e = { log: lsGet('campo_end_log'), num: lsGet('campo_end_num'), bai: lsGet('campo_end_bai') };
+    if (!e.log && !e.num && !e.bai && lsGet('campo_endereco').trim()) e = endSeparar(lsGet('campo_endereco'));
+    return e;
+  }
+  function endCampoOk(k, v){ v = endLimpo(v); return k === 'num' ? endNum(v) === 'S/N' || /\d/.test(v) : v.length >= (k === 'log' ? 3 : 2); }
+  function endCompleto(e){ return endCampoOk('log', e.log) && endCampoOk('num', e.num) && endCampoOk('bai', e.bai); }
+  function endGuardar(e){ lsSet('campo_end_log', e.log); lsSet('campo_end_num', e.num); lsSet('campo_end_bai', e.bai); lsSet('campo_endereco', endJuntar(e.log, e.num, e.bai)); }
   // CPF já está na base do escritório? (o servidor só responde sim/não). Sem internet não dá para saber: deixa seguir.
   var cpfConf = { v: '', dup: false };
   try { var cpfG = JSON.parse(lsGet('campo_cpfconf') || 'null'); if (cpfG && cpfG.v) cpfConf = cpfG; } catch(e){}
@@ -1838,7 +1888,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
     if (cpfConf.v === d) return Promise.resolve(cpfConf.dup);
     return fetch(CFG.url + '/rest/v1/rpc/campo_cpf_cadastrado', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: token, p_cpf: d }) })
       .then(function(r){ return r.ok ? r.json() : false; }).catch(function(){ return false; })
-      .then(function(x){ cpfConf = { v: d, renov: !!(x && x.renovacao && !x.bloqueado), dup: !!(x && x.bloqueado), libera: x && x.liberaEm ? String(x.liberaEm).slice(0, 10).split('-').reverse().join('/') : '', nome: (x && x.nome) || '', tel: (x && x.telefone) || '', ok: !!x }; if (x) lsSet('campo_cpfconf', JSON.stringify(cpfConf)); return cpfConf.dup; });
+      .then(function(x){ cpfConf = { v: d, renov: !!(x && x.renovacao && !x.bloqueado), dup: !!(x && x.bloqueado), libera: x && x.liberaEm ? String(x.liberaEm).slice(0, 10).split('-').reverse().join('/') : '', nome: (x && x.nome) || '', tel: (x && x.telefone) || '', end: (x && x.endereco) || '', ok: !!x }; if (x) lsSet('campo_cpfconf', JSON.stringify(cpfConf)); return cpfConf.dup; });
   }
   function avisoCpf(dup){
     var l = $('l-cpf'); if (!l) return;
@@ -1928,10 +1978,10 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
     mostrarFila();
   }
 
-  /* ---------- novo cadastro por perguntas: CPF → nome → telefone → fotos → conferir e enviar ---------- */
+  /* ---------- novo cadastro por perguntas: CPF → nome → telefone → endereço → fotos → conferir e enviar ---------- */
   function docDe(k){ return DOCS.filter(function(x){ return x.k === k; })[0]; }
   function passosCad(){
-    var p = ['cpf', 'nome', 'fone', 'procuracao', 'luz', 'ident', 'cliente'];
+    var p = ['cpf', 'nome', 'fone', 'endereco', 'procuracao', 'luz', 'ident', 'cliente'];
     if (renovAgora()) p.push('pix');   // renovação: pergunta se vai receber a indenização da ação anterior agora
     return p.concat(['fim']);
   }
@@ -2020,6 +2070,16 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
       corpo = '<b class="pq-t">Qual é o telefone do cliente?</b><span class="pq-s">' + (renov && cpfConf.tel ? 'Esse é o número da ação anterior. Confirme com o cliente.' : 'De preferência o WhatsApp, com DDD.') + '</span>' +
         '<label class="fone' + (telCerto(foneV) ? '' : ' falta') + '" id="l-fone"><svg viewBox="0 0 24 24"><use href="#i-fone"/></svg><input id="fone" inputmode="tel" placeholder="+55 (97) 99999-9999" value="' + esc(foneV) + '"></label>';
       pode = telCerto(foneV); if (!pode) pular = 'Cliente não tem telefone, pular';
+    } else if (p === 'endereco'){
+      var ev = endAtual();
+      corpo = '<b class="pq-t">Qual é o endereço do cliente?</b><span class="pq-s">' + (renov && cpfConf.end ? 'Já preenchemos com o endereço da ação anterior. Confira com o cliente.' : 'Onde o cliente mora. Logradouro, número e bairro são obrigatórios.') + '</span>' +
+        '<div class="pq-end">' +
+          '<div class="rot">Logradouro</div><label class="fone' + (endCampoOk('log', ev.log) ? '' : ' falta') + '" id="l-elog"><svg viewBox="0 0 24 24"><use href="#i-casa"/></svg><input id="e-log" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Rua, avenida, travessa, comunidade" value="' + esc(ev.log) + '"></label>' +
+          '<div class="rot">Número</div><div class="pq-num"><label class="fone' + (endCampoOk('num', ev.num) ? '' : ' falta') + '" id="l-enum"><svg viewBox="0 0 24 24"><use href="#i-hash"/></svg><input id="e-num" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="123" value="' + esc(ev.num) + '"></label><button type="button" id="e-sn" aria-pressed="' + (endNum(ev.num) === 'S/N') + '">Sem número</button></div>' +
+          '<div class="rot">Bairro</div><label class="fone' + (endCampoOk('bai', ev.bai) ? '' : ' falta') + '" id="l-ebai"><svg viewBox="0 0 24 24"><use href="#i-pin"/></svg><input id="e-bai" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Bairro ou comunidade" value="' + esc(ev.bai) + '"></label>' +
+          '<div class="pq-cid" aria-label="Cidade e CEP fixos"><svg viewBox="0 0 24 24"><use href="#i-cadeado"/></svg><span>Alvarães/AM · CEP 69475-000</span><em>fixo</em></div>' +
+        '</div>';
+      pode = endCompleto(ev);
     } else if (p === 'pix'){
       var pr = lsGet('campo_pix_resp'), pt = lsGet('campo_pix_tipo') || 'cpf', pc = lsGet('campo_pix_chave'), ptit = lsGet('campo_pix_titular');
       corpo = '<b class="pq-t">Esse cliente vai receber a indenização agora?</b><span class="pq-s">É o dinheiro da ação anterior. Se for receber, diga se é por Pix (com a chave) ou em dinheiro: vai direto para o Financeiro do escritório.</span>' +
@@ -2034,6 +2094,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
           '<div><small>CPF</small><span>' + esc(cpfV) + (renov ? '<em class="pq-selo">Renovação</em>' : '<em class="pq-selo novo">Novo</em>') + '</span><button type="button" data-ir="cpf">Alterar</button></div>' +
           '<div><small>Nome</small><span>' + esc(nomeV) + '</span><button type="button" data-ir="nome">Alterar</button></div>' +
           '<div><small>Telefone</small><span>' + esc(foneV || 'Não tem') + '</span><button type="button" data-ir="fone">Alterar</button></div>' +
+          '<div><small>Endereço</small><span>' + esc(endJuntar(endAtual().log, endAtual().num, endAtual().bai) || 'Falta preencher') + '</span><button type="button" data-ir="endereco">Alterar</button></div>' +
           (renov ? '<div><small>Recebe</small><span>' + (lsGet('campo_pix_resp') === 'sim' && lsGet('campo_pix_forma') === 'dinheiro' ? 'Em dinheiro' : lsGet('campo_pix_resp') === 'sim' ? 'Pix ' + esc(lsGet('campo_pix_chave')) + (lsGet('campo_pix_titular') ? '<br><small style="width:auto">Recebe: ' + esc(lsGet('campo_pix_titular')) + '</small>' : '') : 'Não vai receber agora') + '</span><button type="button" data-ir="pix">Alterar</button></div>' : '') +
         '</div>' +
         '<div class="rot">Documentos</div><div class="grid">' + tiradas.filter(function(d){ return !(d.k === 'cpf' && identidade === 'cin'); }).map(cartaoDoc).join('') + '</div>';
@@ -2085,6 +2146,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
               lsSet('campo_renov', 'sim');
               if (cpfConf.nome && !lsGet('campo_nome').trim()) lsSet('campo_nome', nomeBonito(cpfConf.nome));
               if (cpfConf.tel && !telCerto(lsGet('campo_fone'))) lsSet('campo_fone', mascaraTel(cpfConf.tel));
+              if (cpfConf.end && !lsGet('campo_end_log').trim() && !lsGet('campo_end_num').trim() && !lsGet('campo_end_bai').trim()) endGuardar(endSeparar(cpfConf.end));
               avancar();
             };
             $('pq-nao').onclick = function(){ lsSet('campo_renov', 'nao'); avancar(); };
@@ -2094,7 +2156,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
           seguir.disabled = false;
         });
       };
-      el.addEventListener('input', function(){ this.value = mascaraCPF(this.value); lsSet('campo_cpf', this.value); if (lsGet('campo_renov') === 'sim'){ ['campo_nome', 'campo_fone', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular'].forEach(function(k){ lsSet(k, ''); }); } lsSet('campo_renov', ''); $('l-cpf').classList.toggle('falta', !cpfCerto(this.value)); mostrar(); });
+      el.addEventListener('input', function(){ this.value = mascaraCPF(this.value); lsSet('campo_cpf', this.value); if (lsGet('campo_renov') === 'sim'){ ['campo_nome', 'campo_fone', 'campo_endereco', 'campo_end_log', 'campo_end_num', 'campo_end_bai', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular'].forEach(function(k){ lsSet(k, ''); }); } lsSet('campo_renov', ''); $('l-cpf').classList.toggle('falta', !cpfCerto(this.value)); mostrar(); });
       enter(el); mostrar();
       seguir.onclick = avancar;
       if (!cpfCerto(el.value)) setTimeout(function(){ el.focus(); }, 50);
@@ -2111,6 +2173,21 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
       enter(ef);
       seguir.onclick = avancar;
       if (!ef.value) setTimeout(function(){ ef.focus(); }, 50);
+    } else if (p === 'endereco'){
+      var eL = $('e-log'), eN = $('e-num'), eB = $('e-bai'), eS = $('e-sn');
+      var endLer = function(){ return { log: eL.value, num: eN.value, bai: eB.value }; };
+      var endPintar = function(){
+        var e = endLer(); endGuardar(e);
+        $('l-elog').classList.toggle('falta', !endCampoOk('log', e.log)); $('l-enum').classList.toggle('falta', !endCampoOk('num', e.num)); $('l-ebai').classList.toggle('falta', !endCampoOk('bai', e.bai));
+        eS.setAttribute('aria-pressed', endNum(e.num) === 'S/N'); seguir.disabled = !endCompleto(e);
+      };
+      [eL, eN, eB].forEach(function(x){ x.addEventListener('input', endPintar); x.addEventListener('blur', function(){ this.value = this === eN ? endNum(endLimpo(this.value)) : endLimpo(this.value); endPintar(); }); });
+      eS.onclick = function(){ eN.value = endNum(eN.value) === 'S/N' ? '' : 'S/N'; endPintar(); if (!eN.value) eN.focus(); else if (!endCampoOk('bai', eB.value)) eB.focus(); };
+      eL.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); eN.focus(); } });
+      eN.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); eB.focus(); } });
+      enter(eB);
+      seguir.onclick = function(){ var e = endLer(); e = { log: endLimpo(e.log), num: endNum(endLimpo(e.num)), bai: endLimpo(e.bai) }; if (!endCompleto(e)) return; endGuardar(e); avancar(); };
+      var vazio = [eL, eN, eB].filter(function(x){ return !x.value.trim(); })[0]; if (vazio) setTimeout(function(){ vazio.focus(); }, 50);
     } else if (p === 'pix'){
       Array.prototype.forEach.call(document.querySelectorAll('[data-pix]'), function(b){ b.onclick = function(){ if (b.dataset.pix === 'nao'){ lsSet('campo_pix_resp', 'nao'); return avancar(); } balaoPix(cpfV, foneV, nomeV, avancar); }; });
       if ($('pix-alt')) $('pix-alt').onclick = function(){ balaoPix(cpfV, foneV, nomeV, avancar); };
@@ -2357,7 +2434,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
       if (Object.keys(fotos).length && !confirm('Há fotos de um cadastro em andamento. Sair mesmo assim? As fotos serão apagadas.')) return;
       if (!confirm('Sair desta conta? Para entrar de novo você vai precisar do seu CPF e da senha.')) return;
       fotos = {}; guardarRascunho();
-      ['campo_token', 'campo_quem', 'campo_painel', 'campo_nome', 'campo_fone', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_aba', 'campo_trocar', 'campo_gestor', 'campo_gest_prosp', 'campo_gpainel', 'campo_atribuir', 'campo_equipe', 'campo_passo', 'campo_renov', 'campo_cpfconf', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular'].forEach(function(k){ lsSet(k, ''); });
+      ['campo_token', 'campo_quem', 'campo_painel', 'campo_nome', 'campo_fone', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_aba', 'campo_trocar', 'campo_gestor', 'campo_gest_prosp', 'campo_gpainel', 'campo_atribuir', 'campo_equipe', 'campo_passo', 'campo_renov', 'campo_cpfconf', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_end_log', 'campo_end_num', 'campo_end_bai'].forEach(function(k){ lsSet(k, ''); });
       token = ''; quem = null; painel = null; aba = 'painel';
       pedirLink();
     });
@@ -2855,6 +2932,9 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
     if (!nm.trim()){ falar('Digite o nome completo do cliente.'); alert('Digite o nome completo do cliente.'); return irPasso('nome'); }
     var tel = lsGet('campo_fone').trim();
     if (tel && tel.replace(/\D/g, '') !== '55' && !telCerto(tel)){ falar('O telefone está incompleto.'); alert('O telefone está incompleto. Use DDD e número: +55 (97) 99999-9999.'); return irPasso('fone'); }
+    var ea = endAtual();
+    if (!endCompleto(ea)){ var me = 'Preencha o endereço do cliente: logradouro, número (ou Sem número) e bairro.'; falar(me); alert(me); return irPasso('endereco'); }
+    endGuardar({ log: endLimpo(ea.log), num: endNum(endLimpo(ea.num)), bai: endLimpo(ea.bai) });
     var ruim = CAMPOS_DADOS.filter(function(c){ return !campoOk(c, lsGet('campo_' + c.k)); })[0];
     if (ruim){
       var msg = ruim.k === 'cpf' && lsGet('campo_cpf').replace(/\D/g, '').length === 11 ? 'Este CPF não existe. Confira os números no documento.' : 'Digite ' + ruim.nome + ' do cliente.';
@@ -2916,7 +2996,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
        fotos = {}; local = null;
        if (envio.pix){ var pf = pixFila(); pf.push({ id: envio.id, cpf: envio.cpf, forma: envio.pix.forma, chave: envio.pix.chave, tipo: envio.pix.tipo, titular: envio.pix.titular }); lsSet('campo_pix_fila', JSON.stringify(pf)); }
        if (comp){ completando = null; lsSet('campo_completando', ''); if (painel) painel.clientes.forEach(function(c){ if (c.id === comp.id) c.faltaDocs = comp.faltaDocs.filter(function(k){ return envio.docs.indexOf(k) < 0; }); }); }
-       else { ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf'].forEach(function(k){ lsSet(k, ''); }); identidade = 'rg'; aplicarIdentidade(); }
+       else { ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf', 'campo_end_log', 'campo_end_num', 'campo_end_bai'].forEach(function(k){ lsSet(k, ''); }); identidade = 'rg'; aplicarIdentidade(); }
        t.remove(); aba = comp ? 'painel' : 'novo'; telaInicial(); window.scrollTo(0, 0);
        var ok = tela('<svg viewBox="0 0 24 24" style="stroke:var(--ok)"><use href="#i-ok"/></svg><b>' + (comp ? 'Documentos guardados' : 'Cadastro guardado') + '</b><p>' + esc(envio.cliente || '') + '<br>' + (comp ? 'Vão para a pasta do cliente sozinhos quando tiver internet.' : 'Está sendo enviado agora: acompanhe na barra azul embaixo. Pode cadastrar o próximo cliente.') + '</p><button id="t-ok">' + (comp ? 'Entendi' : 'Cadastrar o próximo') + '</button>');
        ok.querySelector('#t-ok').onclick = function(){ ok.remove(); };
