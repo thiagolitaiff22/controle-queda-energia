@@ -2016,7 +2016,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
     } else if (p === 'fone'){
       corpo = '<b class="pq-t">Qual é o telefone do cliente?</b><span class="pq-s">' + (renov && cpfConf.tel ? 'Esse é o número da ação anterior. Confirme com o cliente.' : 'De preferência o WhatsApp, com DDD.') + '</span>' +
         '<label class="fone' + (telCerto(foneV) ? '' : ' falta') + '" id="l-fone"><svg viewBox="0 0 24 24"><use href="#i-fone"/></svg><input id="fone" inputmode="tel" placeholder="+55 (97) 99999-9999" value="' + esc(foneV) + '"></label>';
-      pode = telCerto(foneV);
+      pode = telCerto(foneV); if (!pode) pular = 'Cliente não tem telefone, pular';
     } else if (p === 'pix'){
       var pr = lsGet('campo_pix_resp'), pt = lsGet('campo_pix_tipo') || 'cpf', pc = lsGet('campo_pix_chave'), ptit = lsGet('campo_pix_titular');
       corpo = '<b class="pq-t">Esse cliente vai receber a indenização agora?</b><span class="pq-s">É o dinheiro da ação anterior. Se for receber, já pegue a chave Pix: ela vai direto para o Financeiro do escritório.</span>' +
@@ -2030,7 +2030,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
         '<div class="pq-resumo">' +
           '<div><small>CPF</small><span>' + esc(cpfV) + (renov ? '<em class="pq-selo">Renovação</em>' : '<em class="pq-selo novo">Novo</em>') + '</span><button type="button" data-ir="cpf">Alterar</button></div>' +
           '<div><small>Nome</small><span>' + esc(nomeV) + '</span><button type="button" data-ir="nome">Alterar</button></div>' +
-          '<div><small>Telefone</small><span>' + esc(foneV || '—') + '</span><button type="button" data-ir="fone">Alterar</button></div>' +
+          '<div><small>Telefone</small><span>' + esc(foneV || 'Não tem') + '</span><button type="button" data-ir="fone">Alterar</button></div>' +
           (renov ? '<div><small>Pix</small><span>' + (lsGet('campo_pix_resp') === 'sim' ? esc(lsGet('campo_pix_chave')) + (lsGet('campo_pix_titular') ? '<br><small style="width:auto">Recebe: ' + esc(lsGet('campo_pix_titular')) + '</small>' : '') : 'Não vai receber agora') + '</span><button type="button" data-ir="pix">Alterar</button></div>' : '') +
         '</div>' +
         '<div class="rot">Documentos</div><div class="grid">' + tiradas.filter(function(d){ return !(d.k === 'cpf' && identidade === 'cin'); }).map(cartaoDoc).join('') + '</div>';
@@ -2055,7 +2055,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
     var seguir = $('pq-seguir');
     function avancar(){ irPasso(l[Math.min(i + 1, l.length - 1)]); }
     if ($('pq-volta')) $('pq-volta').onclick = function(){ irPasso(l[i - 1]); };
-    if ($('pq-pular')) $('pq-pular').onclick = avancar;
+    if ($('pq-pular')) $('pq-pular').onclick = function(){ if (p === 'fone') lsSet('campo_fone', ''); avancar(); };
     if ($('pq-mais')) $('pq-mais').onclick = function(){ fotografar(docDe(p)); };
     if ($('atribuir')) $('atribuir').onchange = function(){ lsSet('campo_atribuir', this.value); };
     Array.prototype.forEach.call(document.querySelectorAll('[data-ir]'), function(b){ b.onclick = function(){ irPasso(b.dataset.ir); }; });
@@ -2104,7 +2104,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
     } else if (p === 'fone'){
       var ef = $('fone');
       ef.addEventListener('focus', function(){ if (!this.value) this.value = '+55 '; });
-      ef.addEventListener('input', function(){ this.value = mascaraTel(this.value); lsSet('campo_fone', this.value); var ok = telCerto(this.value); $('l-fone').classList.toggle('falta', !ok); seguir.disabled = !ok; });
+      ef.addEventListener('input', function(){ this.value = mascaraTel(this.value); lsSet('campo_fone', this.value); var ok = telCerto(this.value); $('l-fone').classList.toggle('falta', !ok); seguir.disabled = !ok; if ($('pq-pular')) $('pq-pular').hidden = ok; });
       enter(ef);
       seguir.onclick = avancar;
       if (!ef.value) setTimeout(function(){ ef.focus(); }, 50);
