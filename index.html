@@ -1927,6 +1927,10 @@ a.rep-st.ok{text-decoration:none}
 .am-fin-list .row::before{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:12.5px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .am-fin-list .row:not(.head)::before{content:counter(linha)}.am-fin-list .row.head::before{content:"#";color:var(--ink-3);font-size:11.5px}
 .am-fin-list .c-cli small{margin-top:3px}
+.am-fin-list .row.am-g-av{grid-template-columns:minmax(200px,1.8fr) minmax(150px,1fr) 120px minmax(120px,.9fr) minmax(200px,1.2fr)}
+.am-fin-list .row.am-g-ct{grid-template-columns:minmax(220px,1.7fr) 120px minmax(220px,2fr) minmax(150px,1fr) 90px}
+.am-fin-list .row.am-g-res{grid-template-columns:minmax(220px,1.7fr) 120px minmax(200px,1.6fr) minmax(300px,1.6fr)}
+.am-fin-list .ct-pills{display:flex;flex-wrap:wrap;gap:6px}
 .am-fin-list .chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .am-fin-list .chip,.am-fin-list .c-act .chip{font-size:11.5px;padding:4px 10px;border-radius:6px;border:0;background:var(--soft);color:var(--ink-2);white-space:nowrap;font-weight:600}
 .am-fin-list .chip.ok{background:var(--green-soft);color:var(--green)}.am-fin-list .chip.pend{background:var(--amber-soft);color:var(--amber)}
@@ -1947,6 +1951,17 @@ a.rep-st.ok{text-decoration:none}
 .pix-pe{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--line)}
 @media (max-width:1250px){ .am-grupos{grid-template-columns:repeat(3,minmax(0,1fr))} }
 .am-dentro > .fbar{display:none!important}
+/* dentro de um mês: some o título da página e a tela ganha mais respiro */
+body:has(#view-aud.am-dentro:not([hidden])) .ph{display:none!important}
+#view-aud.am-dentro{padding-top:8px}
+#view-aud.am-dentro .am-topo{margin-bottom:28px}
+#view-aud.am-dentro .am-steps{gap:16px;margin-bottom:28px}
+#view-aud.am-dentro .am-step{padding:20px 22px}
+#view-aud.am-dentro .am-p-head{padding:24px 24px 20px}
+#view-aud.am-dentro .am-p-barra{padding:0 24px 20px}
+#view-aud.am-dentro .am-fin-list .row:not(.head){min-height:72px;padding-top:14px;padding-bottom:14px}
+#view-aud.am-dentro .am-fin-list .row{padding-left:48px;padding-right:24px;gap:20px}
+#view-aud.am-dentro .am-fin-list .row::before{left:18px}
 .am-busca{min-width:300px}.am-p-acoes{align-items:center}
 .ja-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.ja-tit{font-size:13px;font-weight:600;color:var(--ink-2)}
 .ja-linha{display:flex;align-items:center;gap:6px}
@@ -7821,22 +7836,22 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if (audEtapa === 'aviso'){
       var conv = doDia.filter(precisaConvite); state.convList = conv;
       acoes = '<button type="button" class="btn primary" data-am-conv' + (conv.length ? '' : ' disabled') + '><svg class="i"><use href="#i-file"/></svg>Gerar convites · ' + conv.length + '</button>';
-      corpo = '<div class="am-row am-head am-c-av"><span>#</span><span>Cliente</span><span>Telefone</span><span>Audiência</span><span>Responsável</span><span>Aviso</span></div>' +
-        lista.map(function(r, i){ return '<div class="am-row am-c-av">' + amNum(i) + amNome(r) + '<span>' + telCell(r) + '</span><span>' + amAud(r) + '</span><span class="am-sub">' + esc(primeiroUltimo(prospName(respAviso(r)) || '') || '—') + '</span><span>' + avisoCell(r) + '</span></div>'; }).join('');
+      corpo = '<div class="row head am-g-av"><div>Cliente</div><div>Telefone</div><div>Audiência</div><div>Responsável</div><div class="c-act">Aviso</div></div>' +
+        lista.map(function(r){ return '<div class="row am-frow am-g-av">' + amCli(r) + '<div>' + telCell(r) + '</div><div>' + amAud(r) + '</div><div class="am-sub">' + esc(primeiroUltimo(prospName(respAviso(r)) || '') || '—') + '</div><div class="c-act">' + avisoCell(r) + '</div></div>'; }).join('');
     } else if (audEtapa === 'contest'){
       var gc = {}, sem = 0; GRUPOS_CART.forEach(function(x){ gc[x[0]] = 0; }); doDia.forEach(function(r){ var k = grupoCart(r); if (k) gc[k]++; else sem++; });
       if (amGrupo && amGrupo !== 'sem' && !gc[amGrupo]) amGrupo = '';
       barra = '<div class="am-chips"><button type="button" class="am-chip" data-am-gr="" aria-pressed="' + !amGrupo + '">Todos <b>' + doDia.length + '</b></button>' + GRUPOS_CART.map(function(x, i){ return '<button type="button" class="am-chip" data-am-gr="' + x[0] + '" aria-pressed="' + (amGrupo === x[0]) + '" title="' + esc(x[2]) + '"><i class="' + (x[3] === 'liberar' ? 'lib' : 'perm') + '"></i>' + x[1] + ' <b>' + gc[x[0]] + '</b></button>'; }).join('') +
         '<button type="button" class="am-chip" data-am-gr="sem" aria-pressed="' + (amGrupo === 'sem') + '"><i class="sem"></i>Sem análise <b>' + sem + '</b></button></div><div class="am-leg"><span><i class="lib"></i>Liberar após identificação</span><span><i class="perm"></i>Permanecer</span></div>';
       lista = doDia.filter(function(r){ return !amGrupo || (amGrupo === 'sem' ? !grupoCart(r) : grupoCart(r) === amGrupo); });
-      corpo = '<div class="am-row am-head am-c-ct"><span>#</span><span>Cliente</span><span>Processo</span><span>Audiência</span><span>Alegações da contestação</span><span>Grupo</span><span></span></div>' +
-        lista.map(function(r, i){ var t = tesesDe(r); return '<div class="am-row am-c-ct">' + amNum(i) + amNome(r) + '<span class="am-sub tnum">' + esc(r.processo || '') + '</span><span>' + amAud(r) + '</span><div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span class="al">Sem tese</span>') + '</div><span>' + grupoCel(r) + '</span><span><button type="button" class="btn" data-act="edit" data-id="' + esc(r.id) + '">Editar</button></span></div>'; }).join('');
+      corpo = '<div class="row head am-g-ct"><div>Cliente</div><div>Audiência</div><div>Alegações da contestação</div><div>Grupo</div><div class="c-act"></div></div>' +
+        lista.map(function(r){ var t = tesesDe(r); return '<div class="row am-frow am-g-ct">' + amCli(r, true) + '<div>' + amAud(r) + '</div><div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span class="al">Sem tese</span>') + '</div><div>' + grupoCel(r) + '</div><div class="c-act"><button type="button" class="btn cad-acao sec" data-act="edit" data-id="' + esc(r.id) + '">Editar</button></div></div>'; }).join('');
     } else if (audEtapa === 'res'){
       var cr = { procedente: 0, conclusos: 0, faltou: 0, improcedente: 0, '': 0 }; doDia.forEach(function(r){ cr[resAud(r)]++; });
       barra = '<div class="am-kpis"><span class="ok"><b>' + cr.procedente + '</b>procedentes</span><span class="warn"><b>' + cr.conclusos + '</b>conclusos</span><span class="crit"><b>' + cr.faltou + '</b>faltaram</span><span class="crit"><b>' + cr.improcedente + '</b>improcedentes</span><span><b>' + cr[''] + '</b>sem resultado</span></div>';
-      corpo = '<div class="am-row am-head am-c-res"><span>#</span><span>Cliente</span><span>Processo</span><span>Audiência</span><span>Alegações</span><span>Resultado na audiência</span></div>' +
-        lista.map(function(r, i){ var t = tesesDe(r); return '<div class="am-row am-c-res">' + amNum(i) + amNome(r) + '<span class="am-sub tnum">' + esc(r.processo || '') + '</span><span>' + amAud(r) + '</span><div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span class="am-sub">—</span>') + '</div><span><span class="res-rap" role="group">' +
-          CT_RES.filter(function(x){ return x[0] !== 'improcedente'; }).map(function(x){ return '<button type="button" class="r-' + x[0] + '" data-res="' + x[0] + '" data-id="' + esc(r.id) + '" aria-pressed="' + (resAud(r) === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</span>' + (resAud(r) === 'improcedente' ? ' <span class="res-imp">Improcedente</span>' : '') + '</span></div>'; }).join('');
+      corpo = '<div class="row head am-g-res"><div>Cliente</div><div>Audiência</div><div>Alegações</div><div class="c-act">Resultado na audiência</div></div>' +
+        lista.map(function(r){ var t = tesesDe(r); return '<div class="row am-frow am-g-res">' + amCli(r, true) + '<div>' + amAud(r) + '</div><div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span class="am-sub">—</span>') + '</div><div class="c-act"><span class="res-rap" role="group">' +
+          CT_RES.filter(function(x){ return x[0] !== 'improcedente'; }).map(function(x){ return '<button type="button" class="r-' + x[0] + '" data-res="' + x[0] + '" data-id="' + esc(r.id) + '" aria-pressed="' + (resAud(r) === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</span>' + (resAud(r) === 'improcedente' ? ' <span class="res-imp">Improcedente</span>' : '') + '</div></div>'; }).join('');
     } else {
       if (!isAdmin()){ lista = ganhos; corpo = '<div class="am-vazio">O financeiro é só para administradores.</div>'; }
       else {
@@ -7858,7 +7873,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
               : r.naoRenova ? '<span class="chip">Não quis renovar</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Desfazer">desfazer</button>'
               : '<span class="am-sub">ainda não renovou</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar">não quis</button>';
             return '<div class="row am-frow">' +
-              '<div class="c-cli"><b class="am-abre" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div>' +
+              amCli(r) +
               '<div class="chips">' + ren + '</div><div>' + pix + '</div><div class="c-val tnum">' + brl(v) + '</div><div class="c-act">' + finPagCell(r) + '</div></div>';
           }).join('');
       }
@@ -7872,7 +7887,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       corpo = tmp.innerHTML; lista = lista.filter(function(r){ return ok[r.id]; }); }
     acoes = '<div class="search am-busca"><svg class="i"><use href="#i-search"/></svg><input type="search" data-am-busca placeholder="Buscar nesta etapa (nome, CPF ou processo)" value="' + esc(amQ) + '"></div>' + acoes;
     box.innerHTML = h + '<div class="card am-painel"><div class="am-p-head"><div><h3>' + etA[1] + '</h3><span>' + etA[5] + ' · ' + lista.length + (lista.length === 1 ? ' cliente na lista' : ' clientes na lista') + '</span></div>' + (acoes ? '<div class="am-p-acoes">' + acoes + '</div>' : '') + '</div>' +
-      (barra ? '<div class="am-p-barra">' + barra + '</div>' : '') + '<div class="am-list' + (audEtapa === 'fin' && lista.length ? ' list am-fin-list' : '') + '">' + (corpo && lista.length ? corpo : vazio) + '</div></div>';
+      (barra ? '<div class="am-p-barra">' + barra + '</div>' : '') + '<div class="am-list' + (lista.length && corpo.indexOf('am-frow') >= 0 ? ' list am-fin-list' : '') + '">' + (corpo && lista.length ? corpo : vazio) + '</div></div>';
   }
   // coluna Pagamento do Financeiro (no padrão do Cadastro: etiqueta + botão)
   function finPagCell(r){
@@ -7922,6 +7937,8 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   }
   function amNum(i){ return '<span class="am-sub tnum">' + (i + 1) + '</span>'; }
   function amNome(r){ return '<div class="am-nm am-nm2">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div><b class="am-abre" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div></div>'; }
+  // nome no padrão da lista do Cadastro (CPF embaixo; com processo quando pedir)
+  function amCli(r, proc){ return '<div class="c-cli"><b class="am-abre" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b><small class="tnum">' + (proc && r.processo ? esc(r.processo) : 'CPF ' + esc(r.cpf || '—')) + '</small></div>'; }
   function amAud(r){ return '<span class="tnum">' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + (r.audHora ? ' · ' + esc(r.audHora) : '') + '</span>' + (r.online ? ' <span class="pt-tag">online</span>' : ''); }
   $('au-pauta').addEventListener('click', function(e){
     if (audModo !== 'meses') return;
