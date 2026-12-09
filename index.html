@@ -2787,6 +2787,17 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 #cad-list .chips{display:flex;gap:6px;flex-wrap:wrap}
 #cad-list .chip{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--soft);color:var(--ink-2);white-space:nowrap}
 #cad-list .chip.ok{background:var(--green-soft);color:var(--green)}
+.dr{position:relative}
+.dr-btn{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;cursor:pointer;height:38px}.dr-btn .i{width:16px;height:16px;color:var(--ink-3)}.dr-btn.on{border-color:var(--blue);color:var(--ink)}.dr-btn.on .i{color:var(--blue)}
+.dr-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:60;display:flex;background:var(--panel);border:1px solid var(--line-2);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.35);overflow:hidden}
+.dr-at{display:flex;flex-direction:column;padding:10px;gap:2px;border-right:1px solid var(--line);min-width:170px}
+.dr-at button{text-align:left;border:0;background:none;color:var(--ink-2);font:inherit;font-size:13.5px;padding:9px 12px;border-radius:8px;cursor:pointer}.dr-at button:hover{background:var(--hover);color:var(--ink)}.dr-at button.on{background:var(--blue-soft);color:var(--ink);font-weight:600}
+.dr-dir{padding:14px 16px;width:300px}
+.dr-mes{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.dr-mes b{font-size:14px;text-transform:capitalize}.dr-mes button{border:1px solid var(--line-2);background:none;color:var(--ink);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:16px}
+.dr-sem,.dr-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.dr-sem span{font-size:11.5px;color:var(--ink-3);padding:4px 0;font-weight:600}
+.dr-dias button{border:0;background:none;color:var(--ink);font:inherit;font-size:13px;height:34px;border-radius:8px;cursor:pointer;font-variant-numeric:tabular-nums}.dr-dias button:hover{background:var(--hover)}
+.dr-dias button.in{background:var(--blue-soft);border-radius:0}.dr-dias button.pt{background:var(--blue);color:#fff;font-weight:700}.dr-dias button.hj:not(.pt){box-shadow:inset 0 0 0 1px var(--line-2)}.dr-dias button[data-fut]{color:var(--ink-3)}
+.dr-pe{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.dr-pe .dr-sel{flex:1;font-size:12.5px;color:var(--ink-3)}.dr-pe .btn{padding:6px 12px;font-size:13px}
 .chip.pend,#cad-list .chip.pend,.pc-docs .chip.pend,.cc-cad-curto .chip.pend{background:var(--amber-soft);color:var(--amber)}
 #cad-list .chip.f{background:var(--red-soft);color:var(--red)}
 #app #cad-list .c-act{display:flex;justify-content:flex-end;gap:8px}
@@ -2991,6 +3002,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
           <select id="cad-sit" class="tb-sel" aria-label="Situação do cadastro"></select>
           <div class="cad-seg" id="cad-seg" role="group" aria-label="Prazo" hidden style="display:none"></div>
           <select id="cad-prosp" class="tb-sel" aria-label="Prospectador"></select>
+          <div class="dr" id="cad-dr"></div>
           <button type="button" class="tb-btn cad-novo" id="cad-novo"><svg class="i"><use href="#i-plus"/></svg>Novo cliente</button>
           <span class="cad-lote" id="cad-lote" hidden><span></span><button type="button" class="btn" data-lote="conferido">Conferido</button><button type="button" class="btn" data-lote="cobrar">Cobrar</button></span>
           <span class="tb-fim fb-count tnum" id="cad-count"></span>
@@ -5736,6 +5748,57 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     });
   }
   var cadSeg = '', cadProsp = '', cadSel = {};
+  /* filtro de período do Cadastro: data de cadastro (Entrada / Documentos) ou do protocolo (Protocolos) */
+  var cadPer = { de: '', ate: '', rot: 'Todo o período' };
+  function dataLocal(v){ v = String(v || ''); if (!v) return ''; if (v.length <= 10) return v.slice(0, 10); var d = new Date(v); return isNaN(d) ? v.slice(0, 10) : iso(d); }
+  function cadNoPeriodo(r, et){
+    if (!cadPer.de && !cadPer.ate) return true;
+    var d = dataLocal(et === 'prot' ? r.protocolo : (r.criadoEm || r.dataCadastro)); if (!d) return false;
+    return (!cadPer.de || d >= cadPer.de) && (!cadPer.ate || d <= cadPer.ate);
+  }
+  /* seletor de período: atalhos à esquerda, calendário à direita (clique no início e no fim) */
+  function seletorPeriodo(box, per, aoMudar){
+    var MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+    var hoje = new Date(), H = iso(hoje), vis = new Date(hoje.getFullYear(), hoje.getMonth(), 1), tmp = { de: per.de, ate: per.ate };
+    var addD = function(n){ var d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+    var ATALHOS = [
+      ['Todo o período', '', ''], ['Hoje', H, H], ['Ontem', addD(-1), addD(-1)], ['Últimos 7 dias', addD(-6), H], ['Últimos 30 dias', addD(-29), H],
+      ['Este mês', iso(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), H],
+      ['Mês passado', iso(new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1)), iso(new Date(hoje.getFullYear(), hoje.getMonth(), 0))],
+      ['Este ano', hoje.getFullYear() + '-01-01', H]];
+    var fmt = function(v){ return v ? v.slice(8, 10) + '/' + v.slice(5, 7) + '/' + v.slice(0, 4) : ''; };
+    function rotulo(){ var a = ATALHOS.filter(function(x){ return x[1] === per.de && x[2] === per.ate; })[0]; return a ? a[0] : per.de === per.ate ? fmt(per.de) : fmt(per.de) + ' – ' + (per.ate ? fmt(per.ate) : 'hoje'); }
+    function botao(){ return '<button type="button" class="tb-sel dr-btn' + (per.de || per.ate ? ' on' : '') + '" data-dr-abre aria-haspopup="dialog"><svg class="i"><use href="#i-cal"/></svg><span>' + esc(rotulo()) + '</span></button>'; }
+    function cal(){
+      var y = vis.getFullYear(), m = vis.getMonth(), ini = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate(), c = '';
+      for (var i = 0; i < ini; i++) c += '<span></span>';
+      for (var d = 1; d <= n; d++){
+        var v = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+        var dentro = tmp.de && tmp.ate && v > tmp.de && v < tmp.ate, ponta = v === tmp.de || v === tmp.ate;
+        c += '<button type="button" data-dr-dia="' + v + '" class="' + (ponta ? 'pt' : dentro ? 'in' : '') + (v === H ? ' hj' : '') + '"' + (v > H ? ' data-fut="1"' : '') + '>' + d + '</button>';
+      }
+      return '<div class="dr-cal"><div class="dr-mes"><button type="button" data-dr-mes="-1" aria-label="Mês anterior">‹</button><b>' + MES[m] + ' de ' + y + '</b><button type="button" data-dr-mes="1" aria-label="Próximo mês">›</button></div>' +
+        '<div class="dr-sem"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div><div class="dr-dias">' + c + '</div></div>';
+    }
+    function pop(){
+      return '<div class="dr-pop" role="dialog" aria-label="Escolher período"><div class="dr-at">' + ATALHOS.map(function(a, i){ return '<button type="button" data-dr-at="' + i + '" class="' + (a[1] === tmp.de && a[2] === tmp.ate ? 'on' : '') + '">' + a[0] + '</button>'; }).join('') + '</div>' +
+        '<div class="dr-dir">' + cal() + '<div class="dr-pe"><span class="dr-sel">' + (tmp.de ? fmt(tmp.de) + ' até ' + (tmp.ate ? fmt(tmp.ate) : '…') : 'Escolha o início e o fim no calendário') + '</span><button type="button" class="btn" data-dr-limpa>Limpar</button><button type="button" class="btn primary" data-dr-ok>Aplicar</button></div></div></div>';
+    }
+    function desenha(aberto){ box.innerHTML = botao() + (aberto ? pop() : ''); box.classList.toggle('aberto', !!aberto); }
+    function aplica(de, ate){ per.de = de; per.ate = ate; desenha(false); aoMudar(); }
+    box.addEventListener('click', function(e){
+      e.stopPropagation();
+      if (e.target.closest('[data-dr-abre]')){ if (box.classList.contains('aberto')) return desenha(false); tmp = { de: per.de, ate: per.ate }; vis = tmp.de ? new Date(+tmp.de.slice(0, 4), +tmp.de.slice(5, 7) - 1, 1) : new Date(hoje.getFullYear(), hoje.getMonth(), 1); return desenha(true); }
+      var at = e.target.closest('[data-dr-at]'); if (at){ var a = ATALHOS[+at.dataset.drAt]; return aplica(a[1], a[2]); }
+      var mm = e.target.closest('[data-dr-mes]'); if (mm){ vis = new Date(vis.getFullYear(), vis.getMonth() + (+mm.dataset.drMes), 1); return desenha(true); }
+      var dia = e.target.closest('[data-dr-dia]'); if (dia){ var v = dia.dataset.drDia; if (!tmp.de || tmp.ate || v < tmp.de){ tmp = { de: v, ate: '' }; } else tmp.ate = v; return desenha(true); }
+      if (e.target.closest('[data-dr-limpa]')) return aplica('', '');
+      if (e.target.closest('[data-dr-ok]')){ if (!tmp.de) return desenha(false); return aplica(tmp.de, tmp.ate || tmp.de); }
+    });
+    document.addEventListener('click', function(e){ if (box.classList.contains('aberto') && !box.contains(e.target)) desenha(false); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && box.classList.contains('aberto')) desenha(false); });
+    desenha(false);
+  }
   // conferência em etiquetas: verde = ok, vermelho = falta, cinza com "?" = ninguém conferiu; dados que faltam para a petição em vermelho
   function chipsCad(r){
     // conferência: só os documentos que foram colocados na pasta (enviados pelo app ou pelo Adicionar, ou marcados como completos pelo escritório)
@@ -5794,9 +5857,9 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var nFaltaC = todos.filter(docsPendentes).length;
     var cardC = function(ico, rot, n, cap, cor, filtro){ return '<div class="card stat cad-filtro' + (cadSit === filtro ? ' ativo' : '') + '" role="button" tabindex="0" aria-pressed="' + (cadSit === filtro) + '" data-cad-filtro="' + filtro + '" title="Mostrar na lista" data-cor-fixa="1" style="--cor-linha:var(' + cor + ')"><div class="stat-h"><svg class="i"><use href="#' + ico + '"/></svg>' + rot + '</div><div class="stat-v tnum">' + n + '</div><div class="stat-c">' + cap + '</div><div class="stat-viz"></div></div>'; };
     var porEt = {}, venc = {}, hoje = {};
-    todos.forEach(function(r){ var pz = prazoCad(r); ETAPAS_CAD.forEach(function(e){ var k = e[0]; if (!naEtapaCad(r, k)) return; porEt[k] = (porEt[k] || 0) + 1; if (pz === 'vencido') venc[k] = (venc[k] || 0) + 1; if (pz === 'hoje') hoje[k] = (hoje[k] || 0) + 1; }); });
+    todos.forEach(function(r){ var pz = prazoCad(r); ETAPAS_CAD.forEach(function(e){ var k = e[0]; if (!naEtapaCad(r, k) || !cadNoPeriodo(r, k)) return; porEt[k] = (porEt[k] || 0) + 1; if (pz === 'vencido') venc[k] = (venc[k] || 0) + 1; if (pz === 'hoje') hoje[k] = (hoje[k] || 0) + 1; }); });
     var mes = new Date().toISOString().slice(0, 7), protRows = todasRows().filter(function(r){ return !r.descartado && String(r.processo || '').trim() && String(r.protocolo || '').slice(0, 7) === mes; });
-    porEt.prot = protRows.length;
+    porEt.prot = protRows.filter(function(r){ return cadNoPeriodo(r, 'prot'); }).length;
     var nProt = todasRows().filter(function(r){ return String(r.processo || '').trim() && String(r.protocolo || '').slice(0, 7) === mes; }).length;
     $('cad-stats').className = 'cad-funil';
     $('cad-stats').innerHTML = ETAPAS_CAD.map(function(e, n){
@@ -5823,6 +5886,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       if (cadSeg === 'vencidos' && prazoCad(r) !== 'vencido') return false;
       if (cadSeg === 'hoje' && prazoCad(r) !== 'hoje') return false;
       if (cadProsp && String(r.responsavelId || '') !== (cadProsp === '-' ? '' : cadProsp)) return false;
+      if (!cadNoPeriodo(r, etAtual)) return false;
       return buscaCliente(r, cadQ) || (cadQ && norm(prospName(r.responsavelId)).indexOf(norm(cadQ)) >= 0);
     }).sort(function(a, b){ return horasParado(b) - horasParado(a); });
     var naEtapa = base.filter(function(r){ return naEtapaCad(r, etAtual); });
@@ -5899,6 +5963,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   $('cad-sit').addEventListener('change', function(){ cadSit = this.value; renderCad(); });
   $('cad-seg').addEventListener('click', function(e){ var b = e.target.closest('[data-cad-seg]'); if (!b) return; cadSeg = b.dataset.cadSeg; renderCad(); });
   $('cad-prosp').addEventListener('change', function(){ cadProsp = this.value; renderCad(); });
+  seletorPeriodo($('cad-dr'), cadPer, function(){ renderCad(); });
   $('cad-list').addEventListener('change', function(e){
     var ck = e.target.closest('[data-cad-ck]'), td = e.target.closest('[data-cad-todos]');
     if (ck){ if (ck.checked) cadSel[ck.dataset.cadCk] = 1; else delete cadSel[ck.dataset.cadCk]; ck.closest('.row').classList.toggle('sel', ck.checked); cadLote(); }
