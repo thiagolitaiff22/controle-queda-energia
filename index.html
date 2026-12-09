@@ -1997,9 +1997,10 @@ body:has(#view-aud.am-dentro:not([hidden])) .ph{display:none!important}
 #view-aud .am-fin-list .am-pix small{font-size:12px!important}
 .am-pix em{display:block;font-style:normal;font-size:13px;font-weight:600;color:var(--ink);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
 .am-pix span{display:block}
-.am-pix-box{display:flex;align-items:center;gap:10px}
-.pix-copiar{flex:none;border:1px solid var(--line-2);background:var(--panel);color:var(--blue);border-radius:6px;padding:5px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
-.pix-copiar:hover{background:var(--blue-soft)}.pix-copiar.ok{color:var(--green);border-color:var(--green)}
+.am-pix .pix-num{display:inline-flex!important;align-items:center;gap:6px;cursor:copy;border-radius:4px}
+.am-pix .pix-num .i{width:14px;height:14px;color:var(--ink-3);flex:none}
+.am-pix .pix-num:hover{color:var(--blue)}.am-pix .pix-num:hover .i{color:var(--blue)}
+.am-pix .pix-num.ok,.am-pix .pix-num.ok .i{color:var(--green)}
 .nren-btn{margin-left:8px;padding:0;font:inherit;font-size:12px!important;font-weight:600;border:0;background:none;color:var(--red);cursor:pointer}.nren-btn:hover{text-decoration:underline;text-underline-offset:3px}
 .am-fin-list .chip.nren{background:var(--red-soft);color:var(--red)}
 .nren-box{display:flex;flex-direction:column;gap:4px;min-width:0}.nren-box > span{display:flex;align-items:center;gap:8px}
@@ -8078,7 +8079,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   function pixTitularTxt(r){ return pixTerceiro(r) ? String(r.pixTitular).trim() : (r.nome || ''); }
   // quem recebe: nome + etiqueta verde "Cliente" ou azul "Terceiro"
   function pixQuemHtml(r){ var t = pixTerceiro(r); return esc(pixTitularTxt(r)) + ' <i class="pix-quem ' + (t ? 'ter' : 'cli') + '">' + (t ? 'Terceiro' : 'Cliente') + '</i>'; }
-  function pixHtml(r){ if (emDinheiro(r)) return '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a forma de receber"><small>Receber em</small><span>Dinheiro em mãos</span><em>' + esc(r.nome || '') + ' <i class="pix-quem cli">Cliente</i></em></button>'; return '<div class="am-pix-box"><button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a chave Pix"><small>' + esc(PIX_TIPOS[r.pixTipo] || 'Chave') + '</small><span class="tnum">' + esc(r.pixChave) + '</span><em>' + pixQuemHtml(r) + '</em></button><button type="button" class="pix-copiar" data-pix-copiar="' + esc(pixCopia(r)) + '" title="Copiar a chave Pix">Copiar</button></div>'; }
+  function pixHtml(r){ if (emDinheiro(r)) return '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a forma de receber"><small>Receber em</small><span>Dinheiro em mãos</span><em>' + esc(r.nome || '') + ' <i class="pix-quem cli">Cliente</i></em></button>'; return '<div class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a chave Pix"><small>' + esc(PIX_TIPOS[r.pixTipo] || 'Chave') + '</small><span class="tnum pix-num" role="button" tabindex="0" data-pix-copiar="' + esc(pixCopia(r)) + '" title="Clique para copiar a chave Pix">' + esc(r.pixChave) + '<svg class="i"><use href="#i-copy"/></svg></span><em>' + pixQuemHtml(r) + '</em></div>'; }
   // chave pronta para colar no banco: CPF/CNPJ/celular só com números; e-mail e aleatória como estão
   function pixCopia(r){ var c = String(r.pixChave || '').trim(); return /^[\d\s().\/+-]+$/.test(c) ? c.replace(/\D/g, '') : c; }
   function pixDe(r){ return r.pixChave ? { chave: r.pixChave, tipo: r.pixTipo || 'cpf', titular: r.pixTitular || '' } : null; }
@@ -8189,7 +8190,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   // ações da audiência (Pix, dinheiro caiu, pagar, resultado, aviso): na lista do mês e no card do cliente
   function audAcao(e){
     var nr = e.target.closest('[data-am-nren]'); if (nr){ var rn0 = state.rows.filter(function(x){ return x.id === nr.dataset.amNren; })[0]; if (rn0) abrirNaoRenova(rn0); return true; }
-    var pc = e.target.closest('[data-pix-copiar]'); if (pc){ var v = pc.dataset.pixCopiar; copiarTexto(v).then(function(){ pc.textContent = 'Copiado'; pc.classList.add('ok'); setTimeout(function(){ pc.textContent = 'Copiar'; pc.classList.remove('ok'); }, 1800); toast('Pix copiado: ' + v); }, function(){ toast('Não deu para copiar. Selecione a chave e copie.'); }); return true; }
+    var pc = e.target.closest('[data-pix-copiar]'); if (pc){ var v = pc.dataset.pixCopiar; copiarTexto(v).then(function(){ pc.classList.add('ok'); setTimeout(function(){ pc.classList.remove('ok'); }, 1500); toast('Pix copiado: ' + v); }, function(){ toast('Não deu para copiar. Selecione a chave e copie.'); }); return true; }
     var px = e.target.closest('[data-am-pix]'); if (px){ var rx = state.rows.filter(function(x){ return x.id === px.dataset.amPix; })[0]; if (rx) abrirPix(rx); return true; }
     var rp = e.target.closest('[data-rep]');
     if (rp){ var rr = state.rows.filter(function(x){ return x.id === rp.dataset.id; })[0]; if (rr){ if (rp.dataset.rep === 'pago') marcarPago(rr); else if (rp.dataset.rep === 'caiu') abrirRec(rr); else abrirRep(rr); } return true; }
