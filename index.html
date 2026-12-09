@@ -1996,7 +1996,8 @@ body:has(#view-aud.am-dentro:not([hidden])) .ph{display:none!important}
 #view-aud .am-fin-list .am-pix small{font-size:12px!important}
 .am-pix em{display:block;font-style:normal;font-size:13px;font-weight:600;color:var(--ink);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
 .am-pix span{display:block}
-.nren-btn{padding:6px 12px!important;font-size:13px!important;border:1px solid var(--line-2);background:var(--soft);color:var(--ink);border-radius:8px;font-weight:600}.nren-btn:hover{border-color:var(--ink-3)}
+.nren-btn{margin-left:8px;padding:3px 9px;font:inherit;font-size:12.5px!important;font-weight:600;border:1px solid color-mix(in srgb,var(--red) 40%,transparent);background:var(--red-soft);color:var(--red);border-radius:6px;cursor:pointer}.nren-btn:hover{border-color:var(--red)}
+.am-fin-list .chip.nren{background:var(--red-soft);color:var(--red)}
 .nren-box{display:flex;flex-direction:column;gap:4px;min-width:0}.nren-box > span{display:flex;align-items:center;gap:8px}
 .nren-mot{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}.nren-mot.falta{color:var(--amber)}
 .nren-ops{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.nren-ops button{padding:7px 12px;border:1px solid var(--line-2);border-radius:999px;background:none;color:var(--ink-2);font:inherit;font-size:13px;cursor:pointer}
@@ -8015,8 +8016,8 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
             var rn = jaRenovou(r), v = valorCond(r) * (1 - FIN_ESCRITORIO);
             var pix = prontoPagar(r) ? pixHtml(r) : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ Pix ou dinheiro</button>';
             var ren = rn ? '<span class="chip ok" title="Já entrou com uma nova ação (identificado pelo CPF): pagar primeiro">Renovou · prioridade</span>'
-              : r.naoRenova ? '<span class="nren-box"><span><span class="chip">Não quis renovar</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Trocar o motivo ou desfazer">alterar</button></span>' + (r.naoRenovaMotivo ? '<small class="nren-mot" title="' + esc(r.naoRenovaMotivo) + '">' + esc(r.naoRenovaMotivo) + '</small>' : '<small class="nren-mot falta">sem motivo</small>') + '</span>'
-              : '<button type="button" class="btn nren-btn" data-am-nren="' + esc(r.id) + '" title="Ainda não renovou · clique para marcar que não quis renovar e informar o motivo">Não quis renovar</button>';
+              : r.naoRenova ? '<span class="nren-box"><span><span class="chip nren">Não quis renovar</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Trocar o motivo ou desfazer">alterar</button></span>' + (r.naoRenovaMotivo ? '<small class="nren-mot" title="' + esc(r.naoRenovaMotivo) + '">' + esc(r.naoRenovaMotivo) + '</small>' : '<small class="nren-mot falta">sem motivo</small>') + '</span>'
+              : '<span class="am-sub">ainda não renovou</span><button type="button" class="nren-btn" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar e informar o motivo">não quis renovar</button>';
             return '<div class="row am-frow">' +
               amCli(r) +
               '<div class="chips">' + ren + '</div><div>' + pix + '</div><div class="c-val tnum">' + brl(v) + '</div><div class="c-act">' + finPagCell(r) + '</div></div>';
