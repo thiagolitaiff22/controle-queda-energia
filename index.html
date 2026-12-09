@@ -1617,7 +1617,7 @@ section.vw-dash{gap:10px!important}
 @media (max-width:600px){.pag-row{grid-template-columns:minmax(0,1fr) auto auto}}
 /* chave Antigos x Novos */
 #base-seg{display:none!important}
-#tab-painel,#view-painel{display:none!important}
+#tab-painel,#view-painel,#tab-fin,#view-fin,#tab-ret,#view-ret{display:none!important}
 .base-seg{display:flex;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;align-self:center;background:var(--panel)}
 .base-seg button{border:0;background:none;padding:7px 14px;font:inherit;font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer;display:flex;gap:7px;align-items:center}
 .base-seg button + button{border-left:1px solid var(--line-2)}
@@ -1915,7 +1915,13 @@ a.rep-st.ok{text-decoration:none}
 .am-row.am-c-av{grid-template-columns:34px minmax(180px,1.6fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1.2fr)}
 .am-row.am-c-ct{grid-template-columns:34px minmax(180px,1.4fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,1.5fr) minmax(0,1.5fr) 80px}
 .am-row.am-c-res{grid-template-columns:34px minmax(180px,1.4fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,1.2fr) minmax(0,1.6fr)}
-.am-row.am-c-fin{grid-template-columns:34px minmax(180px,1.5fr) minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.7fr) minmax(0,1.6fr)}
+.am-row.am-c-fin{grid-template-columns:34px minmax(180px,1.5fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,1.3fr) minmax(0,1.5fr)}
+.am-row.am-prio{box-shadow:inset 3px 0 0 var(--green)}
+.am-pix{display:flex;flex-direction:column;align-items:flex-start;border:0;background:none;padding:0;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-align:left;word-break:break-all}.am-pix small{color:var(--ink-3);font-size:11px}
+.pix-dlg{width:min(460px,94vw);padding:0!important}.pix-dlg h3{margin:0;padding:16px 20px;border-bottom:1px solid var(--line);font-size:16px}
+.pix-corpo{display:flex;flex-direction:column;gap:12px;padding:18px 20px}.pix-corpo label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-3)}
+.pix-corpo input,.pix-corpo select{box-sizing:border-box;width:100%;padding:9px 11px;border:1px solid var(--line-2);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:14px}
+.pix-pe{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--line)}
 @media (max-width:1250px){ .am-grupos{grid-template-columns:repeat(3,minmax(0,1fr))} }
 .am-vazio{padding:30px;text-align:center;color:var(--ink-3)}
 .pt-card{border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden}
@@ -6449,7 +6455,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     $('rep-data').value = rp.data || iso(new Date());
     $('rep-valor').value = moedaTxt(rp.valor || bruto * (1 - FIN_ESCRITORIO));
     $('rep-forma').value = rp.forma || 'pix_cliente';
-    $('rep-pix').value = rp.chavePix || r.cpf || ''; $('rep-pixtipo').value = rp.tipoChave || 'cpf';
+    $('rep-pix').value = rp.chavePix || r.pixChave || r.cpf || ''; $('rep-pixtipo').value = rp.tipoChave || r.pixTipo || 'cpf';
     $('rep-tnome').value = rp.terceiroNome || ''; $('rep-tcpf').value = rp.terceiroCpf || ''; $('rep-tpar').value = rp.terceiroParentesco || '';
     $('rep-test').value = rp.testemunha || '';
     $('rep-desfazer').hidden = !rp.data;
@@ -7585,7 +7591,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   });
 
   /* ---------- Audiências: Pauta (PROJUDI) · Contestações · Resultados ---------- */
-  var audModo = 'meses', pautaAberta = {}, audMes = '', audDia = '', audEtapa = 'aviso', amGrupo = '';
+  var audModo = 'meses', pautaAberta = {}, audMes = '', audDia = '', audEtapa = 'aviso', amGrupo = '', amFin = '';
   function pintarAudModo(){
     var v = state.view === 't' ? 'ct' : state.view === 'c' ? 'av' : audModo;
     Array.prototype.forEach.call(document.querySelectorAll('.aud-sub [data-aus]'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.aus === v)); });
@@ -7704,18 +7710,60 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         lista.map(function(r, i){ var t = tesesDe(r); return '<div class="am-row am-c-res">' + amNum(i) + amNome(r) + '<span class="am-sub tnum">' + esc(r.processo || '') + '</span><span>' + amAud(r) + '</span><div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span class="am-sub">—</span>') + '</div><span><span class="res-rap" role="group">' +
           CT_RES.filter(function(x){ return x[0] !== 'improcedente'; }).map(function(x){ return '<button type="button" class="r-' + x[0] + '" data-res="' + x[0] + '" data-id="' + esc(r.id) + '" aria-pressed="' + (resAud(r) === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</span>' + (resAud(r) === 'improcedente' ? ' <span class="res-imp">Improcedente</span>' : '') + '</span></div>'; }).join('');
     } else {
-      lista = ganhos;
-      if (!isAdmin()) corpo = '<div class="am-vazio">O financeiro é só para administradores.</div>';
+      if (!isAdmin()){ lista = ganhos; corpo = '<div class="am-vazio">O financeiro é só para administradores.</div>'; }
       else {
-
-        corpo = '<div class="am-row am-head am-c-fin"><span>#</span><span>Cliente</span><span>Processo</span><span>Resultado</span><span>Previsão</span><span>Pagamento ao cliente</span></div>' +
-          lista.map(function(r, i){ var rt = RES_TXT[r.resultado] || ['Procedente', 'ok']; return '<div class="am-row am-c-fin">' + amNum(i) + amNome(r) + '<span class="am-sub tnum">' + esc(r.processo || '') + '</span><span><span class="cad-sit ok">' + rt[0] + '</span></span><span class="am-sub tnum">' + (r.previsao ? fmtDate(r.previsao) : '—') + '</span><span>' + repasseCell(r) + '</span></div>'; }).join('');
+        var pago = function(r){ return !!(r.repasse && r.repasse.data); }, caiu = function(r){ return !!(r.recebimento && r.recebimento.data); };
+        var nRen = ganhos.filter(function(r){ return !pago(r) && jaRenovou(r); }).length, nSemPix = ganhos.filter(function(r){ return !pago(r) && !r.pixChave; }).length;
+        var nCaiu = ganhos.filter(function(r){ return !pago(r) && caiu(r); }).length, nPago = ganhos.filter(pago).length;
+        var aPagar = ganhos.filter(function(r){ return !pago(r); }).reduce(function(t, r){ return t + valorCond(r) * (1 - FIN_ESCRITORIO); }, 0);
+        var F = { '': ['A pagar', ganhos.length - nPago], prio: ['Prioridade · renovaram', nRen], sempix: ['Sem chave Pix', nSemPix], caiu: ['Dinheiro caiu · pagar agora', nCaiu], pagos: ['Pagos', nPago] };
+        if (!F[amFin]) amFin = '';
+        barra = '<div class="am-kpis"><span><b>' + brl(aPagar) + '</b>a pagar aos clientes</span><span class="ok"><b>' + nRen + '</b>renovaram (prioridade)</span><span class="warn"><b>' + nSemPix + '</b>sem chave Pix</span><span class="ok"><b>' + nCaiu + '</b>dinheiro caiu</span><span><b>' + nPago + '</b>pagos</span></div>' +
+          '<div class="am-chips">' + Object.keys(F).map(function(k){ return '<button type="button" class="am-chip" data-am-fin="' + k + '" aria-pressed="' + (amFin === k) + '">' + F[k][0] + ' <b>' + F[k][1] + '</b></button>'; }).join('') + '</div>';
+        lista = ganhos.filter(function(r){ return amFin === 'pagos' ? pago(r) : !pago(r) && (!amFin || (amFin === 'prio' ? jaRenovou(r) : amFin === 'sempix' ? !r.pixChave : caiu(r))); })
+          .sort(function(a, b){ return (jaRenovou(b) ? 1 : 0) - (jaRenovou(a) ? 1 : 0) || (caiu(b) ? 1 : 0) - (caiu(a) ? 1 : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
+        corpo = '<div class="am-row am-head am-c-fin"><span>#</span><span>Cliente</span><span>Renovação</span><span>Valor do cliente</span><span>Chave Pix</span><span>Pagamento</span></div>' +
+          lista.map(function(r, i){
+            var rn = jaRenovou(r), v = valorCond(r) * (1 - FIN_ESCRITORIO);
+            var pix = r.pixChave ? '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a chave Pix"><small>' + esc(PIX_TIPOS[r.pixTipo] || 'Chave') + '</small>' + esc(r.pixChave) + '</button>' : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ chave Pix</button>';
+            return '<div class="am-row am-c-fin' + (rn && !pago(r) ? ' am-prio' : '') + '">' + amNum(i) + amNome(r) +
+              '<span>' + (rn ? '<span class="cad-sit ok" title="Já entrou com uma nova ação: pagar primeiro">Renovou · prioridade</span>' : '<span class="am-sub">não renovou</span>') + '</span>' +
+              '<span class="tnum">' + brl(v) + '</span><span>' + pix + '</span><span>' + repasseCell(r) + '</span></div>';
+          }).join('');
       }
     }
     $('au-count').textContent = lista.length + (lista.length === 1 ? ' cliente' : ' clientes');
     var vazio = corpo.indexOf('am-vazio') >= 0 ? corpo : '<div class="am-vazio">Ninguém nesta etapa.</div>';
     box.innerHTML = h + '<div class="card am-painel"><div class="am-p-head"><div><h3>' + etA[1] + '</h3><span>' + etA[5] + ' · ' + lista.length + (lista.length === 1 ? ' cliente na lista' : ' clientes na lista') + '</span></div>' + (acoes ? '<div class="am-p-acoes">' + acoes + '</div>' : '') + '</div>' +
       (barra ? '<div class="am-p-barra">' + barra + '</div>' : '') + '<div class="am-list">' + (corpo && lista.length ? corpo : vazio) + '</div></div>';
+  }
+  var PIX_TIPOS = { cpf: 'CPF', celular: 'Celular', email: 'E-mail', aleatoria: 'Aleatória', cnpj: 'CNPJ' };
+  // renovou: o mesmo CPF tem uma ação mais nova que esta (no Cadastro ou já protocolada)
+  function jaRenovou(r){
+    var d = digits(r.cpf); if (d.length !== 11) return false;
+    var ref = String(r.protocolo || r.criadoEm || '').slice(0, 10);
+    return todasRows().some(function(x){ return x.id !== r.id && !x.descartado && digits(x.cpf) === d && (x.acaoAnteriorId === r.id || String(x.protocolo || x.criadoEm || x.dataCadastro || '').slice(0, 10) > ref); });
+  }
+  function abrirPix(r){
+    var dl = $('dlg-pix');
+    if (!dl){
+      dl = document.createElement('dialog'); dl.id = 'dlg-pix'; dl.className = 'prot-card pix-dlg';
+      dl.innerHTML = '<h3 id="pix-t"></h3><div class="pix-corpo"><label>Tipo da chave<select id="pix-tipo">' + Object.keys(PIX_TIPOS).map(function(k){ return '<option value="' + k + '">' + PIX_TIPOS[k] + '</option>'; }).join('') + '</select></label>' +
+        '<label>Chave Pix<input id="pix-chave" autocomplete="off"></label><label>Nome do titular da conta <small>(se não for o próprio cliente)</small><input id="pix-titular" autocomplete="off"></label><p class="am-sub" id="pix-st"></p></div>' +
+        '<div class="pix-pe"><button type="button" class="btn" id="pix-cancel">Cancelar</button><button type="button" class="btn primary" id="pix-ok">Salvar chave</button></div>';
+      document.body.appendChild(dl);
+      $('pix-cancel').addEventListener('click', function(){ dl.close(); });
+      $('pix-ok').addEventListener('click', async function(){
+        var r0 = dl._r, ch = $('pix-chave').value.trim(); if (!ch){ $('pix-st').textContent = 'Informe a chave.'; return; }
+        this.disabled = true;
+        try { await patchRow(r0.id, { pixChave: ch, pixTipo: $('pix-tipo').value, pixTitular: $('pix-titular').value.trim(), pixEm: iso(new Date()), atualizadoEm: new Date().toISOString() }); toast('Chave Pix salva · ' + (r0.nome || '')); dl.close(); }
+        catch(err){ $('pix-st').textContent = errMsg(err); }
+        finally { this.disabled = false; }
+      });
+    }
+    dl._r = r; $('pix-t').textContent = 'Chave Pix · ' + (r.nome || '');
+    $('pix-tipo').value = r.pixTipo || 'cpf'; $('pix-chave').value = r.pixChave || (r.pixTipo ? '' : r.cpf || ''); $('pix-titular').value = r.pixTitular || ''; $('pix-st').textContent = '';
+    dl.showModal(); $('pix-chave').focus();
   }
   function amNum(i){ return '<span class="am-sub tnum">' + (i + 1) + '</span>'; }
   function amNome(r){ return '<div class="am-nm"><b data-card-cpf="' + esc(r.cpf || '') + '" data-card-nome="' + esc(r.nome || '') + '" data-card-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div>'; }
@@ -7726,6 +7774,8 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var et = e.target.closest('[data-am-et]'); if (et){ audEtapa = et.dataset.amEt; amGrupo = ''; renderAudMeses(); return; }
     var gr = e.target.closest('[data-am-gr]'); if (gr){ amGrupo = gr.dataset.amGr; renderAudMeses(); return; }
     var cv = e.target.closest('[data-am-conv]'); if (cv){ openConv(cv); return; }
+    var fi = e.target.closest('[data-am-fin]'); if (fi){ amFin = fi.dataset.amFin; renderAudMeses(); return; }
+    var px = e.target.closest('[data-am-pix]'); if (px){ var rx = state.rows.filter(function(x){ return x.id === px.dataset.amPix; })[0]; if (rx) abrirPix(rx); return; }
     var rp = e.target.closest('[data-rep]');
     if (rp){ var rr = state.rows.filter(function(x){ return x.id === rp.dataset.id; })[0]; if (rr){ if (rp.dataset.rep === 'caiu') abrirRec(rr); else abrirRep(rr); } return; }
     var rs0 = e.target.closest('[data-res]');
@@ -8443,7 +8493,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     i: ['Integrações', 'LiderHub, tribunal, IA, Asaas, cadastro pelo celular e avisos automáticos']
   };
   function showTab(which){
-    if (which === 'g') which = 'l';   // o Painel saiu do sistema: vai para Clientes
+    if (which === 'g' || which === 'f' || which === 'r') which = 'l';   // Painel, Financeiro e Nova ação saíram do sistema: vai para Clientes
     state.view = which;
     if ((which === 'e' || which === 'f' || which === 'i') && !isAdmin()) which = 'c';
     // Cadastro não usa o filtro Antigos x Novos: some da tela e mostra sempre todos
