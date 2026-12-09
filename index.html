@@ -1965,6 +1965,7 @@ a.rep-st.ok{text-decoration:none}
 .ac-ph{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.ac-ph b{font-size:13.5px}.ac-ph small{font-size:12px;color:var(--ink-3)}.ac-p.feito .ac-ph small{color:var(--green)}.ac-p.atual .ac-ph small{color:var(--amber)}
 .ac-pb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-size:13px}
 @media (max-width:760px){ .ac-g{grid-template-columns:1fr} .ac-col + .ac-col{border-left:0;border-top:1px solid var(--line)} }
+.am-fsel{height:38px;min-width:220px}
 .am-vazio{padding:30px;text-align:center;color:var(--ink-3)}
 .pt-card{border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden}
 .pt-card.perto{border-color:var(--line-2)}
@@ -6119,12 +6120,11 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     return l.map(function(x){
       var realiz = jaRealizada(x), ra = resAud(x), ganhou = ra === 'procedente', pago = !!(x.repasse && x.repasse.data), px = pixDe(x);
       var rt = RES_TXT[x.resultado] || (x.concluso ? ['Concluso', 'warn'] : null), gc = grupoCart(x);
-      // [nome, situação curta, feito, ação da etapa]
+      // só o que importa no card: aviso, resultado e se recebeu
       var P = [
-        ['Aviso', x.avisado ? 'avisado' : realiz ? 'não avisado' : 'falta avisar', x.avisado || realiz, realiz ? '' : avisoCell(x)],
-        ['Contestação', gc ? (liberaCli(x) === 'liberar' ? 'liberar' : 'permanecer') : 'sem análise', !!gc, ''],
-        ['Resultado', rt ? rt[0] : realiz ? 'lançar' : 'aguardando', !!ra, realiz ? '<span class="res-rap" role="group">' + CT_RES.filter(function(c){ return c[0] !== 'improcedente'; }).map(function(c){ return '<button type="button" class="r-' + c[0] + '" data-res="' + c[0] + '" data-id="' + esc(x.id) + '" aria-pressed="' + (ra === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</span>' : ''],
-        ['Recebimento', pago ? 'recebeu ' + fmtShort(x.repasse.data) : ganhou ? 'a pagar' : ra ? 'sem indenização' : '—', pago || (!!ra && !ganhou),
+        ['Aviso', x.avisado ? 'avisado' + (x.meioAviso ? ' · ' + (MEIOS[x.meioAviso] || x.meioAviso).toLowerCase() : '') : realiz ? 'não avisado' : 'falta avisar', x.avisado || realiz, realiz ? '' : avisoCell(x)],
+        ['Resultado', rt ? rt[0] : realiz ? 'sem resultado' : 'aguardando a audiência', !!ra, ''],
+        ['Recebeu', pago ? 'sim · ' + fmtShort(x.repasse.data) : ganhou ? 'não · a pagar' : ra ? 'sem indenização' : '—', pago || (!!ra && !ganhou),
           ganhou && isAdmin() ? '<b>' + brl(valorCond(x) * (1 - FIN_ESCRITORIO)) + '</b>' + (px ? '<button type="button" class="am-pix ja-pix" data-am-pix="' + esc(x.id) + '" title="Trocar a chave Pix">Pix: ' + esc(px.chave) + '</button>' : '<button type="button" class="tel-add" data-am-pix="' + esc(x.id) + '">+ chave Pix</button>') + repasseCell(x) : '']];
       var atual = -1; P.forEach(function(e, k){ if (atual < 0 && !e[2]) atual = k; });
       var d = x.audData.slice(0, 10);
@@ -7697,7 +7697,6 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   var AM_HEAD = '<div class="am-row am-head"><span>#</span><span>Cliente</span><span>Processo</span><span>Audiência</span><span>Presença</span><span>Resultado</span><span>Pagamento</span></div>';
   function amOrdem(a, b){ return String(a.audData).localeCompare(String(b.audData)) || String(a.audHora || '').localeCompare(String(b.audHora || '')) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); }
   function renderAudMeses(){
-    var dac = $('dlg-acard'); if (dac && dac.open && dac.dataset.id && !document.querySelector('dialog[open]:not(#dlg-acard)')) setTimeout(function(){ abrirCardAud(dac.dataset.id); }, 0);
     var box = $('au-pauta'), rows = audMesRows(), g = {};
     rows.forEach(function(r){ var k = r.audData.slice(0, 7); (g[k] = g[k] || []).push(r); });
     var ks = Object.keys(g).sort();
@@ -7785,7 +7784,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         var aPagar = ganhos.filter(function(r){ return !pago(r); }).reduce(function(t, r){ return t + valorCond(r) * (1 - FIN_ESCRITORIO); }, 0);
         var F = [['', 'A pagar', brl(aPagar), (ganhos.length - nPago) + ' clientes', ''], ['prio', 'Prioridade', nRen, 'renovaram', 'ok'], ['sempix', 'Sem chave Pix', nSemPix, 'pedir a chave', 'warn'], ['caiu', 'Dinheiro caiu', nCaiu, 'pagar agora', 'ok'], ['pagos', 'Pagos', nPago, 'já receberam', '']];
         if (!F.some(function(f){ return f[0] === amFin; })) amFin = '';
-        barra = '<div class="am-ftiles">' + F.map(function(f){ return '<button type="button" class="am-ft ' + f[4] + '" data-am-fin="' + f[0] + '" aria-pressed="' + (amFin === f[0]) + '"><span class="am-ft-r">' + f[1] + '</span><b class="tnum">' + f[2] + '</b><small>' + f[3] + '</small></button>'; }).join('') + '</div>';
+        acoes = '<select class="tb-sel am-fsel" data-am-fsel aria-label="Mostrar">' + F.map(function(f){ return '<option value="' + f[0] + '"' + (amFin === f[0] ? ' selected' : '') + '>' + f[1] + (f[0] === '' ? ' · ' + f[2] : '') + ' (' + (f[0] === '' ? f[3].split(' ')[0] : f[2]) + ')</option>'; }).join('') + '</select>';
         lista = ganhos.filter(function(r){ return amFin === 'pagos' ? pago(r) : !pago(r) && (!amFin || (amFin === 'prio' ? jaRenovou(r) : amFin === 'sempix' ? !r.pixChave : caiu(r))); })
           .sort(function(a, b){ return (jaRenovou(b) ? 1 : 0) - (jaRenovou(a) ? 1 : 0) || (caiu(b) ? 1 : 0) - (caiu(a) ? 1 : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
         corpo = '<div class="am-row am-head am-c-fin"><span>#</span><span>Cliente</span><span>Renovação</span><span>Valor do cliente</span><span>Chave Pix</span><span>Pagamento</span></div>' +
@@ -7835,51 +7834,9 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     $('pix-tipo').value = r.pixTipo || 'cpf'; $('pix-chave').value = r.pixChave || (r.pixTipo ? '' : r.cpf || ''); $('pix-titular').value = r.pixTitular || ''; $('pix-st').textContent = '';
     dl.showModal(); $('pix-chave').focus();
   }
-  // card simples da audiência: dados do cliente (esquerda) e as 4 etapas até ele receber (direita)
-  function abrirCardAud(id){
-    var r = todasRows().filter(function(x){ return x.id === id; })[0]; if (!r) return;
-    var dl = $('dlg-acard');
-    if (!dl){
-      dl = document.createElement('dialog'); dl.id = 'dlg-acard'; dl.className = 'prot-card ac-dlg'; document.body.appendChild(dl);
-      dl.addEventListener('click', function(e){
-        if (e.target === dl){ dl.close(); return; }
-        var f = e.target.closest('[data-ac-ficha]'); if (f){ var r1 = todasRows().filter(function(x){ return x.id === f.dataset.acFicha; })[0]; dl.close(); if (r1) abrirCardDe(r1.cpf, r1.nome, r1.id); return; }
-        var ed = e.target.closest('[data-ac-edit]'); if (ed){ var r2 = todasRows().filter(function(x){ return x.id === ed.dataset.acEdit; })[0]; dl.close(); if (r2) openForm(r2); return; }
-        audAcao(e);
-      });
-    }
-    dl.dataset.id = id;
-    var realiz = jaRealizada(r), ra = resAud(r), ganhou = ra === 'procedente', pago = !!(r.repasse && r.repasse.data), px = pixDe(r);
-    var rt = RES_TXT[r.resultado] || (r.concluso ? ['Concluso', 'warn'] : null), gc = grupoCart(r), t = tesesDe(r);
-    var dado = function(rot, v){ v = v == null ? '' : String(v).trim(); return '<div class="ac-d"><span>' + rot + '</span><b' + (v ? '' : ' class="vazio"') + '>' + (v ? esc(v) : 'não informado') + '</b></div>'; };
-    var tel = r.contato ? fmtTel(r.contato) : '';
-    var P = [
-      ['Aviso', r.avisado ? 'avisado' + (r.meioAviso ? ' · ' + (MEIOS[r.meioAviso] || r.meioAviso) : '') : realiz ? 'não avisado' : 'falta avisar', r.avisado || realiz, realiz ? '' : avisoCell(r)],
-      ['Contestação', gc ? (GRUPOS_CART.filter(function(g){ return g[0] === gc; })[0] || [])[1] + ' · ' + (liberaCli(r) === 'liberar' ? 'liberar' : 'permanecer') : 'sem análise', !!gc,
-        (t.length ? '<div class="ct-pills al-pills">' + t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') + '</div>' : '')],
-      ['Resultado', rt ? rt[0] : realiz ? 'lançar' : 'aguardando a audiência', !!ra,
-        realiz ? '<span class="res-rap" role="group">' + CT_RES.filter(function(c){ return c[0] !== 'improcedente'; }).map(function(c){ return '<button type="button" class="r-' + c[0] + '" data-res="' + c[0] + '" data-id="' + esc(r.id) + '" aria-pressed="' + (ra === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</span>' : ''],
-      ['Recebimento', pago ? 'recebeu em ' + fmtShort(r.repasse.data) : ganhou ? (jaRenovou(r) ? 'a pagar · prioridade' : 'a pagar') : ra ? 'sem indenização' : '—', pago || (!!ra && !ganhou),
-        ganhou && isAdmin() ? '<b>' + brl(valorCond(r) * (1 - FIN_ESCRITORIO)) + '</b>' + (px ? '<button type="button" class="am-pix ja-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a chave Pix">Pix: ' + esc(px.chave) + '</button>' : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ chave Pix</button>') + repasseCell(r) : '']];
-    var atual = -1; P.forEach(function(e, k){ if (atual < 0 && !e[2]) atual = k; });
-    var d = r.audData ? r.audData.slice(0, 10) : '';
-    dl.innerHTML = '<div class="ac-h"><h3>' + esc(r.nome || '') + '</h3>' + (ehRenovacao(r) ? '<span class="tag-renov">Renovação</span>' : '<span class="tag-renov tag-novo">Novo</span>') +
-        (ganhou && !pago && jaRenovou(r) ? '<span class="cad-sit ok">Renovou · prioridade</span>' : '') +
-        '<small>Audiência ' + (d ? fmtShort(d) : '—') + (r.audHora ? ' · ' + esc(r.audHora) : '') + ' · ' + (r.online ? 'online' : 'presencial') + '</small></div>' +
-      '<div class="ac-g"><div class="ac-col"><p class="ac-t">Dados do cliente</p>' +
-        '<div class="ac-dd">' + dado('CPF', r.cpf) + dado('Telefone', tel) + '</div>' + dado('Endereço', r.endereco) +
-        '<div class="ac-dd">' + dado('Processo', r.processo) + dado('UC', r.uc) + '</div>' + dado('Prospectador', prospName(r.responsavelId)) +
-        '<div class="ac-pe">' + (digits(r.contato).length >= 10 ? '<a class="btn" href="https://wa.me/55' + digits(r.contato) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
-        (r.pastaUrl ? '<a class="btn" href="' + esc(r.pastaUrl) + '" target="_blank" rel="noopener">Pasta</a>' : '') +
-        '<button type="button" class="btn" data-ac-edit="' + esc(r.id) + '">Editar</button><button type="button" class="btn" data-ac-ficha="' + esc(r.id) + '">Ficha completa</button></div></div>' +
-      '<div class="ac-col"><p class="ac-t">Audiência até o recebimento</p>' +
-        P.map(function(e, k){ return '<div class="ac-p' + (e[2] ? ' feito' : '') + (k === atual ? ' atual' : '') + '"><i>' + (e[2] ? '✓' : k + 1) + '</i><div><div class="ac-ph"><b>' + e[0] + '</b><small>' + esc(e[1]) + '</small></div>' + (e[3] ? '<div class="ac-pb">' + e[3] + '</div>' : '') + '</div></div>'; }).join('') +
-      '</div></div>';
-    if (!dl.open) dl.showModal();
-  }
   function amNum(i){ return '<span class="am-sub tnum">' + (i + 1) + '</span>'; }
-  function amNome(r){ return '<div class="am-nm am-nm2">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div><b data-am-card="' + esc(r.id) + '" data-card-id="' + esc(r.id) + '" title="Abrir o card do cliente">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div>' +
-    '<button type="button" class="btn am-card" data-am-card="' + esc(r.id) + '" title="Abrir o card de ' + esc(r.nome || 'cliente') + '"><svg class="i"><use href="#i-users"/></svg>Card</button></div>'; }
+  function amNome(r){ return '<div class="am-nm am-nm2">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div><b data-card-cpf="' + esc(r.cpf || '') + '" data-card-nome="' + esc(r.nome || '') + '" data-card-id="' + esc(r.id) + '" title="Abrir o card do cliente">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div>' +
+    '<button type="button" class="btn am-card" data-card-cpf="' + esc(r.cpf || '') + '" data-card-nome="' + esc(r.nome || '') + '" data-card-id="' + esc(r.id) + '" title="Abrir o card de ' + esc(r.nome || 'cliente') + '"><svg class="i"><use href="#i-users"/></svg>Card</button></div>'; }
   function amAud(r){ return '<span class="tnum">' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + (r.audHora ? ' · ' + esc(r.audHora) : '') + '</span>' + (r.online ? ' <span class="pt-tag">online</span>' : ''); }
   $('au-pauta').addEventListener('click', function(e){
     if (audModo !== 'meses') return;
@@ -7888,7 +7845,6 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var gr = e.target.closest('[data-am-gr]'); if (gr){ amGrupo = gr.dataset.amGr; renderAudMeses(); return; }
     var cv = e.target.closest('[data-am-conv]'); if (cv){ openConv(cv); return; }
     var fi = e.target.closest('[data-am-fin]'); if (fi){ amFin = fi.dataset.amFin; renderAudMeses(); return; }
-    var ac = e.target.closest('[data-am-card]'); if (ac){ abrirCardAud(ac.dataset.amCard); return; }
     if (audAcao(e)) return;
     if (e.target.closest('[data-am-volta]')){ audMes = ''; audDia = ''; renderAudMeses(); return; }
     var d = e.target.closest('[data-am-dia]'); if (d){ audDia = d.dataset.amDia; renderAudMeses(); }
@@ -7909,6 +7865,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if (e.target.closest('[data-act]')){ listClick(e); return true; }
     return false;
   }
+  $('au-pauta').addEventListener('change', function(e){ var sl = e.target.closest('[data-am-fsel]'); if (!sl) return; amFin = sl.value; renderAudMeses(); });
   $('au-pauta').addEventListener('input', function(e){
     var b = e.target.closest('[data-am-busca]'); if (!b) return;
     amQ = b.value; var pos = b.selectionStart; renderAudMeses();
