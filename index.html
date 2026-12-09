@@ -7885,6 +7885,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   });
 
   /* ---------- Audiências: Pauta (PROJUDI) · Contestações · Resultados ---------- */
+  var amRen = '';
   var audModo = 'meses', pautaAberta = {}, audMes = '', audDia = '', audEtapa = 'aviso', amGrupo = '', amFin = '', amQ = '', amSoLista = false, amQT = 0;
   function pintarAudModo(){
     var v = state.view === 't' ? 'ct' : state.view === 'c' ? 'av' : audModo;
@@ -8015,8 +8016,12 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         var F = [['', 'A pagar', brl(aPagar), (gF.length - nPago) + ' clientes', ''], ['prio', 'Prioridade', nRen, 'renovaram', 'ok'], ['compix', 'Prontos para pagar (Pix ou dinheiro)', gF.filter(function(r){ return !pago(r) && prontoPagar(r); }).length, 'prontos para pagar', 'ok'], ['sempix', 'Sem chave Pix nem dinheiro', nSemPix, 'pedir a chave', 'warn'], ['caiu', 'Dinheiro caiu', nCaiu, 'pagar agora', 'ok'], ['pagos', 'Pagos', nPago, 'já receberam', '']];
         if (!F.some(function(f){ return f[0] === amFin; })) amFin = '';
         acoes = '<select class="tb-sel am-fsel" data-am-fsel aria-label="Mostrar">' + F.map(function(f){ return '<option value="' + f[0] + '"' + (amFin === f[0] ? ' selected' : '') + '>' + f[1] + (f[0] === '' ? ' · ' + f[2] : '') + ' (' + (f[0] === '' ? f[3].split(' ')[0] : f[2]) + ')</option>'; }).join('') + '</select>';
-        lista = gF.filter(function(r){ return amFin === 'pagos' ? pago(r) : !pago(r) && (!amFin || (amFin === 'prio' ? jaRenovou(r) : amFin === 'sempix' ? !prontoPagar(r) : amFin === 'compix' ? prontoPagar(r) : caiu(r))); })
-          .sort(function(a, b){ return (pagarHoje(b) ? 1 : 0) - (pagarHoje(a) ? 1 : 0) || (pagarHoje(a) && pagarHoje(b) ? dataLocal(a.pixEm).localeCompare(dataLocal(b.pixEm)) : 0) || (jaRenovou(b) ? 1 : 0) - (jaRenovou(a) ? 1 : 0) || (prontoPagar(b) ? 1 : 0) - (prontoPagar(a) ? 1 : 0) || (caiu(b) ? 1 : 0) - (caiu(a) ? 1 : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
+        var baseF = gF.filter(function(r){ return amFin === 'pagos' ? pago(r) : !pago(r) && (!amFin || (amFin === 'prio' ? jaRenovou(r) : amFin === 'sempix' ? !prontoPagar(r) : amFin === 'compix' ? prontoPagar(r) : caiu(r))); });
+        if (!FIN_REN.some(function(f){ return f[0] === amRen; })) amRen = '';
+        acoes += '<select class="tb-sel am-fsel" data-am-rsel aria-label="Renovação">' + FIN_REN.map(function(f){ return '<option value="' + f[0] + '"' + (amRen === f[0] ? ' selected' : '') + '>' + f[1] + (f[2] ? ' (' + baseF.filter(f[2]).length + ')' : '') + '</option>'; }).join('') + '</select>';
+        var fRen = FIN_REN.filter(function(f){ return f[0] === amRen; })[0];
+        lista = baseF.filter(function(r){ return !fRen || !fRen[2] || fRen[2](r); })
+          .sort(function(a, b){ return (pagarHoje(b) ? 1 : 0) - (pagarHoje(a) ? 1 : 0) || (pagarHoje(a) && pagarHoje(b) ? dataLocal(a.pixEm).localeCompare(dataLocal(b.pixEm)) : 0) || (jaRenovou(b) ? 1 : 0) - (jaRenovou(a) ? 1 : 0) || (renovOk(b) ? 1 : 0) - (renovOk(a) ? 1 : 0) || (prontoPagar(b) ? 1 : 0) - (prontoPagar(a) ? 1 : 0) || (caiu(b) ? 1 : 0) - (caiu(a) ? 1 : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
         var nRenL = lista.filter(jaRenovou).length, grp = amFin !== 'pagos' && amFin !== 'prio';
         corpo = '<div class="row head"><div>Cliente</div><div>Renovação</div><div>Recebimento</div><div class="c-val">Valor do cliente</div><div class="c-act">Pagamento</div></div>' +
           lista.map(function(r){
@@ -8099,6 +8104,14 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var t = String(n.processo || '').trim() ? { procuracao: 1, luz: 1 } : docsNaPasta(n);
     return [['procuracao', 'Procuração atualizada', 'Pendente procuração atualizada'], ['luz', 'Talão atualizado', 'Pendente talão de luz']].map(function(c){ return t[c[0]] ? '<span class="chip ok">' + c[1] + '</span>' : '<span class="chip pend" title="Renovação: cobrar do cliente">' + c[2] + '</span>'; }).join('');
   }
+  // situação da renovação para os filtros do Financeiro
+  function renovSit(r){
+    var n = acaoRenovacao(r); if (!n) return { ren: false, proc: false, luz: false };
+    var t = String(n.processo || '').trim() ? { procuracao: 1, luz: 1 } : docsNaPasta(n);
+    return { ren: true, proc: !!t.procuracao, luz: !!t.luz };
+  }
+  function renovOk(r){ var s = renovSit(r); return s.ren && s.proc && s.luz; }
+  var FIN_REN = [['', 'Renovação: todas'], ['pagar', 'Pagar já: renovação OK e Pix/dinheiro', function(r){ return renovOk(r) && prontoPagar(r); }], ['ren', 'Renovou', function(r){ return renovSit(r).ren; }], ['nren', 'Não renovou', function(r){ return !renovSit(r).ren; }], ['ok', 'Renovação OK (procuração e talão)', renovOk], ['procok', 'Procuração OK', function(r){ return renovSit(r).proc; }], ['procpend', 'Pendente procuração', function(r){ var s = renovSit(r); return s.ren && !s.proc; }], ['luzpend', 'Pendente talão de luz', function(r){ var s = renovSit(r); return s.ren && !s.luz; }]];
   function jaRenovou(r){
     var d = digits(r.cpf); if (d.length !== 11) return false;
     var ref = String(r.protocolo || r.criadoEm || '').slice(0, 10);
@@ -8205,7 +8218,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if (e.target.closest('[data-act]')){ listClick(e); return true; }
     return false;
   }
-  $('au-pauta').addEventListener('change', function(e){ var sl = e.target.closest('[data-am-fsel]'); if (!sl) return; amFin = sl.value; renderAudMeses(); });
+  $('au-pauta').addEventListener('change', function(e){ var rs = e.target.closest('[data-am-rsel]'); if (rs){ amRen = rs.value; renderAudMeses(); return; } var sl = e.target.closest('[data-am-fsel]'); if (!sl) return; amFin = sl.value; renderAudMeses(); });
   // busca dentro da etapa: espera a pessoa parar de digitar (e terminar o acento) e filtra só a lista
   function amBuscar(b){
     amQ = b.value; clearTimeout(amQT);
