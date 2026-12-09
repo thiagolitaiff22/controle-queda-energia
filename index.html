@@ -2794,6 +2794,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 #cad-list .chip{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--soft);color:var(--ink-2);white-space:nowrap}
 #cad-list .chip.ok{background:var(--green-soft);color:var(--green)}
 .dr{position:relative}
+.am-painel:has(.dr.aberto){overflow:visible}
 .dr-btn{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;cursor:pointer;height:38px}.dr-btn .i{width:16px;height:16px;color:var(--ink-3)}.dr-btn.on{border-color:var(--blue);color:var(--ink)}.dr-btn.on .i{color:var(--blue)}
 .dr-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:60;display:flex;background:var(--panel);border:1px solid var(--line-2);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.35);overflow:hidden}
 .dr-at{display:flex;flex-direction:column;padding:10px;gap:2px;border-right:1px solid var(--line);min-width:170px}
@@ -7999,16 +8000,17 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         lista.map(function(r){ var t = tesesDe(r); return '<div class="row am-frow am-g-res">' + amCli(r, true) + '<div>' + amAud(r) + '</div><div class="ct-pills al-pills">' + (t.length ? t.map(function(k){ return '<span class="al ' + corAlegacao(k) + '">' + esc(nomeTese(k)) + '</span>'; }).join('') : '<span class="am-sub">—</span>') + '</div><div class="c-act"><span class="res-rap" role="group">' +
           CT_RES.filter(function(x){ return x[0] !== 'improcedente'; }).map(function(x){ return '<button type="button" class="r-' + x[0] + '" data-res="' + x[0] + '" data-id="' + esc(r.id) + '" aria-pressed="' + (resAud(r) === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</span>' + (resAud(r) === 'improcedente' ? ' <span class="res-imp">Improcedente</span>' : '') + '</div></div>'; }).join('');
     } else {
-      if (!isAdmin()){ lista = ganhos; corpo = '<div class="am-vazio">O financeiro é só para administradores.</div>'; }
+      var gF = ganhos.filter(finNoPeriodo);
+      if (!isAdmin()){ lista = gF; corpo = '<div class="am-vazio">O financeiro é só para administradores.</div>'; }
       else {
         var pago = function(r){ return !!(r.repasse && r.repasse.data); }, caiu = function(r){ return !!(r.recebimento && r.recebimento.data); };
-        var nRen = ganhos.filter(function(r){ return !pago(r) && jaRenovou(r); }).length, nSemPix = ganhos.filter(function(r){ return !pago(r) && !prontoPagar(r); }).length;
-        var nCaiu = ganhos.filter(function(r){ return !pago(r) && caiu(r); }).length, nPago = ganhos.filter(pago).length;
-        var aPagar = ganhos.filter(function(r){ return !pago(r); }).reduce(function(t, r){ return t + valorCond(r) * (1 - FIN_ESCRITORIO); }, 0);
-        var F = [['', 'A pagar', brl(aPagar), (ganhos.length - nPago) + ' clientes', ''], ['prio', 'Prioridade', nRen, 'renovaram', 'ok'], ['compix', 'Prontos para pagar (Pix ou dinheiro)', ganhos.filter(function(r){ return !pago(r) && prontoPagar(r); }).length, 'prontos para pagar', 'ok'], ['sempix', 'Sem chave Pix nem dinheiro', nSemPix, 'pedir a chave', 'warn'], ['caiu', 'Dinheiro caiu', nCaiu, 'pagar agora', 'ok'], ['pagos', 'Pagos', nPago, 'já receberam', '']];
+        var nRen = gF.filter(function(r){ return !pago(r) && jaRenovou(r); }).length, nSemPix = gF.filter(function(r){ return !pago(r) && !prontoPagar(r); }).length;
+        var nCaiu = gF.filter(function(r){ return !pago(r) && caiu(r); }).length, nPago = gF.filter(pago).length;
+        var aPagar = gF.filter(function(r){ return !pago(r); }).reduce(function(t, r){ return t + valorCond(r) * (1 - FIN_ESCRITORIO); }, 0);
+        var F = [['', 'A pagar', brl(aPagar), (gF.length - nPago) + ' clientes', ''], ['prio', 'Prioridade', nRen, 'renovaram', 'ok'], ['compix', 'Prontos para pagar (Pix ou dinheiro)', gF.filter(function(r){ return !pago(r) && prontoPagar(r); }).length, 'prontos para pagar', 'ok'], ['sempix', 'Sem chave Pix nem dinheiro', nSemPix, 'pedir a chave', 'warn'], ['caiu', 'Dinheiro caiu', nCaiu, 'pagar agora', 'ok'], ['pagos', 'Pagos', nPago, 'já receberam', '']];
         if (!F.some(function(f){ return f[0] === amFin; })) amFin = '';
         acoes = '<select class="tb-sel am-fsel" data-am-fsel aria-label="Mostrar">' + F.map(function(f){ return '<option value="' + f[0] + '"' + (amFin === f[0] ? ' selected' : '') + '>' + f[1] + (f[0] === '' ? ' · ' + f[2] : '') + ' (' + (f[0] === '' ? f[3].split(' ')[0] : f[2]) + ')</option>'; }).join('') + '</select>';
-        lista = ganhos.filter(function(r){ return amFin === 'pagos' ? pago(r) : !pago(r) && (!amFin || (amFin === 'prio' ? jaRenovou(r) : amFin === 'sempix' ? !prontoPagar(r) : amFin === 'compix' ? prontoPagar(r) : caiu(r))); })
+        lista = gF.filter(function(r){ return amFin === 'pagos' ? pago(r) : !pago(r) && (!amFin || (amFin === 'prio' ? jaRenovou(r) : amFin === 'sempix' ? !prontoPagar(r) : amFin === 'compix' ? prontoPagar(r) : caiu(r))); })
           .sort(function(a, b){ return (jaRenovou(b) ? 1 : 0) - (jaRenovou(a) ? 1 : 0) || (prontoPagar(b) ? 1 : 0) - (prontoPagar(a) ? 1 : 0) || (caiu(b) ? 1 : 0) - (caiu(a) ? 1 : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
         var nRenL = lista.filter(jaRenovou).length, grp = amFin !== 'pagos' && amFin !== 'prio';
         corpo = '<div class="row head"><div>Cliente</div><div>Renovação</div><div>Recebimento</div><div class="c-val">Valor do cliente</div><div class="c-act">Pagamento</div></div>' +
@@ -8034,6 +8036,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     acoes = '<div class="search am-busca"><svg class="i"><use href="#i-search"/></svg><input type="search" data-am-busca placeholder="Buscar nesta etapa (nome, CPF ou processo)" value="' + esc(amQ) + '"></div>' + acoes;
     box.innerHTML = h + '<div class="card am-painel"><div class="am-p-head"><div><h3>' + etA[1] + '</h3><span>' + etA[5] + ' · ' + lista.length + (lista.length === 1 ? ' cliente na lista' : ' clientes na lista') + '</span></div>' + (acoes ? '<div class="am-p-acoes">' + acoes + '</div>' : '') + '</div>' +
       (barra ? '<div class="am-p-barra">' + barra + '</div>' : '') + '<div class="am-list' + (lista.length && corpo.indexOf('am-frow') >= 0 ? ' list am-fin-list' : '') + '">' + (corpo && lista.length ? corpo : vazio) + '</div></div>';
+    if (audEtapa === 'fin' && isAdmin()){ var acF = box.querySelector('.am-p-acoes'); if (acF) acF.appendChild(finDr()); }
   }
   // coluna Pagamento do Financeiro (no padrão do Cadastro: etiqueta + botão)
   function finPagCell(r){
@@ -8124,6 +8127,12 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     dl.showModal(); if (!emDinheiro(r)) $('pix-chave').focus();
   }
   function pixForma(f){ var dl = $('dlg-pix'); dl._forma = f; dl.querySelectorAll('[data-pix-forma]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.pixForma === f); }); $('pix-campos').hidden = f === 'dinheiro'; $('pix-din').hidden = f !== 'dinheiro'; $('pix-ok').textContent = f === 'dinheiro' ? 'Salvar' : 'Salvar chave'; }
+  /* filtro de período do Financeiro: data em que o cliente passou pelo financeiro
+     (pagamento; senão quando informou Pix/dinheiro; senão quando o dinheiro caiu) */
+  var finPer = { de: '', ate: '' }, finDrBox = null;
+  function finData(r){ return dataLocal((r.repasse && r.repasse.data) || r.pixEm || (r.recebimento && r.recebimento.data) || ''); }
+  function finNoPeriodo(r){ if (!finPer.de && !finPer.ate) return true; var d = finData(r); return !!d && (!finPer.de || d >= finPer.de) && (!finPer.ate || d <= finPer.ate); }
+  function finDr(){ if (!finDrBox){ finDrBox = document.createElement('div'); finDrBox.className = 'dr'; seletorPeriodo(finDrBox, finPer, function(){ renderAudMeses(); }); } return finDrBox; }
   function amNum(i){ return '<span class="am-sub tnum">' + (i + 1) + '</span>'; }
   function amNome(r){ return '<div class="am-nm am-nm2">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div><b class="am-abre" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div></div>'; }
   // nome no padrão da lista do Cadastro (CPF embaixo; com processo quando pedir)
