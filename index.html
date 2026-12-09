@@ -2305,8 +2305,10 @@ form.f{max-height:calc(100dvh / var(--z) - 34px)}
 .pt-proc input{font-size:15px!important}
 .pt-proc.off{opacity:.55}
 .tag-opc{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--blue-soft);color:var(--blue);font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.05em;vertical-align:1px}
-.pt-fim input{border-style:dashed!important}
-.pt-fim > small:last-child{font-size:11.5px;font-weight:400;color:var(--ink-3)}.pt-doc small a{color:var(--blue);font-weight:600}
+.pt-fim.off input{border-style:dashed!important;opacity:.5}
+.fim-tg{margin-left:8px;height:22px;padding:0 9px;border:1px solid var(--line-2);border-radius:6px;background:var(--bg);color:var(--blue);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;vertical-align:1px}
+.fim-tg:hover{background:var(--hover)}
+.pt-fim > small:last-child{white-space:nowrap;font-size:11.5px;font-weight:400;color:var(--ink-3)}.pt-doc small a{color:var(--blue);font-weight:600}
 .pt-nota{margin:8px 0 0;font-size:12px;color:var(--ink-3);line-height:1.45}
 .pt-rod{display:flex;align-items:center;gap:8px;padding:12px 26px;border-top:1px solid var(--line)}
 .pt-st{margin-right:auto;font-size:12.5px;color:var(--ink-3)}.pt-st.aviso{color:var(--amber)}.pt-st.ok{color:var(--green)}
@@ -3165,7 +3167,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       <div class="section-lbl">Processo</div>
       <div class="field full"><label for="f-proc">Nº do processo</label><input id="f-proc" class="tnum" placeholder="0000000-00.0000.8.04.2000"></div>
       <div class="field"><label for="f-uc">UC (unidade consumidora)</label><input id="f-uc" class="tnum"></div>
-      <div class="field"><label for="f-per-mes">Período da ação</label><input id="f-periodo" type="hidden"><div class="per-pick"><span class="per-c"><small>Início</small><input id="f-per-mes" type="date" aria-label="Data de início"></span><span class="per-c pt-fim"><small>Fim <em class="tag-opc">OPCIONAL</em></small><input id="f-per-fim" type="date" aria-label="Data fim (opcional)"><small>Em branco = até a presente data</small></span><label class="per-int"><input id="f-per-dia" type="checkbox"> Mês inteiro</label></div><span class="hint" id="h-per"></span></div>
+      <div class="field"><label for="f-per-mes">Período da ação</label><input id="f-periodo" type="hidden"><div class="per-pick"><span class="per-c"><small>Início</small><input id="f-per-mes" type="date" aria-label="Data de início"></span><span class="per-c pt-fim"><small>Fim <em class="tag-opc">OPCIONAL</em><button type="button" class="fim-tg" data-fim-tg="f"></button></small><input id="f-per-fim" type="date" aria-label="Data fim (opcional)"><small></small></span><label class="per-int"><input id="f-per-dia" type="checkbox"> Mês inteiro</label></div><span class="hint" id="h-per"></span></div>
       <div class="field"><label for="f-dtcad">Data do cadastro</label><input id="f-dtcad" type="date"></div>
       <div class="field"><label for="f-protocolo">Data do protocolo</label><input id="f-protocolo" type="date"><span class="hint" id="h-prot"></span></div>
       <div class="field"><label for="f-contatado">Contato para nova ação</label>
@@ -4504,10 +4506,24 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     $(id[1]).value = lido ? lido.ym + '-' + String(lido.dia || 1).padStart(2, '0') : '';
     $(id[4]).value = lido && lido.fim ? lido.fim.ym + '-' + String(lido.fim.dia || 1).padStart(2, '0') : '';
     $(id[1]).max = $(id[4]).max = iso(new Date());
+    fimAtivo(q, !!$(id[4]).value);
     $(id[0]).checked = !!lido && !lido.dia;
     $(id[2]).value = atual; $(id[2]).dataset.legado = atual && !lido ? '1' : '';
     perAviso(q);
   }
+  // data fim: fica desativada ("até a presente data") até alguém clicar em Ativar
+  function fimAtivo(q, on){
+    var el = $(PER_IDS[q][4]), box = el.closest('.pt-fim'), tg = box.querySelector('.fim-tg'), dica = box.querySelector('small:last-child');
+    el.disabled = !on; if (!on) el.value = '';
+    box.classList.toggle('off', !on);
+    tg.textContent = on ? 'Desativar' : 'Ativar';
+    dica.textContent = on ? 'Data final do período' : 'Desativado · até a presente data';
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-fim-tg]'); if (!b) return; e.preventDefault();
+    var q = b.dataset.fimTg, el = $(PER_IDS[q][4]), on = el.disabled;
+    fimAtivo(q, on); perAviso(q); if (on) el.focus();
+  });
   function perAviso(q){
     q = q || 'f'; var id = PER_IDS[q], cli = perCli[q];
     var dt = $(id[1]).value, fim = $(id[4]).value, inteiro = $(id[0]).checked, h = $(id[3]);
@@ -4540,7 +4556,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
               '<label class="pt-full">Endereço<input id="pc-end" autocomplete="off" placeholder="Rua, nº, bairro, Alvarães/AM"></label>' +
             '</div>' +
             '<div class="pt-t pt-t2">Período da ação</div><input id="pc-periodo" type="hidden">' +
-            '<div class="pt-g"><label>Início<input id="pc-per-mes" type="date" aria-label="Data de início"></label><label class="pt-fim"><span>Fim <em class="tag-opc">OPCIONAL</em></span><input id="pc-per-fim" type="date" aria-label="Data fim (opcional)"><small>Em branco = até a presente data</small></label></div>' +
+            '<div class="pt-g"><label>Início<input id="pc-per-mes" type="date" aria-label="Data de início"></label><label class="pt-fim"><span>Fim <em class="tag-opc">OPCIONAL</em><button type="button" class="fim-tg" data-fim-tg="pc"></button></span><input id="pc-per-fim" type="date" aria-label="Data fim (opcional)"><small></small></label></div>' +
             '<label class="per-int"><input id="pc-per-dia" type="checkbox"> Considerar o mês inteiro</label>' +
             '<div class="pc-prev hint" id="pc-h-per"></div>' +
           '</div>' +
