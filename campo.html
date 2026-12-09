@@ -1256,12 +1256,13 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
 .pix-bal h3{margin:0 44px 4px 0;font-size:21px}
 .pix-bal p{margin:0 0 6px;color:var(--ink2);font-size:14px}
 .pix-bal .rot{margin:16px 0 8px}
+@media (max-height:640px){.pix-bal .rot{margin:10px 0 6px}.pix-bal .ops button{padding:8px 13px}.pix-bal p{margin-bottom:2px}}
 .pix-bal .ops{display:flex;flex-wrap:wrap;gap:8px}
 .pix-bal .ops button{border:1px solid var(--line2);background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:600;border-radius:999px;padding:10px 16px}
 .pix-bal .ops button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pix-bal .fone{margin:0}
 .pix-bal .fone input{font-size:18px}
-.pix-bal .salvar{display:flex;align-items:center;justify-content:center;width:100%;height:56px;margin-top:18px;border:0;border-radius:18px;background:var(--ink);color:var(--bg);font:inherit;font-size:18px;font-weight:800}
+.pix-bal .salvar{position:sticky;bottom:0;box-shadow:0 -12px 16px var(--card);display:flex;align-items:center;justify-content:center;width:100%;height:56px;margin-top:18px;border:0;border-radius:18px;background:var(--ink);color:var(--bg);font:inherit;font-size:18px;font-weight:800}
 .pix-bal .salvar:disabled{opacity:.4}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><script>try{var t=localStorage.getItem("campo_tema");if(!t)t="dark";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","light");}</script>
@@ -1830,13 +1831,14 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
   function telCerto(v){ var d = String(v || '').replace(/\D/g, ''); return d.length === 12 || d.length === 13; }
   // CPF já está na base do escritório? (o servidor só responde sim/não). Sem internet não dá para saber: deixa seguir.
   var cpfConf = { v: '', dup: false };
+  try { var cpfG = JSON.parse(lsGet('campo_cpfconf') || 'null'); if (cpfG && cpfG.v) cpfConf = cpfG; } catch(e){}
   function checarCpf(v){
     var d = String(v || '').replace(/\D/g, '');
     if (d.length !== 11 || navigator.onLine === false) return Promise.resolve(false);
     if (cpfConf.v === d) return Promise.resolve(cpfConf.dup);
     return fetch(CFG.url + '/rest/v1/rpc/campo_cpf_cadastrado', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: token, p_cpf: d }) })
       .then(function(r){ return r.ok ? r.json() : false; }).catch(function(){ return false; })
-      .then(function(x){ cpfConf = { v: d, renov: !!(x && x.renovacao && !x.bloqueado), dup: !!(x && x.bloqueado), libera: x && x.liberaEm ? String(x.liberaEm).slice(0, 10).split('-').reverse().join('/') : '', nome: (x && x.nome) || '', tel: (x && x.telefone) || '', ok: !!x }; return cpfConf.dup; });
+      .then(function(x){ cpfConf = { v: d, renov: !!(x && x.renovacao && !x.bloqueado), dup: !!(x && x.bloqueado), libera: x && x.liberaEm ? String(x.liberaEm).slice(0, 10).split('-').reverse().join('/') : '', nome: (x && x.nome) || '', tel: (x && x.telefone) || '', ok: !!x }; if (x) lsSet('campo_cpfconf', JSON.stringify(cpfConf)); return cpfConf.dup; });
   }
   function avisoCpf(dup){
     var l = $('l-cpf'); if (!l) return;
@@ -1989,6 +1991,8 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
     guardarRascunho();
     var li = lsGet('campo_ident') === 'cin' ? 'cin' : 'rg'; if (li !== identidade){ identidade = li; aplicarIdentidade(); }
     var l = passosCad(), p = passoAtual(), i = l.indexOf(p), renov = renovAgora();
+    var cpfD0 = lsGet('campo_cpf').replace(/\D/g, '');
+    if (p !== 'cpf' && cpfCerto(cpfD0) && cpfConf.v !== cpfD0 && navigator.onLine !== false) checarCpf(cpfD0).then(function(){ if (aba === 'novo' && !completando && cpfConf.v === cpfD0 && !document.querySelector('.pix-bal, .ver, .rec, .cam, .tela')) telaInicial(); });
     var cpfV = lsGet('campo_cpf'), nomeV = lsGet('campo_nome'), foneV = mascaraTel(lsGet('campo_fone')) === '+55 ' ? '' : mascaraTel(lsGet('campo_fone'));
     var tituloDoc = {
       procuracao: ['Tire a foto da procuração' + (renov ? ' atualizada' : ''), 'Assinada pelo cliente. Se tiver mais de uma folha, tire uma de cada vez.'],
@@ -2087,7 +2091,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
           seguir.disabled = false;
         });
       };
-      el.addEventListener('input', function(){ this.value = mascaraCPF(this.value); lsSet('campo_cpf', this.value); lsSet('campo_renov', ''); $('l-cpf').classList.toggle('falta', !cpfCerto(this.value)); mostrar(); });
+      el.addEventListener('input', function(){ this.value = mascaraCPF(this.value); lsSet('campo_cpf', this.value); if (lsGet('campo_renov') === 'sim'){ ['campo_nome', 'campo_fone', 'campo_pix_resp', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular'].forEach(function(k){ lsSet(k, ''); }); } lsSet('campo_renov', ''); $('l-cpf').classList.toggle('falta', !cpfCerto(this.value)); mostrar(); });
       enter(el); mostrar();
       seguir.onclick = avancar;
       if (!cpfCerto(el.value)) setTimeout(function(){ el.focus(); }, 50);
@@ -2350,7 +2354,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
       if (Object.keys(fotos).length && !confirm('Há fotos de um cadastro em andamento. Sair mesmo assim? As fotos serão apagadas.')) return;
       if (!confirm('Sair desta conta? Para entrar de novo você vai precisar do seu CPF e da senha.')) return;
       fotos = {}; guardarRascunho();
-      ['campo_token', 'campo_quem', 'campo_painel', 'campo_nome', 'campo_fone', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_aba', 'campo_trocar', 'campo_gestor', 'campo_gest_prosp', 'campo_gpainel', 'campo_atribuir', 'campo_equipe', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular'].forEach(function(k){ lsSet(k, ''); });
+      ['campo_token', 'campo_quem', 'campo_painel', 'campo_nome', 'campo_fone', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_aba', 'campo_trocar', 'campo_gestor', 'campo_gest_prosp', 'campo_gpainel', 'campo_atribuir', 'campo_equipe', 'campo_passo', 'campo_renov', 'campo_cpfconf', 'campo_pix_resp', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular'].forEach(function(k){ lsSet(k, ''); });
       token = ''; quem = null; painel = null; aba = 'painel';
       pedirLink();
     });
@@ -2906,7 +2910,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
        fotos = {}; local = null;
        if (envio.pix){ var pf = pixFila(); pf.push({ id: envio.id, cpf: envio.cpf, chave: envio.pix.chave, tipo: envio.pix.tipo, titular: envio.pix.titular }); lsSet('campo_pix_fila', JSON.stringify(pf)); }
        if (comp){ completando = null; lsSet('campo_completando', ''); if (painel) painel.clientes.forEach(function(c){ if (c.id === comp.id) c.faltaDocs = comp.faltaDocs.filter(function(k){ return envio.docs.indexOf(k) < 0; }); }); }
-       else { ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular'].forEach(function(k){ lsSet(k, ''); }); identidade = 'rg'; aplicarIdentidade(); }
+       else { ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf'].forEach(function(k){ lsSet(k, ''); }); identidade = 'rg'; aplicarIdentidade(); }
        t.remove(); aba = comp ? 'painel' : 'novo'; telaInicial(); window.scrollTo(0, 0);
        var ok = tela('<svg viewBox="0 0 24 24" style="stroke:var(--ok)"><use href="#i-ok"/></svg><b>' + (comp ? 'Documentos guardados' : 'Cadastro guardado') + '</b><p>' + esc(envio.cliente || '') + '<br>' + (comp ? 'Vão para a pasta do cliente sozinhos quando tiver internet.' : 'Está sendo enviado agora: acompanhe na barra azul embaixo. Pode cadastrar o próximo cliente.') + '</p><button id="t-ok">' + (comp ? 'Entendi' : 'Cadastrar o próximo') + '</button>');
        ok.querySelector('#t-ok').onclick = function(){ ok.remove(); };
@@ -3213,6 +3217,8 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
       var ver = document.querySelector('.ver .boa'); if (ver) return ver.click();
       var tl = document.querySelector('.tela'); if (tl){ tl.remove(); return; }
       var fo = document.querySelector('.folha'); if (fo){ fo.remove(); return; }
+      var pb = document.querySelector('.pix-bal'); if (pb){ pb.remove(); return; }
+      if (aba === 'novo' && !completando){ var vb = $('pq-volta'); if (vb) return vb.click(); }
       if (aba !== 'painel') return irPara('painel');
       Pl.App.minimizeApp();
     });
