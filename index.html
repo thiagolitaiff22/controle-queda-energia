@@ -950,6 +950,7 @@ body{font-size:14px}
 /* ---------- repasse ---------- */
 .rep-btn{border:1px solid var(--line-2);background:var(--panel);border-radius:6px;padding:4px 10px;font:inherit;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;white-space:nowrap}
 .rep-btn:hover{background:var(--hover)}
+.am-nren{border:0;background:none;padding:0 0 0 6px;font:inherit;font-size:12px;color:var(--ink-3);text-decoration:underline;cursor:pointer}.am-nren:hover{color:var(--ink)}
 .rep-st{font-size:12px;font-weight:600;white-space:nowrap;border:0;background:none;padding:0;font-family:inherit}
 .rep-st.ok{color:var(--green);cursor:pointer}
 .rep-st.ok:hover{text-decoration:underline}
@@ -6498,7 +6499,8 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if (ax && ax.comprovante) return '<a class="rep-st ok" href="' + esc(ax.comprovante) + '" target="_blank" rel="noopener" title="Abrir o comprovante do Pix">Pago ' + fmtShort(rp.data) + ' · comprovante</a>';
     if (rp && rp.data) return '<button type="button" class="rep-st ok" data-rep="pagar" data-id="' + esc(r.id) + '" title="Ver pagamento e gerar recibo">Pago ' + fmtShort(rp.data) + ' · ' + esc((FORMAS[rp.forma] || '').split(' ')[0] || '') + '</button>';
     if (rc && rc.data) return '<span class="rep-st warn">Caiu ' + fmtShort(rc.data) + '</span> <button type="button" class="rep-btn" data-rep="pagar" data-id="' + esc(r.id) + '">Pagar cliente</button>';
-    return '<button type="button" class="rep-btn" data-rep="caiu" data-id="' + esc(r.id) + '">Caiu na conta</button>';
+    // "caiu na conta" será marcado pela integração com o Asaas (sem botão manual)
+    return '<span class="rep-st" style="color:var(--ink-3)" title="Ainda não identificamos o depósito deste processo">Aguardando depósito</span> <button type="button" class="rep-btn" data-rep="pagar" data-id="' + esc(r.id) + '">Pagar cliente</button>';
   }
   var repCli = null;
   var dlgRec = $('dlg-rec'), dlgRep = $('dlg-rep');
@@ -7792,7 +7794,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
             var rn = jaRenovou(r), v = valorCond(r) * (1 - FIN_ESCRITORIO);
             var pix = r.pixChave ? '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a chave Pix"><small>' + esc(PIX_TIPOS[r.pixTipo] || 'Chave') + '</small>' + esc(r.pixChave) + '</button>' : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ chave Pix</button>';
             return '<div class="am-row am-c-fin' + (rn && !pago(r) ? ' am-prio' : '') + '">' + amNum(i) + amNome(r) +
-              '<span>' + (rn ? '<span class="cad-sit ok" title="Já entrou com uma nova ação: pagar primeiro">Renovou · prioridade</span>' : '<span class="am-sub">não renovou</span>') + '</span>' +
+              '<span>' + (rn ? '<span class="cad-sit ok" title="Já entrou com uma nova ação (identificado automaticamente pelo CPF): pagar primeiro">Renovou · prioridade</span>' : r.naoRenova ? '<span class="cad-sit bad">Não quis renovar</span> <button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Desfazer">desfazer</button>' : '<span class="am-sub">ainda não renovou</span> <button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar">não quis</button>') + '</span>' +
               '<span class="tnum">' + brl(v) + '</span><span>' + pix + '</span><span>' + repasseCell(r) + '</span></div>';
           }).join('');
       }
@@ -7849,13 +7851,14 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var d = e.target.closest('[data-am-dia]'); if (d){ audDia = d.dataset.amDia; renderAudMeses(); return; }
     // clicar na linha do cliente (fora de botões/campos) abre a ficha do cliente
     var lin = e.target.closest('.am-list .am-row:not(.am-head)');
-    if (lin && !e.target.closest('button,a,input,select,textarea,label,[data-act],[data-rep],[data-res],[data-am-pix]')){
+    if (lin && !e.target.closest('button,a,input,select,textarea,label,[data-act],[data-rep],[data-res],[data-am-pix],[data-am-nren]')){
       var nm = lin.querySelector('[data-am-cpf]'); if (!nm) return;
       if (!abrirCardDe(nm.dataset.amCpf, nm.dataset.amNome, nm.dataset.amId)) toast('Não achei o card deste cliente.');
     }
   });
   // ações da audiência (Pix, dinheiro caiu, pagar, resultado, aviso): na lista do mês e no card do cliente
   function audAcao(e){
+    var nr = e.target.closest('[data-am-nren]'); if (nr){ var rn0 = state.rows.filter(function(x){ return x.id === nr.dataset.amNren; })[0]; if (rn0){ var v = !rn0.naoRenova; patchRow(rn0.id, { naoRenova: v, atualizadoEm: new Date().toISOString() }).then(function(){ toast(v ? 'Marcado: não quis renovar · ' + (rn0.nome || '') : 'Desfeito'); }).catch(function(err){ toast('Erro: ' + err.message); }); } return true; }
     var px = e.target.closest('[data-am-pix]'); if (px){ var rx = state.rows.filter(function(x){ return x.id === px.dataset.amPix; })[0]; if (rx) abrirPix(rx); return true; }
     var rp = e.target.closest('[data-rep]');
     if (rp){ var rr = state.rows.filter(function(x){ return x.id === rp.dataset.id; })[0]; if (rr){ if (rp.dataset.rep === 'caiu') abrirRec(rr); else abrirRep(rr); } return true; }
