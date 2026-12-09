@@ -6498,9 +6498,10 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if (ax && asAnda(ax.status)) return '<span class="rep-st warn" title="O Asaas está processando o Pix">Pix em andamento</span>';
     if (ax && ax.comprovante) return '<a class="rep-st ok" href="' + esc(ax.comprovante) + '" target="_blank" rel="noopener" title="Abrir o comprovante do Pix">Pago ' + fmtShort(rp.data) + ' · comprovante</a>';
     if (rp && rp.data) return '<button type="button" class="rep-st ok" data-rep="pagar" data-id="' + esc(r.id) + '" title="Ver pagamento e gerar recibo">Pago ' + fmtShort(rp.data) + ' · ' + esc((FORMAS[rp.forma] || '').split(' ')[0] || '') + '</button>';
-    if (rc && rc.data) return '<span class="rep-st warn">Caiu ' + fmtShort(rc.data) + '</span> <button type="button" class="rep-btn" data-rep="pagar" data-id="' + esc(r.id) + '">Pagar cliente</button>';
+    var bPago = ' <button type="button" class="rep-btn" data-rep="pago" data-id="' + esc(r.id) + '" title="Marcar que o Pix ao cliente já foi feito">Pago</button>';
+    if (rc && rc.data) return '<span class="rep-st warn">Caiu ' + fmtShort(rc.data) + '</span>' + bPago;
     // "caiu na conta" será marcado pela integração com o Asaas (sem botão manual)
-    return '<span class="rep-st" style="color:var(--ink-3)" title="Ainda não identificamos o depósito deste processo">Aguardando depósito</span> <button type="button" class="rep-btn" data-rep="pagar" data-id="' + esc(r.id) + '">Pagar cliente</button>';
+    return '<span class="rep-st" style="color:var(--ink-3)" title="Ainda não identificamos o depósito deste processo">Aguardando depósito</span>' + bPago;
   }
   var repCli = null;
   var dlgRec = $('dlg-rec'), dlgRep = $('dlg-rep');
@@ -7807,6 +7808,15 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     box.innerHTML = h + '<div class="card am-painel"><div class="am-p-head"><div><h3>' + etA[1] + '</h3><span>' + etA[5] + ' · ' + lista.length + (lista.length === 1 ? ' cliente na lista' : ' clientes na lista') + '</span></div>' + (acoes ? '<div class="am-p-acoes">' + acoes + '</div>' : '') + '</div>' +
       (barra ? '<div class="am-p-barra">' + barra + '</div>' : '') + '<div class="am-list">' + (corpo && lista.length ? corpo : vazio) + '</div></div>';
   }
+  // botão "Pago": o Pix ao cliente foi feito manualmente (fora do sistema), registra na hora com opção de desfazer
+  function marcarPago(r){
+    var px = pixDe(r), hoje = iso(new Date());
+    var rp = { data: hoje, valor: Math.round(valorCond(r) * (1 - FIN_ESCRITORIO) * 100) / 100, forma: 'pix_cliente', chavePix: px ? px.chave : '', por: (state.me && state.me.email) || '' };
+    var antes = { repasse: r.repasse || null, pagamento: r.pagamento || '', arquivado: !!r.arquivado, arquivadoEm: r.arquivadoEm || null };
+    patchRow(r.id, { repasse: rp, pagamento: 'pago', arquivado: true, arquivadoEm: hoje, atualizadoEm: new Date().toISOString() })
+      .then(function(){ toast('Pago: ' + (r.nome || '') + ' · ' + brl(rp.valor), 'Desfazer', function(){ patchRow(r.id, antes).catch(function(e2){ toast(errMsg(e2)); }); }); })
+      .catch(function(err){ toast(errMsg(err)); });
+  }
   function pixDe(r){ return r.pixChave ? { chave: r.pixChave, tipo: r.pixTipo || 'cpf', titular: r.pixTitular || '' } : null; }
   var PIX_TIPOS = { cpf: 'CPF', celular: 'Celular', email: 'E-mail', aleatoria: 'Aleatória', cnpj: 'CNPJ' };
   // renovou: o mesmo CPF tem uma ação mais nova que esta (no Cadastro ou já protocolada)
@@ -7861,7 +7871,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var nr = e.target.closest('[data-am-nren]'); if (nr){ var rn0 = state.rows.filter(function(x){ return x.id === nr.dataset.amNren; })[0]; if (rn0){ var v = !rn0.naoRenova; patchRow(rn0.id, { naoRenova: v, atualizadoEm: new Date().toISOString() }).then(function(){ toast(v ? 'Marcado: não quis renovar · ' + (rn0.nome || '') : 'Desfeito'); }).catch(function(err){ toast('Erro: ' + err.message); }); } return true; }
     var px = e.target.closest('[data-am-pix]'); if (px){ var rx = state.rows.filter(function(x){ return x.id === px.dataset.amPix; })[0]; if (rx) abrirPix(rx); return true; }
     var rp = e.target.closest('[data-rep]');
-    if (rp){ var rr = state.rows.filter(function(x){ return x.id === rp.dataset.id; })[0]; if (rr){ if (rp.dataset.rep === 'caiu') abrirRec(rr); else abrirRep(rr); } return true; }
+    if (rp){ var rr = state.rows.filter(function(x){ return x.id === rp.dataset.id; })[0]; if (rr){ if (rp.dataset.rep === 'pago') marcarPago(rr); else if (rp.dataset.rep === 'caiu') abrirRec(rr); else abrirRep(rr); } return true; }
     var rs0 = e.target.closest('[data-res]');
     if (rs0){
       var r0 = state.rows.filter(function(x){ return x.id === rs0.dataset.id; })[0]; if (!r0) return true;
