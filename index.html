@@ -1877,7 +1877,7 @@ a.rep-st.ok{text-decoration:none}
 .am-row{display:grid;grid-template-columns:34px minmax(180px,1.6fr) minmax(0,1.2fr) minmax(0,.9fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
 .am-row.am-head{border-top:0;background:var(--soft);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);font-weight:600;padding-block:10px}
 .am-row .am-nm b{display:block;cursor:pointer}.am-row .am-nm b:hover{text-decoration:underline}
-.am-nm2{display:flex;align-items:center;gap:10px;min-width:0}.am-nm2 > div{min-width:0;flex:1}.am-card{padding:4px 10px!important;font-size:12px!important;gap:5px;flex:none;opacity:.85}.am-card:hover{opacity:1}.am-card .i{width:13px;height:13px}.am-row .am-nm small,.am-row .am-sub{color:var(--ink-3);font-size:12px}
+.am-nm2{display:flex;align-items:center;gap:10px;min-width:0}.am-nm2 > div{min-width:0;flex:1}.am-list .am-row:not(.am-head){cursor:pointer}.am-list .am-row:not(.am-head):hover{background:var(--hover,rgba(127,127,127,.06))}.am-row .am-nm small,.am-row .am-sub{color:var(--ink-3);font-size:12px}
 .am-topo{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:18px}
 .am-topo .am-tit{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:8px}.am-topo .am-tit h2{font-size:26px;letter-spacing:-.01em}
 .am-dias.seg{display:flex;flex-wrap:wrap;margin:0}.am-dias.seg button{padding:7px 14px;font-size:13px}.am-dias.seg small{color:var(--ink-3);margin-left:4px}
@@ -7835,8 +7835,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     dl.showModal(); $('pix-chave').focus();
   }
   function amNum(i){ return '<span class="am-sub tnum">' + (i + 1) + '</span>'; }
-  function amNome(r){ return '<div class="am-nm am-nm2">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div><b data-card-cpf="' + esc(r.cpf || '') + '" data-card-nome="' + esc(r.nome || '') + '" data-card-id="' + esc(r.id) + '" title="Abrir o card do cliente">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div>' +
-    '<button type="button" class="btn am-card" data-card-cpf="' + esc(r.cpf || '') + '" data-card-nome="' + esc(r.nome || '') + '" data-card-id="' + esc(r.id) + '" title="Abrir o card de ' + esc(r.nome || 'cliente') + '"><svg class="i"><use href="#i-users"/></svg>Card</button></div>'; }
+  function amNome(r){ return '<div class="am-nm am-nm2">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div><b class="am-abre" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div></div>'; }
   function amAud(r){ return '<span class="tnum">' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + (r.audHora ? ' · ' + esc(r.audHora) : '') + '</span>' + (r.online ? ' <span class="pt-tag">online</span>' : ''); }
   $('au-pauta').addEventListener('click', function(e){
     if (audModo !== 'meses') return;
@@ -7847,7 +7846,13 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var fi = e.target.closest('[data-am-fin]'); if (fi){ amFin = fi.dataset.amFin; renderAudMeses(); return; }
     if (audAcao(e)) return;
     if (e.target.closest('[data-am-volta]')){ audMes = ''; audDia = ''; renderAudMeses(); return; }
-    var d = e.target.closest('[data-am-dia]'); if (d){ audDia = d.dataset.amDia; renderAudMeses(); }
+    var d = e.target.closest('[data-am-dia]'); if (d){ audDia = d.dataset.amDia; renderAudMeses(); return; }
+    // clicar na linha do cliente (fora de botões/campos) abre a ficha do cliente
+    var lin = e.target.closest('.am-list .am-row:not(.am-head)');
+    if (lin && !e.target.closest('button,a,input,select,textarea,label,[data-act],[data-rep],[data-res],[data-am-pix]')){
+      var nm = lin.querySelector('[data-am-cpf]'); if (!nm) return;
+      if (!abrirCardDe(nm.dataset.amCpf, nm.dataset.amNome, nm.dataset.amId)) toast('Não achei o card deste cliente.');
+    }
   });
   // ações da audiência (Pix, dinheiro caiu, pagar, resultado, aviso): na lista do mês e no card do cliente
   function audAcao(e){
