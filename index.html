@@ -1994,6 +1994,8 @@ body:has(#view-aud.am-dentro:not([hidden])) .ph{display:none!important}
 #view-aud.am-dentro .am-fin-list .row:not(.head){min-height:78px}
 #view-aud .am-fin-list .row:not([class*="am-g-"]){grid-template-columns:minmax(200px,1.5fr) minmax(170px,1fr) minmax(170px,1.1fr) 110px 320px}
 #view-aud .am-fin-list .am-pix small{font-size:12px!important}
+.am-pix em{display:block;font-style:normal;font-size:13px;font-weight:600;color:var(--ink);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.am-pix span{display:block}
 #view-aud .am-p-head h3{font-size:19px}#view-aud .am-p-head span{font-size:14px}
 .am-busca{min-width:300px}.am-p-acoes{align-items:center}
 .ja-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.ja-tit{font-size:13px;font-weight:600;color:var(--ink-2)}
@@ -6268,7 +6270,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         ['Aviso', x.avisado ? 'avisado' + (x.meioAviso ? ' · ' + (MEIOS[x.meioAviso] || x.meioAviso).toLowerCase() : '') : realiz ? 'não avisado' : 'falta avisar', x.avisado || realiz, realiz ? '' : avisoCell(x)],
         ['Resultado', rt ? rt[0] : realiz ? 'sem resultado' : 'aguardando a audiência', !!ra, ''],
         ['Recebeu', pago ? 'sim · ' + fmtShort(x.repasse.data) : ganhou ? 'não · a pagar' : ra ? 'sem indenização' : '—', pago || (!!ra && !ganhou),
-          ganhou && isAdmin() ? '<b>' + brl(valorCond(x) * (1 - FIN_ESCRITORIO)) + '</b>' + (px ? '<button type="button" class="am-pix ja-pix" data-am-pix="' + esc(x.id) + '" title="Trocar a chave Pix">Pix: ' + esc(px.chave) + '</button>' : '<button type="button" class="tel-add" data-am-pix="' + esc(x.id) + '">+ chave Pix</button>') + repasseCell(x) : '']];
+          ganhou && isAdmin() ? '<b>' + brl(valorCond(x) * (1 - FIN_ESCRITORIO)) + '</b>' + (px ? '<button type="button" class="am-pix ja-pix" data-am-pix="' + esc(x.id) + '" title="Trocar a chave Pix">Pix: ' + esc(px.chave) + ' · ' + esc(pixTitularTxt(x)) + '</button>' : '<button type="button" class="tel-add" data-am-pix="' + esc(x.id) + '">+ chave Pix</button>') + repasseCell(x) : '']];
       var atual = -1; P.forEach(function(e, k){ if (atual < 0 && !e[2]) atual = k; });
       var d = x.audData.slice(0, 10);
       return '<div class="cc-sec cc-aud"><div class="ja-top"><span class="ja-tit">Audiência ' + fmtShort(d) + (x.audHora ? ' · ' + esc(x.audHora) : '') + (x.online ? ' · online' : '') + '</span>' +
@@ -7936,7 +7938,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         corpo = '<div class="row head"><div>Cliente</div><div>Renovação</div><div>Chave Pix</div><div class="c-val">Valor do cliente</div><div class="c-act">Pagamento</div></div>' +
           lista.map(function(r){
             var rn = jaRenovou(r), v = valorCond(r) * (1 - FIN_ESCRITORIO);
-            var pix = r.pixChave ? '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a chave Pix"><small>' + esc(PIX_TIPOS[r.pixTipo] || 'Chave') + '</small>' + esc(r.pixChave) + '</button>' : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ chave Pix</button>';
+            var pix = r.pixChave ? pixHtml(r) : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ chave Pix</button>';
             var ren = rn ? '<span class="chip ok" title="Já entrou com uma nova ação (identificado pelo CPF): pagar primeiro">Renovou · prioridade</span>'
               : r.naoRenova ? '<span class="chip">Não quis renovar</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Desfazer">desfazer</button>'
               : '<span class="am-sub">ainda não renovou</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar">não quis</button>';
@@ -7974,6 +7976,9 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       .then(function(){ toast('Pago: ' + (r.nome || '') + ' · ' + brl(rp.valor), 'Desfazer', function(){ patchRow(r.id, antes).catch(function(e2){ toast(errMsg(e2)); }); }); })
       .catch(function(err){ toast(errMsg(err)); });
   }
+  // chave Pix com o nome de quem recebe (titular): sem titular informado, é o próprio cliente
+  function pixTitularTxt(r){ var t = String(r.pixTitular || '').trim(); return t && norm(t) !== norm(r.nome || '') ? t : (r.nome || '') + ' (o próprio cliente)'; }
+  function pixHtml(r){ return '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a chave Pix"><small>' + esc(PIX_TIPOS[r.pixTipo] || 'Chave') + '</small><span class="tnum">' + esc(r.pixChave) + '</span><em>' + esc(pixTitularTxt(r)) + '</em></button>'; }
   function pixDe(r){ return r.pixChave ? { chave: r.pixChave, tipo: r.pixTipo || 'cpf', titular: r.pixTitular || '' } : null; }
   var PIX_TIPOS = { cpf: 'CPF', celular: 'Celular', email: 'E-mail', aleatoria: 'Aleatória', cnpj: 'CNPJ' };
   // renovou: o mesmo CPF tem uma ação mais nova que esta (no Cadastro ou já protocolada)
