@@ -1649,6 +1649,7 @@ section.vw-dash{gap:10px!important}
 #dlg-docs .docs-quais label{display:flex;gap:8px;align-items:center;cursor:pointer}
 .tag-renov{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;color:#2563eb;background:rgba(37,99,235,.12);text-decoration:none;vertical-align:1px}
 a.tag-renov:hover{background:rgba(37,99,235,.2)}
+.tag-renov.tag-novo{color:#059669;background:rgba(5,150,105,.14)}
 
 #dlg-docs label{flex-direction:row!important;font-size:14px!important;font-weight:500!important;color:var(--ink)!important;gap:8px!important;margin:0!important}
 #dlg-docs .docs-op label{display:grid!important;align-items:center!important;row-gap:2px!important}
@@ -4598,7 +4599,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       });
     }
     dl.dataset.id = r.id;
-    $('pt-nome-t').textContent = '· ' + (r.nome || '');
+    $('pt-nome-t').innerHTML = '· ' + esc(r.nome || '') + (ehRenovacao(r) ? '<span class="tag-renov">Renovação</span>' : '<span class="tag-renov tag-novo">Novo</span>');
     dl.querySelector('.prot-erro').hidden = true;
     $('pc-nome').value = r.nome || ''; $('pc-cpf').value = r.cpf || ''; $('pc-end').value = r.endereco || ''; $('pc-uc').value = r.uc || ''; $('pt-proc').value = r.processo || '';
     // nº do processo só depois que a petição foi gerada (e o protocolo feito no PROJUDI)
@@ -5591,7 +5592,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       var bairro = String(r.endereco || '').split(',').map(function(x){ return x.trim(); }).filter(function(x){ return x && !/^\d/.test(x) && !/alvar/i.test(x) && !/cep/i.test(x); }).slice(-1)[0] || '';
       html += '<div class="row' + (cadSel[r.id] ? ' sel' : '') + '" data-linha="' + esc(r.id) + '">' +
         '<div><input type="checkbox" class="cad-ck" data-cad-ck="' + esc(r.id) + '"' + (cadSel[r.id] ? ' checked' : '') + ' aria-label="Selecionar ' + esc(r.nome) + '"></div>' +
-        '<div class="c-cli"><b>' + esc(r.nome) + '</b>' + (ehRenovacao(r) ? '<span class="tag-renov">Renovação</span>' : '') + '<small>' + esc((r.cpf ? 'CPF ' + r.cpf : 'sem CPF') + (bairro ? ' · ' + bairro : '')) + '</small></div>' +
+        '<div class="c-cli"><b>' + esc(r.nome) + '</b>' + (ehRenovacao(r) ? '<span class="tag-renov">Renovação</span>' : '<span class="tag-renov tag-novo" title="Primeira ação deste cliente">Novo</span>') + '<small>' + esc((r.cpf ? 'CPF ' + r.cpf : 'sem CPF') + (bairro ? ' · ' + bairro : '')) + '</small></div>' +
         '<div class="c-pr">' + esc(prospName(r.responsavelId) || 'Escritório') + '</div>' +
         '<div class="chips">' + chipsCad(r) + '</div>' +
         '<div class="c-act">' + pasta + acaoCad(r) + '</div>' +
