@@ -1922,7 +1922,7 @@ a.rep-st.ok{text-decoration:none}
 .am-chips{display:flex;flex-wrap:wrap;gap:8px}
 .am-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;background:none;padding:6px 12px;font:inherit;font-size:12.5px;color:var(--ink-2);cursor:pointer}
 .am-chip b{font-weight:700;color:var(--ink)}.am-chip[aria-pressed="true"]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--ink)}
-.am-chip i,.am-leg i{width:8px;height:8px;border-radius:50%;display:inline-block}.am-chip i.lib,.am-leg i.lib{background:var(--green)}.am-chip i.perm,.am-leg i.perm{background:var(--amber)}.am-chip i.sem{background:var(--ink-3)}.am-chip i.ren{background:var(--blue)}
+.am-chip i,.am-leg i{width:8px;height:8px;border-radius:50%;display:inline-block}.am-chip i.lib,.am-leg i.lib{background:var(--green)}.am-chip i.perm,.am-leg i.perm{background:var(--amber)}.am-chip i.sem{background:var(--ink-3)}.am-chip i.ren{background:var(--blue)}.am-chip i.nquis{background:var(--red)}
 .am-leg{display:flex;gap:16px;color:var(--ink-3);font-size:12px}.am-leg span{display:inline-flex;align-items:center;gap:6px}
 .am-kpis{display:flex;gap:10px;flex-wrap:wrap}.am-kpis span{display:flex;align-items:baseline;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:12.5px;color:var(--ink-3)}
 .am-kpis b{font-size:18px;color:var(--ink)}.am-kpis .ok b{color:var(--green)}.am-kpis .warn b{color:var(--amber)}.am-kpis .crit b{color:var(--red)}
@@ -3726,7 +3726,13 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + color + '" stop-opacity=".22"/><stop offset="1" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs>' +
       '<path d="' + d + ' L' + W + ',' + H + ' L0,' + H + ' Z" fill="url(#' + id + ')"/><path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>';
   }
-  function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  // cores do tema guardadas (ler o estilo calculado a cada gráfico forçava o navegador a recalcular a página inteira)
+  var cssVarCache = {}, cssVarTema = '';
+  function cssVar(n){
+    var t = (document.documentElement.getAttribute('data-theme') || '') + (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'd' : 'l');
+    if (t !== cssVarTema){ cssVarTema = t; cssVarCache = {}; }
+    return n in cssVarCache ? cssVarCache[n] : (cssVarCache[n] = getComputedStyle(document.documentElement).getPropertyValue(n).trim());
+  }
   function stackBar(parts){
     var total = parts.reduce(function(s, p){ return s + p.n; }, 0) || 1;
     return '<div class="legend">' + parts.map(function(p){ return '<span><i style="background:' + p.c + '"></i>' + esc(p.l) + ' <b class="tnum">' + p.n + '</b></span>'; }).join('') + '</div>' +
@@ -6171,7 +6177,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   function visivel(id){ var el = $(id); return !!el && !el.closest('[hidden]') && el.getClientRects().length > 0; }
   function rodarPendentes(){ PESADAS.forEach(function(p){ if (pendente[p[0]] && visivel(p[0])){ delete pendente[p[0]]; p[1](); } }); }
   // só desenha a tela que está aberta; as outras ficam marcadas e são desenhadas quando forem abertas (deixa o sistema mais rápido)
-  function render(){ pintarBase();
+  function render(){ limparCacheCpf(); pintarBase();
     PESADAS.forEach(function(p){ if (visivel(p[0])){ delete pendente[p[0]]; p[1](); } else pendente[p[0]] = 1; });
     if (!visivel('view-cad')){ setTimeout(peticoesAutomaticas, 500); setTimeout(vigiarRenovacoes, 2500); }
     renderProsp(); renderEquipe(); renderBusca(); renderClSessao(); if (typeof AV !== 'undefined' && AV && !AV.rodando) avMontar(); }
@@ -8132,7 +8138,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         var renAtivos = FIN_REN.filter(function(f){ return amRen[f[0]]; }), renPassa = function(r, l){ return l.every(function(f){ return f[3](r); }); };
         barra = '<div class="am-chips am-ren-chips"><button type="button" class="am-chip" data-am-ren="" aria-pressed="' + !renAtivos.length + '">Todos <b>' + baseF.length + '</b></button>' +
           FIN_REN.map(function(f){
-            var com = renAtivos.filter(function(x){ return x[2] !== f[2]; }).concat([f]);
+            var cb = renCombo(f[0]), com = FIN_REN.filter(function(x){ return cb[x[0]]; });
             return '<button type="button" class="am-chip" data-am-ren="' + f[0] + '" aria-pressed="' + !!amRen[f[0]] + '" title="' + esc(f[4]) + '"><i class="' + f[5] + '"></i>' + f[1] + ' <b>' + baseF.filter(function(r){ return renPassa(r, com); }).length + '</b></button>';
           }).join('') + '</div>' + (renAtivos.length > 1 ? '<div class="am-leg">Mostrando quem tem: ' + renAtivos.map(function(f){ return f[1]; }).join(' + ') + '</div>' : '');
         lista = baseF.filter(function(r){ return renPassa(r, renAtivos); })
@@ -8206,10 +8212,18 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   var PIX_TIPOS = { cpf: 'CPF', celular: 'Celular', email: 'E-mail', aleatoria: 'Aleatória', cnpj: 'CNPJ' };
   // renovou: o mesmo CPF tem uma ação mais nova que esta (no Cadastro ou já protocolada)
   // a ação nova (renovação) deste cliente: mesmo CPF, mais nova que esta
+  // índice por CPF (e a renovação de cada ação) montado uma vez por clique/desenho; antes cada linha varria todos os clientes (lento no Financeiro)
+  var cpfIdx = null, renCache = null;
+  function limparCacheCpf(){ cpfIdx = null; renCache = null; }
+  function porCpf(d){
+    if (!cpfIdx){ cpfIdx = {}; renCache = {}; todasRows().forEach(function(x){ if (x.descartado) return; var k = digits(x.cpf); if (k.length === 11) (cpfIdx[k] = cpfIdx[k] || []).push(x); }); setTimeout(limparCacheCpf, 0); }
+    return cpfIdx[d] || [];
+  }
   function acaoRenovacao(r){
     var d = digits(r.cpf); if (d.length !== 11) return null;
+    var l = porCpf(d); if (r.id in renCache) return renCache[r.id];
     var ref = String(r.protocolo || r.criadoEm || '').slice(0, 10);
-    return todasRows().filter(function(x){ return x.id !== r.id && !x.descartado && digits(x.cpf) === d && (x.acaoAnteriorId === r.id || String(x.protocolo || x.criadoEm || x.dataCadastro || '').slice(0, 10) > ref); })
+    return renCache[r.id] = l.filter(function(x){ return x.id !== r.id && (x.acaoAnteriorId === r.id || String(x.protocolo || x.criadoEm || x.dataCadastro || '').slice(0, 10) > ref); })
       .sort(function(a, b){ return String(b.criadoEm || b.dataCadastro || '').localeCompare(String(a.criadoEm || a.dataCadastro || '')); })[0] || null;
   }
   // Financeiro: a renovação está ok (procuração e talão atualizados) ou o que falta
@@ -8230,16 +8244,20 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   var FIN_REN = [
     ['pagar', 'Pagar já', 'pagar', function(r){ return renovOk(r) && prontoPagar(r); }, 'Renovou com procuração e talão atualizados e tem Pix ou dinheiro', 'lib'],
     ['ren', 'Renovou', 'ren', function(r){ return renovSit(r).ren; }, 'Já entrou com a nova ação', 'ren'],
-    ['nren', 'Não renovou', 'ren', function(r){ return !renovSit(r).ren; }, 'Ainda sem nova ação', 'sem'],
+    ['nren', 'Ainda não renovou', 'ren', function(r){ return !renovSit(r).ren && !r.naoRenova; }, 'Ainda sem nova ação e não marcado como "não quis renovar"', 'sem'],
+    ['nquis', 'Não quis renovar', 'ren', function(r){ return !renovSit(r).ren && !!r.naoRenova; }, 'Marcados como "não quis renovar" (com o motivo)', 'nquis'],
     ['procok', 'Procuração OK', 'proc', function(r){ return renovSit(r).proc; }, 'Renovou com a procuração atualizada', 'lib'],
     ['procpend', 'Pendente procuração', 'proc', function(r){ var x = renovSit(r); return x.ren && !x.proc; }, 'Renovou, mas falta a procuração atualizada', 'perm'],
     ['luzok', 'Talão OK', 'luz', function(r){ return renovSit(r).luz; }, 'Renovou com o talão de luz atualizado', 'lib'],
     ['luzpend', 'Pendente talão de luz', 'luz', function(r){ var x = renovSit(r); return x.ren && !x.luz; }, 'Renovou, mas falta o talão de luz atualizado', 'perm']
   ];
-  function jaRenovou(r){
-    var d = digits(r.cpf); if (d.length !== 11) return false;
-    var ref = String(r.protocolo || r.criadoEm || '').slice(0, 10);
-    return todasRows().some(function(x){ return x.id !== r.id && !x.descartado && digits(x.cpf) === d && (x.acaoAnteriorId === r.id || String(x.protocolo || x.criadoEm || x.dataCadastro || '').slice(0, 10) > ref); });
+  function jaRenovou(r){ return !!acaoRenovacao(r); }
+  // ligar um balão: no mesmo grupo só um; "não renovou"/"não quis" desligam os de documentos (que são só de quem renovou) e vice-versa
+  function renCombo(k){
+    var f = FIN_REN.filter(function(x){ return x[0] === k; })[0], o = {}; if (!f) return o;
+    var sem = { nren: 1, nquis: 1 }, doc = { proc: 1, luz: 1, pagar: 1 };
+    FIN_REN.forEach(function(x){ if (amRen[x[0]] && x[2] !== f[2] && !(sem[k] && doc[x[2]]) && !(doc[f[2]] && sem[x[0]])) o[x[0]] = true; });
+    o[k] = true; return o;
   }
   /* "não quis renovar": sempre com o motivo (lista rápida ou escrito) */
   var NREN_MOT = ['Não tem interesse', 'Achou o valor baixo', 'Demorou para receber', 'Mudou de cidade', 'Vai renovar com outro advogado', 'Não conseguimos contato'];
@@ -8316,7 +8334,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       var k = rc.dataset.amRen, f = FIN_REN.filter(function(x){ return x[0] === k; })[0];
       if (!f) amRen = {};
       else if (amRen[k]) delete amRen[k];
-      else { FIN_REN.forEach(function(x){ if (x[2] === f[2]) delete amRen[x[0]]; }); amRen[k] = true; }
+      else amRen = renCombo(k);
       renderAudMeses(); return;
     }
     var cv = e.target.closest('[data-am-conv]'); if (cv){ openConv(cv); return; }
