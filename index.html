@@ -1483,7 +1483,7 @@ section.vw-dash{gap:10px!important}
 .nc-col .nc-grid input,.nc-col .nc-grid select{width:100%;min-width:0;box-sizing:border-box}
 .nc-col-dados{border-right:1px solid var(--line)}
 .nc-col-docs{background:var(--soft)}
-.nc-col-t{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.nc-col-t{margin:0 0 10px;min-height:28px;display:flex;align-items:center;font-size:13px;font-weight:600;color:var(--ink-2)}
 .nc-dlg .nc-nota{margin:12px 0 0;font-size:12px}
 .nc-dlg .nc-grid{gap:10px 14px}
 .nc-dlg .nc-grid input,.nc-dlg .nc-grid select{height:36px}
@@ -1492,18 +1492,17 @@ section.vw-dash{gap:10px!important}
 .nc-ident button{height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:7px;background:var(--bg);color:var(--ink-2);font:inherit;font-size:12.5px;cursor:pointer}
 .nc-ident button[aria-pressed="true"]{border-color:var(--blue);color:var(--blue);font-weight:600}
 .nc-docs{display:flex;flex-direction:column;border:1px solid var(--line-2);border-radius:12px;background:var(--bg);overflow:hidden}
-.nc-doc{display:flex;align-items:center;gap:12px;padding:6px 12px;border-bottom:1px solid var(--line);min-width:0}
+.nc-doc{display:grid;grid-template-columns:16px 112px minmax(0,1fr) 72px;align-items:center;column-gap:12px;min-height:46px;padding:0 12px;border-bottom:1px solid var(--line);box-sizing:border-box}
 .nc-doc:last-child{border-bottom:0}
-.nc-doc::before{content:'';width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-2);flex:none}
+.nc-doc::before{content:'';width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-2);box-sizing:border-box}
 .nc-doc.ok::before{background:var(--green);border-color:var(--green);box-shadow:inset 0 0 0 3px var(--bg)}
-.nc-doc .nd-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:600;color:var(--ink)}
-.nc-doc .nd-t small{font-weight:400;font-size:12px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nc-doc .nd-t small.req{color:var(--amber)}
-.nc-doc.ok .nd-t small{color:var(--green)}
-.nc-doc button{height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:7px;background:var(--bg);color:var(--ink-2);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.nc-doc .nd-t{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nc-doc .nd-c{min-width:0;display:flex;align-items:center}
+.nc-doc .nd-c small{font-size:12px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nc-doc .nd-c small.req{color:var(--amber)}
+.nc-doc > button{width:72px;height:28px;padding:0;border:1px solid var(--line-2);border-radius:7px;background:var(--bg);color:var(--ink-2);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
 .nc-doc button.nd-tira{border:0;color:var(--red);padding:0 6px}
-.nc-doc.ok .nd-t{flex-direction:row;align-items:center;gap:12px}
-.nd-minis{display:flex;gap:8px;flex-wrap:wrap;padding:3px 0}
+.nd-minis{display:flex;gap:8px;flex-wrap:nowrap;overflow:hidden;padding:6px 6px 2px 0}
 .nd-mini{position:relative;width:30px;height:30px;border-radius:6px;border:1px solid var(--line-2);background:var(--soft);cursor:pointer;display:grid;place-items:center;font-size:10px;font-weight:700;color:var(--ink-3);overflow:visible}
 .nd-mini.pdf{cursor:default}
 .nd-mini img{width:100%;height:100%;object-fit:cover;border-radius:5px}
@@ -4810,7 +4809,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
           return '<span class="nd-mini' + (a.pdf ? ' pdf' : '') + '" ' + (a.pdf ? 'title="' + esc(a.nome) + '"' : 'data-nc-ed="' + d.k + ':' + n + '" title="Clique para ajustar o recorte"') + '>' + (a.pdf ? 'PDF' : '<img alt="" src="' + a.url + '">') +
             '<button type="button" class="nd-x" data-nc-rm="' + d.k + ':' + n + '" aria-label="Tirar este arquivo" title="Tirar este arquivo">×</button></span>';
         }).join('');
-        return '<div class="nc-doc' + (l.length ? ' ok' : '') + '"><span class="nd-t">' + esc(ncDocNome(d)) + (l.length ? '<span class="nd-minis">' + minis + '</span>' : '<small class="' + (d.req ? 'req' : '') + '" title="' + esc(sub) + '">' + esc(sub) + '</small>') + '</span>' +
+        return '<div class="nc-doc' + (l.length ? ' ok' : '') + '"><span class="nd-t">' + esc(ncDocNome(d)) + '</span><span class="nd-c">' + (l.length ? '<span class="nd-minis">' + minis + '</span>' : '<small class="' + (d.req ? 'req' : '') + '" title="' + esc(sub) + '">' + esc(sub) + '</small>') + '</span>' +
           '<button type="button" data-nc-anexar="' + d.k + '">' + (l.length ? 'Mais' : 'Anexar') + '</button></div>';
       }).join('');
       var fl = ncDocsVisiveis().filter(function(d){ return d.req && !(ncArq[d.k] || []).length; }).map(ncDocNome), fe = $('nc-falta');
