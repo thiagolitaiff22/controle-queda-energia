@@ -1927,7 +1927,17 @@ a.rep-st.ok{text-decoration:none}
 .am-fin-list .row::before{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:12.5px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .am-fin-list .row:not(.head)::before{content:counter(linha)}.am-fin-list .row.head::before{content:"#";color:var(--ink-3);font-size:11.5px}
 .am-fin-list .c-cli small{margin-top:3px}
-.am-fin-list .row.am-g-av{grid-template-columns:minmax(200px,1.8fr) minmax(150px,1fr) 120px minmax(120px,.9fr) minmax(200px,1.2fr)}
+.am-fin-list .row.am-g-av{grid-template-columns:minmax(220px,1.3fr) minmax(170px,.9fr) 170px minmax(280px,1.6fr)}
+.am-fin-list .am-aud{white-space:nowrap}.am-fin-list .am-aud .pt-tag{margin-left:6px}
+.am-fin-list .am-av .av-l{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.am-fin-list .am-av .st{padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:600;background:var(--soft);color:var(--ink-2);gap:6px}
+.am-fin-list .am-av .st i{width:6px;height:6px;border-radius:50%}
+.am-fin-list .am-av .st.ok{background:var(--green-soft);color:var(--green)}
+.am-fin-list .am-av .st.crit{background:var(--red-soft);color:var(--red)}
+.am-fin-list .am-av .st.acao{background:var(--blue);color:#fff}
+.am-fin-list .am-av .mini{font-size:12px;color:var(--ink-3);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.am-fin-list .am-g-av .tel-edit{font-size:13px}
+.am-fin-list .am-g-av .mini-add{margin-top:4px}
 .am-fin-list .row.am-g-ct{grid-template-columns:minmax(220px,1.7fr) 120px minmax(220px,2fr) minmax(150px,1fr) 90px}
 .am-fin-list .row.am-g-res{grid-template-columns:minmax(220px,1.7fr) 120px minmax(200px,1.6fr) minmax(300px,1.6fr)}
 .am-fin-list .ct-pills{display:flex;flex-wrap:wrap;gap:6px}
@@ -7836,8 +7846,8 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if (audEtapa === 'aviso'){
       var conv = doDia.filter(precisaConvite); state.convList = conv;
       acoes = '<button type="button" class="btn primary" data-am-conv' + (conv.length ? '' : ' disabled') + '><svg class="i"><use href="#i-file"/></svg>Gerar convites · ' + conv.length + '</button>';
-      corpo = '<div class="row head am-g-av"><div>Cliente</div><div>Telefone</div><div>Audiência</div><div>Responsável</div><div class="c-act">Aviso</div></div>' +
-        lista.map(function(r){ return '<div class="row am-frow am-g-av">' + amCli(r) + '<div>' + telCell(r) + '</div><div>' + amAud(r) + '</div><div class="am-sub">' + esc(primeiroUltimo(prospName(respAviso(r)) || '') || '—') + '</div><div class="c-act">' + avisoCell(r) + '</div></div>'; }).join('');
+      corpo = '<div class="row head am-g-av"><div>Cliente</div><div>Telefone</div><div>Audiência</div><div>Aviso</div></div>' +
+        lista.map(function(r){ return '<div class="row am-frow am-g-av">' + amCli(r) + '<div>' + telCell(r) + '</div><div class="am-aud">' + amAud(r) + '</div><div class="am-av">' + avisoCell(r) + '</div></div>'; }).join('');
     } else if (audEtapa === 'contest'){
       var gc = {}, sem = 0; GRUPOS_CART.forEach(function(x){ gc[x[0]] = 0; }); doDia.forEach(function(r){ var k = grupoCart(r); if (k) gc[k]++; else sem++; });
       if (amGrupo && amGrupo !== 'sem' && !gc[amGrupo]) amGrupo = '';
