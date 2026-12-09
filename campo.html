@@ -1961,26 +1961,29 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
     });
   }
   function balaoPix(cpfV, foneV, nomeV, depois){
-    var tipo = lsGet('campo_pix_tipo') || 'cpf', chave = lsGet('campo_pix_chave'), tit = lsGet('campo_pix_titular'), terceiro = !!tit.trim();
+    var forma = lsGet('campo_pix_forma') === 'dinheiro' ? 'dinheiro' : 'pix', tipo = lsGet('campo_pix_tipo') || 'cpf', chave = lsGet('campo_pix_chave'), tit = lsGet('campo_pix_titular'), terceiro = !!tit.trim();
     if (!chave) chave = tipo === 'cpf' ? cpfV : tipo === 'celular' ? foneV : '';
     var TIPOS = [['cpf', 'CPF'], ['celular', 'Celular'], ['email', 'E-mail'], ['aleatoria', 'Aleatória']];
     var PH = { cpf: '000.000.000-00', celular: '+55 (97) 99999-9999', email: 'nome@email.com', aleatoria: 'Cole a chave aleatória' };
     var b = document.createElement('div'); b.className = 'pix-bal'; document.body.appendChild(b);
-    function ok(){ return chave.trim().length >= 3 && (!terceiro || tit.trim().split(/\s+/).length >= 2); }
+    function ok(){ return forma === 'dinheiro' || chave.trim().length >= 3 && (!terceiro || tit.trim().split(/\s+/).length >= 2); }
     function desenhar(){
-      b.innerHTML = '<div role="dialog" aria-label="Chave Pix"><button type="button" class="pb-x" aria-label="Fechar">×</button><h3>Chave Pix do cliente</h3><p>Para receber a indenização da ação anterior.</p>' +
-        '<div class="rot">Tipo da chave</div><div class="ops">' + TIPOS.map(function(t){ return '<button type="button" data-t="' + t[0] + '" aria-pressed="' + (tipo === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      b.innerHTML = '<div role="dialog" aria-label="Como vai receber"><button type="button" class="pb-x" aria-label="Fechar">×</button><h3>Como o cliente vai receber?</h3><p>A indenização da ação anterior.</p>' +
+        '<div class="ops" style="margin-top:12px"><button type="button" data-f="pix" aria-pressed="' + (forma === 'pix') + '">Pix</button><button type="button" data-f="dinheiro" aria-pressed="' + (forma === 'dinheiro') + '">Dinheiro</button></div>' +
+        (forma === 'dinheiro' ? '<p style="margin-top:12px">O cliente recebe em dinheiro, no escritório. Não precisa de chave Pix.</p>' : '<div class="rot">Tipo da chave</div><div class="ops">' + TIPOS.map(function(t){ return '<button type="button" data-t="' + t[0] + '" aria-pressed="' + (tipo === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
         '<div class="rot">Chave</div><label class="fone"><svg viewBox="0 0 24 24"><use href="#i-cadeado"/></svg><input id="pb-chave" autocomplete="off" autocapitalize="none"' + (tipo === 'cpf' ? ' inputmode="numeric"' : tipo === 'celular' ? ' inputmode="tel"' : tipo === 'email' ? ' inputmode="email"' : '') + ' placeholder="' + PH[tipo] + '" value="' + esc(chave) + '"></label>' +
         '<div class="rot">Quem vai receber?</div><div class="ops"><button type="button" data-q="cli" aria-pressed="' + !terceiro + '">No nome do cliente</button><button type="button" data-q="ter" aria-pressed="' + terceiro + '">Outra pessoa (terceiro)</button></div>' +
-        (terceiro ? '<div class="rot">Nome completo de quem vai receber</div><label class="fone"><svg viewBox="0 0 24 24"><use href="#i-pessoa"/></svg><input id="pb-tit" autocomplete="off" autocapitalize="words" placeholder="Nome do titular da conta" value="' + esc(tit) + '"></label>' : '<p style="margin-top:8px">Titular: <b style="display:inline;font-size:inherit;color:var(--ink)">' + esc(nomeV || 'o cliente') + '</b></p>') +
-        '<button type="button" class="salvar" id="pb-ok"' + (ok() ? '' : ' disabled') + '>Salvar chave Pix</button></div>';
+        (terceiro ? '<div class="rot">Nome completo de quem vai receber</div><label class="fone"><svg viewBox="0 0 24 24"><use href="#i-pessoa"/></svg><input id="pb-tit" autocomplete="off" autocapitalize="words" placeholder="Nome do titular da conta" value="' + esc(tit) + '"></label>' : '<p style="margin-top:8px">Titular: <b style="display:inline;font-size:inherit;color:var(--ink)">' + esc(nomeV || 'o cliente') + '</b></p>')) +
+        '<button type="button" class="salvar" id="pb-ok"' + (ok() ? '' : ' disabled') + '>' + (forma === 'dinheiro' ? 'Confirmar: dinheiro' : 'Salvar chave Pix') + '</button></div>';
       b.querySelector('.pb-x').onclick = function(){ b.remove(); };
+      Array.prototype.forEach.call(b.querySelectorAll('[data-f]'), function(x){ x.onclick = function(){ forma = x.dataset.f; desenhar(); }; });
       Array.prototype.forEach.call(b.querySelectorAll('[data-t]'), function(x){ x.onclick = function(){ var novo = x.dataset.t; if (novo !== tipo){ if (!chave || chave === cpfV || chave === foneV) chave = novo === 'cpf' ? cpfV : novo === 'celular' ? foneV : ''; tipo = novo; } desenhar(); var e = $('pb-chave'); if (e && !chave) e.focus(); }; });
       Array.prototype.forEach.call(b.querySelectorAll('[data-q]'), function(x){ x.onclick = function(){ terceiro = x.dataset.q === 'ter'; if (!terceiro) tit = ''; desenhar(); if (terceiro && $('pb-tit')) $('pb-tit').focus(); }; });
-      var ec = $('pb-chave'); ec.addEventListener('input', function(){ if (tipo === 'cpf') this.value = mascaraCPF(this.value); else if (tipo === 'celular') this.value = mascaraTel(this.value); chave = this.value; $('pb-ok').disabled = !ok(); });
+      var ec = $('pb-chave'); if (ec) ec.addEventListener('input', function(){ if (tipo === 'cpf') this.value = mascaraCPF(this.value); else if (tipo === 'celular') this.value = mascaraTel(this.value); chave = this.value; $('pb-ok').disabled = !ok(); });
       var et = $('pb-tit'); if (et) et.addEventListener('input', function(){ tit = this.value; $('pb-ok').disabled = !ok(); });
       $('pb-ok').onclick = function(){
-        lsSet('campo_pix_resp', 'sim'); lsSet('campo_pix_tipo', tipo); lsSet('campo_pix_chave', chave.trim()); lsSet('campo_pix_titular', terceiro ? nomeBonito(tit.replace(/\s+/g, ' ').trim()) : '');
+        lsSet('campo_pix_resp', 'sim'); lsSet('campo_pix_forma', forma); if (forma === 'dinheiro'){ b.remove(); return depois(); }
+        lsSet('campo_pix_tipo', tipo); lsSet('campo_pix_chave', chave.trim()); lsSet('campo_pix_titular', terceiro ? nomeBonito(tit.replace(/\s+/g, ' ').trim()) : '');
         b.remove(); depois();
       };
     }
@@ -2019,11 +2022,11 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
       pode = telCerto(foneV); if (!pode) pular = 'Cliente não tem telefone, pular';
     } else if (p === 'pix'){
       var pr = lsGet('campo_pix_resp'), pt = lsGet('campo_pix_tipo') || 'cpf', pc = lsGet('campo_pix_chave'), ptit = lsGet('campo_pix_titular');
-      corpo = '<b class="pq-t">Esse cliente vai receber a indenização agora?</b><span class="pq-s">É o dinheiro da ação anterior. Se for receber, já pegue a chave Pix: ela vai direto para o Financeiro do escritório.</span>' +
-        '<div class="pq-esc"><button type="button" class="' + (pr === 'sim' ? 'sim' : '') + '" data-pix="sim"><svg viewBox="0 0 24 24"><use href="#i-ok"/></svg><div><b>Sim, vai receber agora</b><span>Informar a chave Pix</span></div></button>' +
-        '<button type="button" class="' + (pr === 'nao' ? 'sim' : '') + '" data-pix="nao"><svg viewBox="0 0 24 24"><use href="#i-sair"/></svg><div><b>Não, ainda não</b><span>Segue sem chave Pix</span></div></button></div>' +
-        (pr === 'sim' && pc.trim() ? '<div class="pq-resumo" style="margin-top:14px"><div><small>Chave Pix</small><span>' + esc(({ cpf: 'CPF', celular: 'Celular', email: 'E-mail', aleatoria: 'Aleatória' })[pt] || 'Chave') + ': ' + esc(pc) + '</span><button type="button" id="pix-alt">Alterar</button></div><div><small>Recebe</small><span>' + (ptit ? esc(ptit) + ' (outra pessoa)' : 'O próprio cliente') + '</span></div></div>' : '');
-      pode = pr === 'nao' || (pr === 'sim' && pc.trim().length >= 3);
+      corpo = '<b class="pq-t">Esse cliente vai receber a indenização agora?</b><span class="pq-s">É o dinheiro da ação anterior. Se for receber, diga se é por Pix (com a chave) ou em dinheiro: vai direto para o Financeiro do escritório.</span>' +
+        '<div class="pq-esc"><button type="button" class="' + (pr === 'sim' ? 'sim' : '') + '" data-pix="sim"><svg viewBox="0 0 24 24"><use href="#i-ok"/></svg><div><b>Sim, vai receber agora</b><span>Pix ou dinheiro</span></div></button>' +
+        '<button type="button" class="' + (pr === 'nao' ? 'sim' : '') + '" data-pix="nao"><svg viewBox="0 0 24 24"><use href="#i-sair"/></svg><div><b>Não, ainda não</b><span>Segue sem informar</span></div></button></div>' +
+        (pr === 'sim' && lsGet('campo_pix_forma') === 'dinheiro' ? '<div class="pq-resumo" style="margin-top:14px"><div><small>Recebe</small><span>Em dinheiro</span><button type="button" id="pix-alt">Alterar</button></div></div>' : pr === 'sim' && pc.trim() ? '<div class="pq-resumo" style="margin-top:14px"><div><small>Chave Pix</small><span>' + esc(({ cpf: 'CPF', celular: 'Celular', email: 'E-mail', aleatoria: 'Aleatória' })[pt] || 'Chave') + ': ' + esc(pc) + '</span><button type="button" id="pix-alt">Alterar</button></div><div><small>Recebe</small><span>' + (ptit ? esc(ptit) + ' (outra pessoa)' : 'O próprio cliente') + '</span></div></div>' : '');
+      pode = pr === 'nao' || (pr === 'sim' && (lsGet('campo_pix_forma') === 'dinheiro' || pc.trim().length >= 3));
     } else if (p === 'fim'){
       var tiradas = DOCS.filter(function(d){ return !d.oculto; });
       corpo = '<b class="pq-t">Confira e envie</b><span class="pq-s">Toque em um documento para ver a foto ou tirar de novo.</span>' +
@@ -2031,7 +2034,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
           '<div><small>CPF</small><span>' + esc(cpfV) + (renov ? '<em class="pq-selo">Renovação</em>' : '<em class="pq-selo novo">Novo</em>') + '</span><button type="button" data-ir="cpf">Alterar</button></div>' +
           '<div><small>Nome</small><span>' + esc(nomeV) + '</span><button type="button" data-ir="nome">Alterar</button></div>' +
           '<div><small>Telefone</small><span>' + esc(foneV || 'Não tem') + '</span><button type="button" data-ir="fone">Alterar</button></div>' +
-          (renov ? '<div><small>Pix</small><span>' + (lsGet('campo_pix_resp') === 'sim' ? esc(lsGet('campo_pix_chave')) + (lsGet('campo_pix_titular') ? '<br><small style="width:auto">Recebe: ' + esc(lsGet('campo_pix_titular')) + '</small>' : '') : 'Não vai receber agora') + '</span><button type="button" data-ir="pix">Alterar</button></div>' : '') +
+          (renov ? '<div><small>Recebe</small><span>' + (lsGet('campo_pix_resp') === 'sim' && lsGet('campo_pix_forma') === 'dinheiro' ? 'Em dinheiro' : lsGet('campo_pix_resp') === 'sim' ? 'Pix ' + esc(lsGet('campo_pix_chave')) + (lsGet('campo_pix_titular') ? '<br><small style="width:auto">Recebe: ' + esc(lsGet('campo_pix_titular')) + '</small>' : '') : 'Não vai receber agora') + '</span><button type="button" data-ir="pix">Alterar</button></div>' : '') +
         '</div>' +
         '<div class="rot">Documentos</div><div class="grid">' + tiradas.filter(function(d){ return !(d.k === 'cpf' && identidade === 'cin'); }).map(cartaoDoc).join('') + '</div>';
       botao = 'Enviar cadastro';
@@ -2091,7 +2094,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
           seguir.disabled = false;
         });
       };
-      el.addEventListener('input', function(){ this.value = mascaraCPF(this.value); lsSet('campo_cpf', this.value); if (lsGet('campo_renov') === 'sim'){ ['campo_nome', 'campo_fone', 'campo_pix_resp', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular'].forEach(function(k){ lsSet(k, ''); }); } lsSet('campo_renov', ''); $('l-cpf').classList.toggle('falta', !cpfCerto(this.value)); mostrar(); });
+      el.addEventListener('input', function(){ this.value = mascaraCPF(this.value); lsSet('campo_cpf', this.value); if (lsGet('campo_renov') === 'sim'){ ['campo_nome', 'campo_fone', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular'].forEach(function(k){ lsSet(k, ''); }); } lsSet('campo_renov', ''); $('l-cpf').classList.toggle('falta', !cpfCerto(this.value)); mostrar(); });
       enter(el); mostrar();
       seguir.onclick = avancar;
       if (!cpfCerto(el.value)) setTimeout(function(){ el.focus(); }, 50);
@@ -2354,7 +2357,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
       if (Object.keys(fotos).length && !confirm('Há fotos de um cadastro em andamento. Sair mesmo assim? As fotos serão apagadas.')) return;
       if (!confirm('Sair desta conta? Para entrar de novo você vai precisar do seu CPF e da senha.')) return;
       fotos = {}; guardarRascunho();
-      ['campo_token', 'campo_quem', 'campo_painel', 'campo_nome', 'campo_fone', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_aba', 'campo_trocar', 'campo_gestor', 'campo_gest_prosp', 'campo_gpainel', 'campo_atribuir', 'campo_equipe', 'campo_passo', 'campo_renov', 'campo_cpfconf', 'campo_pix_resp', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular'].forEach(function(k){ lsSet(k, ''); });
+      ['campo_token', 'campo_quem', 'campo_painel', 'campo_nome', 'campo_fone', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_aba', 'campo_trocar', 'campo_gestor', 'campo_gest_prosp', 'campo_gpainel', 'campo_atribuir', 'campo_equipe', 'campo_passo', 'campo_renov', 'campo_cpfconf', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular'].forEach(function(k){ lsSet(k, ''); });
       token = ''; quem = null; painel = null; aba = 'painel';
       pedirLink();
     });
@@ -2901,16 +2904,16 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
       cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); fotoMini = cv.toDataURL('image/jpeg', 0.72);
     }).catch(function(){}); });
     p     .then(function(){
-       var envio = { id: id, token: token, atribuirA: !comp && quem && quem.gestor ? atribuidoA() : '', criado: new Date().toISOString(), completar: comp ? comp.id : '', foto: fotoMini, contato: comp ? '' : lsGet('campo_fone'), cpf: comp ? '' : lsGet('campo_cpf').trim(), rg: comp ? '' : lsGet('campo_rg').trim(), endereco: comp ? '' : lsGet('campo_endereco').trim(), cliente: comp ? comp.nome : lsGet('campo_nome').replace(/\s+/g, ' ').trim().toUpperCase(), renovacao: !comp && renovAgora(), pix: !comp && renovAgora() && lsGet('campo_pix_resp') === 'sim' && lsGet('campo_pix_chave').trim() ? { chave: lsGet('campo_pix_chave').trim(), tipo: lsGet('campo_pix_tipo') || 'cpf', titular: lsGet('campo_pix_titular').trim() } : null, local: local, identidade: comp ? '' : identidade, faltam: falta.map(function(d){ return d.k; }),
+       var envio = { id: id, token: token, atribuirA: !comp && quem && quem.gestor ? atribuidoA() : '', criado: new Date().toISOString(), completar: comp ? comp.id : '', foto: fotoMini, contato: comp ? '' : lsGet('campo_fone'), cpf: comp ? '' : lsGet('campo_cpf').trim(), rg: comp ? '' : lsGet('campo_rg').trim(), endereco: comp ? '' : lsGet('campo_endereco').trim(), cliente: comp ? comp.nome : lsGet('campo_nome').replace(/\s+/g, ' ').trim().toUpperCase(), renovacao: !comp && renovAgora(), pix: !comp && renovAgora() && lsGet('campo_pix_resp') === 'sim' && (lsGet('campo_pix_forma') === 'dinheiro' || lsGet('campo_pix_chave').trim()) ? { forma: lsGet('campo_pix_forma') === 'dinheiro' ? 'dinheiro' : 'pix', chave: lsGet('campo_pix_chave').trim(), tipo: lsGet('campo_pix_tipo') || 'cpf', titular: lsGet('campo_pix_titular').trim() } : null, local: local, identidade: comp ? '' : identidade, faltam: falta.map(function(d){ return d.k; }),
          docs: DOCS.filter(function(d){ return fotos[d.k]; }).map(function(d){ return d.k; }), arquivos: [] };
        return Promise.all(arquivos.map(function(a){ return paraBytes(a.blob).then(function(b){ return { nome: a.nome, mime: a.mime, buf: b, tam: b.byteLength, ok: false }; }, function(){ return { nome: a.nome, mime: a.mime, blob: a.blob, tam: a.blob.size, ok: false }; }); }))
          .then(function(l){ envio.arquivos = l; return filaPor(envio); }).then(function(){ return histPor({ id: envio.id, token: token, cliente: envio.cliente + (comp ? ' · documentos' : ''), clienteId: comp ? comp.id : '', criado: envio.criado, enviado: null }); }).then(function(){ return envio; });
      })
      .then(function(envio){
        fotos = {}; local = null;
-       if (envio.pix){ var pf = pixFila(); pf.push({ id: envio.id, cpf: envio.cpf, chave: envio.pix.chave, tipo: envio.pix.tipo, titular: envio.pix.titular }); lsSet('campo_pix_fila', JSON.stringify(pf)); }
+       if (envio.pix){ var pf = pixFila(); pf.push({ id: envio.id, cpf: envio.cpf, forma: envio.pix.forma, chave: envio.pix.chave, tipo: envio.pix.tipo, titular: envio.pix.titular }); lsSet('campo_pix_fila', JSON.stringify(pf)); }
        if (comp){ completando = null; lsSet('campo_completando', ''); if (painel) painel.clientes.forEach(function(c){ if (c.id === comp.id) c.faltaDocs = comp.faltaDocs.filter(function(k){ return envio.docs.indexOf(k) < 0; }); }); }
-       else { ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf'].forEach(function(k){ lsSet(k, ''); }); identidade = 'rg'; aplicarIdentidade(); }
+       else { ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf'].forEach(function(k){ lsSet(k, ''); }); identidade = 'rg'; aplicarIdentidade(); }
        t.remove(); aba = comp ? 'painel' : 'novo'; telaInicial(); window.scrollTo(0, 0);
        var ok = tela('<svg viewBox="0 0 24 24" style="stroke:var(--ok)"><use href="#i-ok"/></svg><b>' + (comp ? 'Documentos guardados' : 'Cadastro guardado') + '</b><p>' + esc(envio.cliente || '') + '<br>' + (comp ? 'Vão para a pasta do cliente sozinhos quando tiver internet.' : 'Está sendo enviado agora: acompanhe na barra azul embaixo. Pode cadastrar o próximo cliente.') + '</p><button id="t-ok">' + (comp ? 'Entendi' : 'Cadastrar o próximo') + '</button>');
        ok.querySelector('#t-ok').onclick = function(){ ok.remove(); };
@@ -3026,7 +3029,7 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
   function mandarPix(){
     var l = pixFila(); if (!l.length || navigator.onLine === false) return;
     l.forEach(function(x){
-      rpc('campo_pix_renovacao', { p_token: token, p_cpf: x.cpf, p_chave: x.chave, p_tipo: x.tipo, p_titular: x.titular || '' }).then(function(r){
+      rpc('campo_pix_renovacao', { p_token: token, p_cpf: x.cpf, p_chave: x.chave, p_tipo: x.tipo, p_titular: x.titular || '', p_forma: x.forma || 'pix' }).then(function(r){
         if (r !== null && !(r && 'ok' in r)) return;   // erro do servidor: fica na fila e tenta de novo depois
         lsSet('campo_pix_fila', JSON.stringify(pixFila().filter(function(y){ return y.id !== x.id; })));
       }).catch(function(){});
