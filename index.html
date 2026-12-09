@@ -2467,6 +2467,28 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 .cc-hist-d time{color:var(--ink-3);font-variant-numeric:tabular-nums}
 .cc-hist-d li span{color:var(--ink-2)}
 .cc-hist-d small{color:var(--ink-3);font-size:11.5px}
+
+/* funil do Cadastro (5 etapas) */
+.cad-funil{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;margin-bottom:6px}
+.cf-et{position:relative;padding:14px 16px 38px;border-right:1px solid var(--line);cursor:pointer;min-width:0}
+.cf-et.fim{border-right:0;cursor:default}
+.cf-et:not(.fim):hover{background:var(--hover)}
+.cf-et.on{background:var(--soft);box-shadow:inset 0 -3px 0 var(--primary)}
+.cf-t{display:flex;align-items:center;gap:7px;font-weight:600;font-size:13px;color:var(--ink)}
+.cf-t b{width:20px;height:20px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:11px;color:var(--ink-2);flex:none}
+.cf-et.on .cf-t b{background:var(--primary);color:var(--on-primary)}
+.cf-n{font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:2px}
+.cf-d{font-size:12px;color:var(--ink-3)}
+.cf-v{position:absolute;right:12px;bottom:12px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px}
+.cf-v.r{background:var(--red-soft);color:var(--red)}.cf-v.a{background:var(--amber-soft);color:var(--amber)}.cf-v.g{background:var(--green-soft);color:var(--green)}
+@media (max-width:900px){ .cad-funil{grid-template-columns:1fr 1fr} }
+.parado{font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.parado::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
+.parado.ok{color:var(--green)}.parado.hoje{color:var(--amber)}.parado.vencido{color:var(--red)}
+#app #cad-list .row{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1fr) minmax(0,1.5fr) 86px 190px!important}
+#app #cad-list .c-act{display:flex;justify-content:flex-end}
+.cad-acao{height:32px;min-width:112px;padding:0 14px;font-size:13px;white-space:nowrap;justify-content:center}
+#cad-sit{display:none!important}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -4327,6 +4349,25 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     return '<div class="chk-g">' + CHK_DADOS.map(function(c){ var falta = f.indexOf(c[1]) >= 0 || (c[0] === 'CPF' && f.indexOf('CPF inválido') >= 0); return cel(!falta ? 'ok' : (c[0] === 'END' || c[0] === 'UC') && r.leituraIA ? 'ia' : 'no', c[1]); }).join('') + '<i></i>' +
       CHK_DOCS.map(function(c){ return cel(fd.indexOf(c[1]) >= 0 ? 'no' : conf ? 'ok' : 'q', c[2]); }).join('') + '</div>';
   }
+  /* funil do Cadastro: 1 Entrada (conferir) → 2 Falta documento (com o prospectador) → 3 Completar dados → 4 Pronto → 5 Protocolado
+     renovação: só o talão de luz atualizado é cobrado (faltaDocs já filtra) */
+  var ETAPAS_CAD = [
+    ['entrada', 'Entrada', 'conferir dados x documentos', 1, 'Conferido'],
+    ['docs', 'Falta documento', 'com o prospectador', 7, 'Cobrar'],
+    ['dados', 'Completar dados', 'UC, período e o que faltar', 2, 'Preencher'],
+    ['pronto', 'Pronto p/ protocolar', 'petição e robô do PROJUDI', 2, 'Protocolado']
+  ];
+  function etapaCad(r){
+    if (r.conferirDados || (!faltaDocs(r).length && !docsConferidos(r))) return 'entrada';
+    if (faltaDocs(r).length) return 'docs';
+    if (faltasCad(r).some(function(x){ return x[0].slice(0, 2) === 'd-'; })) return 'dados';
+    return 'pronto';
+  }
+  // há quanto tempo o cliente está parado: desde a última mudança de etapa registrada (ou a última alteração / o cadastro)
+  function paradoDesde(r){ return String(r.etapaEm || r.atualizadoEm || r.criadoEm || r.dataCadastro || ''); }
+  function horasParado(r){ var d = paradoDesde(r); if (!d) return 0; var t = Date.parse(d.length === 10 ? d + 'T12:00:00' : d); return isNaN(t) ? 0 : Math.max(0, (Date.now() - t) / 36e5); }
+  function prazoCad(r){ var e = ETAPAS_CAD.filter(function(x){ return x[0] === etapaCad(r); })[0]; var h = horasParado(r), lim = e[3] * 24; return h > lim ? 'vencido' : h > lim - 24 ? 'hoje' : 'ok'; }
+  function paradoTxt(r){ var h = horasParado(r); return h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : h < 24 ? Math.round(h) + ' h' : Math.floor(h / 24) + (Math.floor(h / 24) === 1 ? ' dia' : ' dias'); }
   function situacaoCad(r){
     if (r.conferirDados) return ['conferir', 'Conferir dados', 'warn'];
     if (faltasCad(r).some(function(x){ return x[0].slice(0, 2) === 'd-'; })) return ['incompleto', 'Dados incompletos', 'crit'];
@@ -5147,12 +5188,16 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var semTel = todos.filter(function(r){ return !temContato(r); }).length;
     var nFaltaC = todos.filter(docsPendentes).length;
     var cardC = function(ico, rot, n, cap, cor, filtro){ return '<div class="card stat cad-filtro' + (cadSit === filtro ? ' ativo' : '') + '" role="button" tabindex="0" aria-pressed="' + (cadSit === filtro) + '" data-cad-filtro="' + filtro + '" title="Mostrar na lista" data-cor-fixa="1" style="--cor-linha:var(' + cor + ')"><div class="stat-h"><svg class="i"><use href="#' + ico + '"/></svg>' + rot + '</div><div class="stat-v tnum">' + n + '</div><div class="stat-c">' + cap + '</div><div class="stat-viz"></div></div>'; };
-    $('cad-stats').innerHTML =
-      cardC('i-users', 'Em cadastro', todos.length, 'ainda sem número de processo', '--line-2', '') +
-      cardC('i-check', 'Prontos para protocolar', conta.pronto, 'dados preenchidos e documentação completa', '--green', 'pronto') +
-      cardC('i-clock', 'Conferir dados', conta.conferir, 'cadastrados pelo celular', '--amber', 'conferir') +
-      // pendências: documento que o prospectador ainda não mandou ou dados incompletos (cada cliente conta uma vez)
-      cardC('i-bellx', 'Pendências', todos.filter(function(r){ return faltasCad(r).length; }).length, resumoFaltas(todos), '--red', 'pendencias');
+    var porEt = {}, venc = {}, hoje = {};
+    todos.forEach(function(r){ var k = etapaCad(r), pz = prazoCad(r); porEt[k] = (porEt[k] || 0) + 1; if (pz === 'vencido') venc[k] = (venc[k] || 0) + 1; if (pz === 'hoje') hoje[k] = (hoje[k] || 0) + 1; });
+    var mes = new Date().toISOString().slice(0, 7), nProt = todasRows().filter(function(r){ return String(r.processo || '').trim() && String(r.protocolo || '').slice(0, 7) === mes; }).length;
+    $('cad-stats').className = 'cad-funil';
+    $('cad-stats').innerHTML = ETAPAS_CAD.map(function(e, n){
+      var k = 'etapa:' + e[0], v = venc[e[0]] || 0, h = hoje[e[0]] || 0;
+      return '<div class="cf-et' + (cadSit === k ? ' on' : '') + '" role="button" tabindex="0" data-cad-filtro="' + k + '" title="Mostrar só esta etapa">' +
+        '<div class="cf-t"><b>' + (n + 1) + '</b>' + e[1] + '</div><div class="cf-n tnum">' + (porEt[e[0]] || 0) + '</div><div class="cf-d">' + e[2] + ' · prazo ' + e[3] + (e[3] === 1 ? ' dia' : ' dias') + '</div>' +
+        (v ? '<span class="cf-v r">' + v + (v === 1 ? ' vencido' : ' vencidos') + '</span>' : h ? '<span class="cf-v a">' + h + ' vence' + (h === 1 ? '' : 'm') + ' hoje</span>' : (porEt[e[0]] ? '<span class="cf-v g">em dia</span>' : '')) + '</div>';
+    }).join('') + '<div class="cf-et fim"><div class="cf-t"><b>5</b>Protocolados</div><div class="cf-n tnum">' + nProt + '</div><div class="cf-d">neste mês · saem do Cadastro</div></div>';
     var nFalta = todos.filter(docsPendentes).length;
     // quantos clientes têm cada falta (para o filtro "O que falta")
     var porFalta = {}, rotFalta = {};
@@ -5164,7 +5209,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     $('cad-sit').classList.toggle('ativo', !!cadSit);
     var lista = todos.filter(function(r){
       var ok = !cadSit || (cadSit.slice(0, 2) === 'f:' ? faltasCad(r).some(function(x){ return x[0] === cadSit.slice(2); }) :
-        cadSit === 'ia' ? iaNaoLeu(r).length > 0 : cadSit === 'faltam' ? docsPendentes(r) : cadSit === 'pendencias' ? faltasCad(r).length > 0 : situacaoCad(r)[0] === cadSit);
+        cadSit.slice(0, 6) === 'etapa:' ? etapaCad(r) === cadSit.slice(6) : cadSit === 'ia' ? iaNaoLeu(r).length > 0 : cadSit === 'faltam' ? docsPendentes(r) : cadSit === 'pendencias' ? faltasCad(r).length > 0 : situacaoCad(r)[0] === cadSit);
       return ok && buscaCliente(r, cadQ); })
       // mais recente primeiro (pelo dia do cadastro); no mesmo dia, em ordem alfabética
       .sort(function(a, b){ var da = String(a.dataCadastro || a.criadoEm || '').slice(0, 10), db = String(b.dataCadastro || b.criadoEm || '').slice(0, 10); return db.localeCompare(da) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
@@ -5180,12 +5225,13 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     } else
     if (semLeitura.length) $('cad-ia').innerHTML = '<b>A IA não conseguiu ler o talão de ' + semLeitura.length + (semLeitura.length === 1 ? ' cliente' : ' clientes') + '.</b> <span>Preencha à mão o endereço ou a UC (lápis): ' + esc(semLeitura.slice(0, 4).map(function(r){ return r.nome + ' (' + iaNaoLeu(r).join(' e ') + ')'; }).join(' · ')) + (semLeitura.length > 4 ? ' …' : '') + '</span>' +
       '<button type="button" class="btn" data-cad-ia="1">' + (cadSit === 'ia' ? 'Ver todos' : 'Ver só esses') + '</button>';
-    var html = '<div class="row head"><div>Cliente</div><div>Celular</div><div>Período da ação</div><div>Documentos</div><div>Petição</div><div>Protocolo</div><div></div></div>';
+    var html = '<div class="row head"><div>Cliente</div><div>Celular</div><div>Período da ação</div><div>Documentos</div><div>Petição</div><div>Parado há</div><div></div></div>';
     if (!lista.length) html += '<div class="empty">' + (todos.length ? 'Nenhum cliente neste filtro.' : 'Nenhum cliente em cadastro. Os cadastros chegam pelo aplicativo dos prospectadores.') + '</div>';
     // a lista vem em blocos, na ordem do trabalho: quem já pode protocolar, quem precisa conferir, e o que ainda falta
-    var BLOCOS = [['pronto', 'Prontos para protocolar', 'pode protocolar', '--green'], ['conferir', 'Conferir dados', 'cadastrados pelo celular: confira com os documentos', '--amber'],
-      ['documentos', 'Faltam documentos', 'o prospectador ainda precisa mandar ou alguém precisa conferir a pasta', '--amber'], ['incompleto', 'Faltam dados', 'preencha no cadastro (lápis)', '--red']];
-    var grupos = {}; lista.slice(0, 300).forEach(function(r){ var k = situacaoCad(r)[0]; (grupos[k] = grupos[k] || []).push(r); });
+    var BLOCOS = [['entrada', '1 · Entrada', 'confira os dados com os documentos e clique em Conferido', '--amber'], ['docs', '2 · Falta documento', 'o prospectador precisa mandar: Cobrar avisa no WhatsApp', '--amber'],
+      ['dados', '3 · Completar dados', 'preencha UC, período e o que faltar', '--red'], ['pronto', '4 · Pronto para protocolar', 'pode protocolar', '--green']];
+    var grupos = {}; lista.slice(0, 300).forEach(function(r){ var k = etapaCad(r); (grupos[k] = grupos[k] || []).push(r); });
+    Object.keys(grupos).forEach(function(k){ grupos[k].sort(function(a, b){ return horasParado(b) - horasParado(a); }); });
     BLOCOS.forEach(function(bl){
       var g = grupos[bl[0]]; if (!g) return;
       var aptos = bl[0] === 'pronto' && roboExtensaoOk() ? g.filter(function(r){ return !roboProblemas(r).length && !roboAtivo(r); }).length : 0;
@@ -5207,10 +5253,17 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         celCad(r, 'periodo', 'Período da ação') +   // renovação: o período vem do protocolo da ação anterior; cliente novo: a equipe preenche. Endereço e UC pelo lápis
         '<div><span class="lbl">Documentos</span>' + docCurto(r) + '</div>' +
         '<div><span class="lbl">Petição</span>' + petCell(r) + '</div>' +
-        // botão Protocolado só para quem está pronto para protocolar
-        '<div><span class="lbl">Protocolo</span>' + (situacaoCad(r)[0] === 'pronto' ? '<div class="robo-cel">' + roboSelo(r) + '<button type="button" class="tb-btn pet-btn prot-btn" data-protocolar="' + esc(r.id) + '" title="Já protocolou no PROJUDI à mão? Registre o número do processo"><svg class="i"><use href="#i-check"/></svg>Protocolado</button></div>' : '<span class="pet-st" title="Aparece quando o cliente estiver pronto para protocolar">—</span>') + '</div>' +
-        '<div class="c-act"><button type="button" class="desc-btn" data-descartar="' + esc(r.id) + '" title="Descartar (ex.: já tem processo com outro advogado)">Descartar</button><button type="button" class="ico-btn" data-act="edit" data-id="' + esc(r.id) + '" title="Editar cadastro" aria-label="Editar ' + esc(r.nome) + '"><svg class="i"><use href="#i-pencil"/></svg></button></div>' +
+        // parado há (cor do prazo da etapa) e um único botão: a ação da etapa
+        '<div><span class="lbl">Parado há</span><span class="parado ' + prazoCad(r) + '" title="Desde a última mudança">' + paradoTxt(r) + '</span></div>' +
+        '<div class="c-act">' + acaoCad(r) + '</div>' +
       '</div>' + (cadAberto[r.id] ? fichaCliente(r, true) : '');
+    }
+    function acaoCad(r){
+      var k = etapaCad(r), id = esc(r.id);
+      if (k === 'entrada') return '<button type="button" class="btn primary cad-acao" data-cad-conferido="' + id + '" title="Conferi os dados com os documentos da pasta">Conferido</button>';
+      if (k === 'docs') return '<button type="button" class="btn cad-acao" data-cad-cobrar="' + id + '" title="Mandar no WhatsApp do prospectador o que falta">Cobrar</button>';
+      if (k === 'dados') return '<button type="button" class="btn cad-acao" data-act="edit" data-id="' + id + '" title="Preencher os dados que faltam">Preencher</button>';
+      return '<div class="robo-cel">' + roboSelo(r) + '<button type="button" class="btn primary cad-acao" data-protocolar="' + id + '" title="Já protocolou no PROJUDI à mão? Registre o número do processo">Protocolado</button></div>';
     }
     box.innerHTML = html;
     var pers = {}; state.rows.forEach(function(x){ var p = String(x.periodo || '').trim(); if (p) pers[p] = (pers[p] || 0) + 1; });
@@ -5245,6 +5298,25 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   $('cad-stats').addEventListener('click', filtroCartao);
   $('cad-stats').addEventListener('keydown', filtroCartao);
   $('cad-sit').addEventListener('change', function(){ cadSit = this.value; renderCad(); });
+  $('cad-list').addEventListener('click', async function(e){
+    var c = e.target.closest('[data-cad-conferido]'), w = e.target.closest('[data-cad-cobrar]');
+    if (!c && !w) return;
+    e.stopPropagation();
+    var r = todasRows().filter(function(x){ return x.id === (c || w).dataset[c ? 'cadConferido' : 'cadCobrar']; })[0]; if (!r) return;
+    if (c){
+      var agora = new Date().toISOString(), p = { conferirDados: false, etapaEm: agora, conferidoEm: agora, atualizadoEm: agora };
+      if (!faltaDocs(r).length) p.docsCompletos = true;
+      c.disabled = true;
+      try { await patchRow(r.id, p); toast('Conferido: ' + r.nome + '.', 'Desfazer', function(){ patchRow(r.id, { conferirDados: !!r.conferirDados, docsCompletos: r.docsCompletos === true, etapaEm: r.etapaEm || '' }).catch(function(e2){ toast(errMsg(e2)); }); }); }
+      catch(err){ toast(errMsg(err)); c.disabled = false; }
+      return;
+    }
+    var pr = prospById(r.responsavelId), dig = String(pr && (pr.telefone || pr.contato) || '').replace(/\D/g, '');
+    if (dig.length < 10) return toast((pr ? pr.nome + ' está' : 'O cliente está') + ' sem telefone de prospectador. Cadastre o telefone em Configurações › Prospectadores.');
+    var txt = 'Olá, ' + String(pr.nome || '').split(' ')[0] + '! Falta mandar ' + (ehRenovacao(r) ? 'o talão de luz atualizado' : faltaTexto(r)) + ' do cliente ' + r.nome + (r.cpf ? ' (CPF ' + r.cpf + ')' : '') + '. Pelo aplicativo: abra o cliente e toque em Completar documentos.';
+    window.open('https://wa.me/55' + dig.replace(/^55/, '') + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+    patchRow(r.id, { cobradoEm: new Date().toISOString() }).catch(function(){});
+  }, true);
   $('cad-ia').addEventListener('click', function(e){ var rb = e.target.closest('[data-reler-fora]'); if (rb) relerForaAlvaraes(rb); });
   $('cad-ia').addEventListener('click', function(e){ if (!e.target.closest('[data-cad-ia]')) return; cadSit = cadSit === 'ia' ? '' : 'ia'; renderCad(); });
   $('cad-list').addEventListener('click', function(e){
