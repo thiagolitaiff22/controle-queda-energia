@@ -1996,6 +1996,8 @@ body:has(#view-aud.am-dentro:not([hidden])) .ph{display:none!important}
 #view-aud .am-fin-list .am-pix small{font-size:12px!important}
 .am-pix em{display:block;font-style:normal;font-size:13px;font-weight:600;color:var(--ink);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
 .am-pix span{display:block}
+.pix-forma{display:flex;gap:6px;margin-bottom:14px}.pix-forma button{flex:1;padding:9px 12px;border:1px solid var(--line-2);border-radius:8px;background:none;color:var(--ink-2);font:inherit;font-weight:600;cursor:pointer}
+.pix-forma button[aria-pressed="true"]{background:var(--blue-soft);border-color:var(--blue);color:var(--ink)}
 #view-aud .am-p-head h3{font-size:19px}#view-aud .am-p-head span{font-size:14px}
 .am-busca{min-width:300px}.am-p-acoes{align-items:center}
 .ja-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.ja-tit{font-size:13px;font-weight:600;color:var(--ink-2)}
@@ -6270,7 +6272,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         ['Aviso', x.avisado ? 'avisado' + (x.meioAviso ? ' · ' + (MEIOS[x.meioAviso] || x.meioAviso).toLowerCase() : '') : realiz ? 'não avisado' : 'falta avisar', x.avisado || realiz, realiz ? '' : avisoCell(x)],
         ['Resultado', rt ? rt[0] : realiz ? 'sem resultado' : 'aguardando a audiência', !!ra, ''],
         ['Recebeu', pago ? 'sim · ' + fmtShort(x.repasse.data) : ganhou ? 'não · a pagar' : ra ? 'sem indenização' : '—', pago || (!!ra && !ganhou),
-          ganhou && isAdmin() ? '<b>' + brl(valorCond(x) * (1 - FIN_ESCRITORIO)) + '</b>' + (px ? '<button type="button" class="am-pix ja-pix" data-am-pix="' + esc(x.id) + '" title="Trocar a chave Pix">Pix: ' + esc(px.chave) + ' · ' + esc(pixTitularTxt(x)) + '</button>' : '<button type="button" class="tel-add" data-am-pix="' + esc(x.id) + '">+ chave Pix</button>') + repasseCell(x) : '']];
+          ganhou && isAdmin() ? '<b>' + brl(valorCond(x) * (1 - FIN_ESCRITORIO)) + '</b>' + (emDinheiro(x) ? '<button type="button" class="am-pix ja-pix" data-am-pix="' + esc(x.id) + '" title="Trocar a forma de receber">Dinheiro em mãos</button>' : px ? '<button type="button" class="am-pix ja-pix" data-am-pix="' + esc(x.id) + '" title="Trocar a chave Pix">Pix: ' + esc(px.chave) + ' · ' + esc(pixTitularTxt(x)) + '</button>' : '<button type="button" class="tel-add" data-am-pix="' + esc(x.id) + '">+ Pix ou dinheiro</button>') + repasseCell(x) : '']];
       var atual = -1; P.forEach(function(e, k){ if (atual < 0 && !e[2]) atual = k; });
       var d = x.audData.slice(0, 10);
       return '<div class="cc-sec cc-aud"><div class="ja-top"><span class="ja-tit">Audiência ' + fmtShort(d) + (x.audHora ? ' · ' + esc(x.audHora) : '') + (x.online ? ' · online' : '') + '</span>' +
@@ -7926,19 +7928,19 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       if (!isAdmin()){ lista = ganhos; corpo = '<div class="am-vazio">O financeiro é só para administradores.</div>'; }
       else {
         var pago = function(r){ return !!(r.repasse && r.repasse.data); }, caiu = function(r){ return !!(r.recebimento && r.recebimento.data); };
-        var nRen = ganhos.filter(function(r){ return !pago(r) && jaRenovou(r); }).length, nSemPix = ganhos.filter(function(r){ return !pago(r) && !r.pixChave; }).length;
+        var nRen = ganhos.filter(function(r){ return !pago(r) && jaRenovou(r); }).length, nSemPix = ganhos.filter(function(r){ return !pago(r) && !prontoPagar(r); }).length;
         var nCaiu = ganhos.filter(function(r){ return !pago(r) && caiu(r); }).length, nPago = ganhos.filter(pago).length;
         var aPagar = ganhos.filter(function(r){ return !pago(r); }).reduce(function(t, r){ return t + valorCond(r) * (1 - FIN_ESCRITORIO); }, 0);
-        var F = [['', 'A pagar', brl(aPagar), (ganhos.length - nPago) + ' clientes', ''], ['prio', 'Prioridade', nRen, 'renovaram', 'ok'], ['compix', 'Com chave Pix', ganhos.filter(function(r){ return !pago(r) && r.pixChave; }).length, 'prontos para pagar', 'ok'], ['sempix', 'Sem chave Pix', nSemPix, 'pedir a chave', 'warn'], ['caiu', 'Dinheiro caiu', nCaiu, 'pagar agora', 'ok'], ['pagos', 'Pagos', nPago, 'já receberam', '']];
+        var F = [['', 'A pagar', brl(aPagar), (ganhos.length - nPago) + ' clientes', ''], ['prio', 'Prioridade', nRen, 'renovaram', 'ok'], ['compix', 'Prontos para pagar (Pix ou dinheiro)', ganhos.filter(function(r){ return !pago(r) && prontoPagar(r); }).length, 'prontos para pagar', 'ok'], ['sempix', 'Sem chave Pix nem dinheiro', nSemPix, 'pedir a chave', 'warn'], ['caiu', 'Dinheiro caiu', nCaiu, 'pagar agora', 'ok'], ['pagos', 'Pagos', nPago, 'já receberam', '']];
         if (!F.some(function(f){ return f[0] === amFin; })) amFin = '';
         acoes = '<select class="tb-sel am-fsel" data-am-fsel aria-label="Mostrar">' + F.map(function(f){ return '<option value="' + f[0] + '"' + (amFin === f[0] ? ' selected' : '') + '>' + f[1] + (f[0] === '' ? ' · ' + f[2] : '') + ' (' + (f[0] === '' ? f[3].split(' ')[0] : f[2]) + ')</option>'; }).join('') + '</select>';
-        lista = ganhos.filter(function(r){ return amFin === 'pagos' ? pago(r) : !pago(r) && (!amFin || (amFin === 'prio' ? jaRenovou(r) : amFin === 'sempix' ? !r.pixChave : amFin === 'compix' ? !!r.pixChave : caiu(r))); })
-          .sort(function(a, b){ return (jaRenovou(b) ? 1 : 0) - (jaRenovou(a) ? 1 : 0) || (b.pixChave ? 1 : 0) - (a.pixChave ? 1 : 0) || (caiu(b) ? 1 : 0) - (caiu(a) ? 1 : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
+        lista = ganhos.filter(function(r){ return amFin === 'pagos' ? pago(r) : !pago(r) && (!amFin || (amFin === 'prio' ? jaRenovou(r) : amFin === 'sempix' ? !prontoPagar(r) : amFin === 'compix' ? prontoPagar(r) : caiu(r))); })
+          .sort(function(a, b){ return (jaRenovou(b) ? 1 : 0) - (jaRenovou(a) ? 1 : 0) || (prontoPagar(b) ? 1 : 0) - (prontoPagar(a) ? 1 : 0) || (caiu(b) ? 1 : 0) - (caiu(a) ? 1 : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
         var nRenL = lista.filter(jaRenovou).length, grp = amFin !== 'pagos' && amFin !== 'prio';
-        corpo = '<div class="row head"><div>Cliente</div><div>Renovação</div><div>Chave Pix</div><div class="c-val">Valor do cliente</div><div class="c-act">Pagamento</div></div>' +
+        corpo = '<div class="row head"><div>Cliente</div><div>Renovação</div><div>Recebimento</div><div class="c-val">Valor do cliente</div><div class="c-act">Pagamento</div></div>' +
           lista.map(function(r){
             var rn = jaRenovou(r), v = valorCond(r) * (1 - FIN_ESCRITORIO);
-            var pix = r.pixChave ? pixHtml(r) : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ chave Pix</button>';
+            var pix = prontoPagar(r) ? pixHtml(r) : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ Pix ou dinheiro</button>';
             var ren = rn ? '<span class="chip ok" title="Já entrou com uma nova ação (identificado pelo CPF): pagar primeiro">Renovou · prioridade</span>'
               : r.naoRenova ? '<span class="chip">Não quis renovar</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Desfazer">desfazer</button>'
               : '<span class="am-sub">ainda não renovou</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar">não quis</button>';
@@ -7970,15 +7972,18 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   // botão "Pago": o Pix ao cliente foi feito manualmente (fora do sistema), registra na hora com opção de desfazer
   function marcarPago(r){
     var px = pixDe(r), hoje = iso(new Date());
-    var rp = { data: hoje, valor: Math.round(valorCond(r) * (1 - FIN_ESCRITORIO) * 100) / 100, forma: 'pix_cliente', chavePix: px ? px.chave : '', por: (state.me && state.me.email) || '' };
+    var rp = { data: hoje, valor: Math.round(valorCond(r) * (1 - FIN_ESCRITORIO) * 100) / 100, forma: emDinheiro(r) ? 'dinheiro' : px && px.titular && norm(px.titular) !== norm(r.nome || '') ? 'pix_terceiro' : 'pix_cliente', chavePix: emDinheiro(r) ? '' : px ? px.chave : '', terceiroNome: !emDinheiro(r) && px && px.titular && norm(px.titular) !== norm(r.nome || '') ? px.titular : '', por: (state.me && state.me.email) || '' };
     var antes = { repasse: r.repasse || null, pagamento: r.pagamento || '', arquivado: !!r.arquivado, arquivadoEm: r.arquivadoEm || null };
     patchRow(r.id, { repasse: rp, pagamento: 'pago', arquivado: true, arquivadoEm: hoje, atualizadoEm: new Date().toISOString() })
       .then(function(){ toast('Pago: ' + (r.nome || '') + ' · ' + brl(rp.valor), 'Desfazer', function(){ patchRow(r.id, antes).catch(function(e2){ toast(errMsg(e2)); }); }); })
       .catch(function(err){ toast(errMsg(err)); });
   }
   // chave Pix com o nome de quem recebe (titular): sem titular informado, é o próprio cliente
+  // como o cliente vai receber a indenização: Pix (padrão) ou dinheiro em mãos (data.formaReceber, gravado aqui ou pelo app)
+  function emDinheiro(r){ return r.formaReceber === 'dinheiro'; }
+  function prontoPagar(r){ return emDinheiro(r) || !!r.pixChave; }
   function pixTitularTxt(r){ var t = String(r.pixTitular || '').trim(); return t && norm(t) !== norm(r.nome || '') ? t : (r.nome || '') + ' (o próprio cliente)'; }
-  function pixHtml(r){ return '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a chave Pix"><small>' + esc(PIX_TIPOS[r.pixTipo] || 'Chave') + '</small><span class="tnum">' + esc(r.pixChave) + '</span><em>' + esc(pixTitularTxt(r)) + '</em></button>'; }
+  function pixHtml(r){ if (emDinheiro(r)) return '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a forma de receber"><small>Receber em</small><span>Dinheiro em mãos</span><em>' + esc(r.nome || '') + '</em></button>'; return '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a chave Pix"><small>' + esc(PIX_TIPOS[r.pixTipo] || 'Chave') + '</small><span class="tnum">' + esc(r.pixChave) + '</span><em>' + esc(pixTitularTxt(r)) + '</em></button>'; }
   function pixDe(r){ return r.pixChave ? { chave: r.pixChave, tipo: r.pixTipo || 'cpf', titular: r.pixTitular || '' } : null; }
   var PIX_TIPOS = { cpf: 'CPF', celular: 'Celular', email: 'E-mail', aleatoria: 'Aleatória', cnpj: 'CNPJ' };
   // renovou: o mesmo CPF tem uma ação mais nova que esta (no Cadastro ou já protocolada)
@@ -7991,23 +7996,28 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var dl = $('dlg-pix');
     if (!dl){
       dl = document.createElement('dialog'); dl.id = 'dlg-pix'; dl.className = 'prot-card pix-dlg';
-      dl.innerHTML = '<h3 id="pix-t"></h3><div class="pix-corpo"><label>Tipo da chave<select id="pix-tipo">' + Object.keys(PIX_TIPOS).map(function(k){ return '<option value="' + k + '">' + PIX_TIPOS[k] + '</option>'; }).join('') + '</select></label>' +
-        '<label>Chave Pix<input id="pix-chave" autocomplete="off"></label><label>Nome do titular da conta <small>(se não for o próprio cliente)</small><input id="pix-titular" autocomplete="off"></label><p class="am-sub" id="pix-st"></p></div>' +
+      dl.innerHTML = '<h3 id="pix-t"></h3><div class="pix-corpo"><div class="pix-forma" role="group" aria-label="Como vai receber"><button type="button" data-pix-forma="pix">Pix</button><button type="button" data-pix-forma="dinheiro">Dinheiro em mãos</button></div><div id="pix-campos"><label>Tipo da chave<select id="pix-tipo">' + Object.keys(PIX_TIPOS).map(function(k){ return '<option value="' + k + '">' + PIX_TIPOS[k] + '</option>'; }).join('') + '</select></label>' +
+        '<label>Chave Pix<input id="pix-chave" autocomplete="off"></label><label>Nome do titular da conta <small>(se não for o próprio cliente)</small><input id="pix-titular" autocomplete="off"></label></div><p class="am-sub" id="pix-din" hidden>O cliente vai receber a indenização em dinheiro, em mãos. Ao pagar, clique em Pago.</p><p class="am-sub" id="pix-st"></p></div>' +
         '<div class="pix-pe"><button type="button" class="btn" id="pix-cancel">Cancelar</button><button type="button" class="btn primary" id="pix-ok">Salvar chave</button></div>';
       document.body.appendChild(dl);
       $('pix-cancel').addEventListener('click', function(){ dl.close(); });
+      dl.querySelectorAll('[data-pix-forma]').forEach(function(b){ b.addEventListener('click', function(){ pixForma(b.dataset.pixForma); }); });
       $('pix-ok').addEventListener('click', async function(){
-        var r0 = dl._r, ch = $('pix-chave').value.trim(); if (!ch){ $('pix-st').textContent = 'Informe a chave.'; return; }
+        var r0 = dl._r, din = dl._forma === 'dinheiro', ch = $('pix-chave').value.trim(); if (!din && !ch){ $('pix-st').textContent = 'Informe a chave.'; return; }
         this.disabled = true;
-        try { await patchRow(r0.id, { pixChave: ch, pixTipo: $('pix-tipo').value, pixTitular: $('pix-titular').value.trim(), pixEm: iso(new Date()), atualizadoEm: new Date().toISOString() }); toast('Chave Pix salva · ' + (r0.nome || '')); dl.close(); }
+        try {
+          if (din) await patchRow(r0.id, { formaReceber: 'dinheiro', pixEm: iso(new Date()), atualizadoEm: new Date().toISOString() });
+          else await patchRow(r0.id, { formaReceber: 'pix', pixChave: ch, pixTipo: $('pix-tipo').value, pixTitular: $('pix-titular').value.trim(), pixEm: iso(new Date()), atualizadoEm: new Date().toISOString() });
+          toast((din ? 'Vai receber em dinheiro · ' : 'Chave Pix salva · ') + (r0.nome || '')); dl.close(); }
         catch(err){ $('pix-st').textContent = errMsg(err); }
         finally { this.disabled = false; }
       });
     }
-    dl._r = r; $('pix-t').textContent = 'Chave Pix · ' + (r.nome || '');
+    dl._r = r; $('pix-t').textContent = 'Recebimento · ' + (r.nome || ''); pixForma(emDinheiro(r) ? 'dinheiro' : 'pix');
     $('pix-tipo').value = r.pixTipo || 'cpf'; $('pix-chave').value = r.pixChave || (r.pixTipo ? '' : r.cpf || ''); $('pix-titular').value = r.pixTitular || ''; $('pix-st').textContent = '';
-    dl.showModal(); $('pix-chave').focus();
+    dl.showModal(); if (!emDinheiro(r)) $('pix-chave').focus();
   }
+  function pixForma(f){ var dl = $('dlg-pix'); dl._forma = f; dl.querySelectorAll('[data-pix-forma]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.pixForma === f); }); $('pix-campos').hidden = f === 'dinheiro'; $('pix-din').hidden = f !== 'dinheiro'; $('pix-ok').textContent = f === 'dinheiro' ? 'Salvar' : 'Salvar chave'; }
   function amNum(i){ return '<span class="am-sub tnum">' + (i + 1) + '</span>'; }
   function amNome(r){ return '<div class="am-nm am-nm2">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div><b class="am-abre" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div></div>'; }
   // nome no padrão da lista do Cadastro (CPF embaixo; com processo quando pedir)
