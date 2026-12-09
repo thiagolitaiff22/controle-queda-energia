@@ -1996,6 +1996,10 @@ body:has(#view-aud.am-dentro:not([hidden])) .ph{display:none!important}
 #view-aud .am-fin-list .am-pix small{font-size:12px!important}
 .am-pix em{display:block;font-style:normal;font-size:13px;font-weight:600;color:var(--ink);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
 .am-pix span{display:block}
+.nren-box{display:flex;flex-direction:column;gap:4px;min-width:0}.nren-box > span{display:flex;align-items:center;gap:8px}
+.nren-mot{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}.nren-mot.falta{color:var(--amber)}
+.nren-ops{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.nren-ops button{padding:7px 12px;border:1px solid var(--line-2);border-radius:999px;background:none;color:var(--ink-2);font:inherit;font-size:13px;cursor:pointer}
+.nren-ops button[aria-pressed="true"]{background:var(--blue-soft);border-color:var(--blue);color:var(--ink);font-weight:600}
 .pix-quem{display:inline-block;font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:4px;vertical-align:1px}.pix-quem.cli{background:var(--green-soft);color:var(--green)}.pix-quem.ter{background:var(--blue-soft);color:var(--blue)}
 .pix-forma{display:flex;gap:6px;margin-bottom:14px}.pix-forma button{flex:1;padding:9px 12px;border:1px solid var(--line-2);border-radius:8px;background:none;color:var(--ink-2);font:inherit;font-weight:600;cursor:pointer}
 .pix-forma button[aria-pressed="true"]{background:var(--blue-soft);border-color:var(--blue);color:var(--ink)}
@@ -2793,7 +2797,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 .dr-at{display:flex;flex-direction:column;padding:10px;gap:2px;border-right:1px solid var(--line);min-width:170px}
 .dr-at button{text-align:left;border:0;background:none;color:var(--ink-2);font:inherit;font-size:13.5px;padding:9px 12px;border-radius:8px;cursor:pointer}.dr-at button:hover{background:var(--hover);color:var(--ink)}.dr-at button.on{background:var(--blue-soft);color:var(--ink);font-weight:600}
 .dr-dir{padding:14px 16px;width:300px}
-.dr-mes{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.dr-mes b{font-size:14px;text-transform:capitalize}.dr-mes button{border:1px solid var(--line-2);background:none;color:var(--ink);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:16px}
+.dr-mes{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.dr-mes b{font-size:14px}.dr-mes button{border:1px solid var(--line-2);background:none;color:var(--ink);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:16px}
 .dr-sem,.dr-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.dr-sem span{font-size:11.5px;color:var(--ink-3);padding:4px 0;font-weight:600}
 .dr-dias button{border:0;background:none;color:var(--ink);font:inherit;font-size:13px;height:34px;border-radius:8px;cursor:pointer;font-variant-numeric:tabular-nums}.dr-dias button:hover{background:var(--hover)}
 .dr-dias button.in{background:var(--blue-soft);border-radius:0}.dr-dias button.pt{background:var(--blue);color:#fff;font-weight:700}.dr-dias button.hj:not(.pt){box-shadow:inset 0 0 0 1px var(--line-2)}.dr-dias button[data-fut]{color:var(--ink-3)}
@@ -5777,7 +5781,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         var dentro = tmp.de && tmp.ate && v > tmp.de && v < tmp.ate, ponta = v === tmp.de || v === tmp.ate;
         c += '<button type="button" data-dr-dia="' + v + '" class="' + (ponta ? 'pt' : dentro ? 'in' : '') + (v === H ? ' hj' : '') + '"' + (v > H ? ' data-fut="1"' : '') + '>' + d + '</button>';
       }
-      return '<div class="dr-cal"><div class="dr-mes"><button type="button" data-dr-mes="-1" aria-label="Mês anterior">‹</button><b>' + MES[m] + ' de ' + y + '</b><button type="button" data-dr-mes="1" aria-label="Próximo mês">›</button></div>' +
+      return '<div class="dr-cal"><div class="dr-mes"><button type="button" data-dr-mes="-1" aria-label="Mês anterior">‹</button><b>' + MES[m].charAt(0).toUpperCase() + MES[m].slice(1) + ' de ' + y + '</b><button type="button" data-dr-mes="1" aria-label="Próximo mês">›</button></div>' +
         '<div class="dr-sem"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div><div class="dr-dias">' + c + '</div></div>';
     }
     function pop(){
@@ -6042,13 +6046,15 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     state.rows = filtroBase(todasRows()); state.limit = 100; render();
   });
   // telas pesadas só são desenhadas quando estão à vista; as escondidas ficam marcadas e são desenhadas ao abrir
-  var PESADAS = [['view-lista', function(){ renderLista(); }], ['view-pos', function(){ renderPos(); }], ['view-ret', function(){ renderRet(); }], ['view-ct', function(){ renderContest(); }], ['view-fin', function(){ renderFin(); }]];
+  var PESADAS = [['view-aud', function(){ renderAud(); }], ['view-cad', function(){ renderCad(); }], ['view-clientes', function(){ renderStats(); renderPauta(); renderList(); }], ['view-painel', function(){ renderPainel(); }], ['view-lista', function(){ renderLista(); }], ['view-pos', function(){ renderPos(); }], ['view-ret', function(){ renderRet(); }], ['view-ct', function(){ renderContest(); }], ['view-fin', function(){ renderFin(); }]];
   var pendente = {};
   function visivel(id){ var el = $(id); return !!el && !el.closest('[hidden]') && el.getClientRects().length > 0; }
   function rodarPendentes(){ PESADAS.forEach(function(p){ if (pendente[p[0]] && visivel(p[0])){ delete pendente[p[0]]; p[1](); } }); }
-  function render(){ pintarBase(); renderAud(); renderCad(); renderStats(); renderPauta(); renderList();
+  // só desenha a tela que está aberta; as outras ficam marcadas e são desenhadas quando forem abertas (deixa o sistema mais rápido)
+  function render(){ pintarBase();
     PESADAS.forEach(function(p){ if (visivel(p[0])){ delete pendente[p[0]]; p[1](); } else pendente[p[0]] = 1; });
-    renderProsp(); renderEquipe(); renderBusca(); renderClSessao(); renderPainel(); if (typeof AV !== 'undefined' && AV && !AV.rodando) avMontar(); }
+    if (!visivel('view-cad')){ setTimeout(peticoesAutomaticas, 500); setTimeout(vigiarRenovacoes, 2500); }
+    renderProsp(); renderEquipe(); renderBusca(); renderClSessao(); if (typeof AV !== 'undefined' && AV && !AV.rodando) avMontar(); }
   var clQ = '';
   // stage of each process, derived from what is already recorded (no extra typing)
   // [chave, nome, cor, grupo do funil]
@@ -8008,7 +8014,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
             var rn = jaRenovou(r), v = valorCond(r) * (1 - FIN_ESCRITORIO);
             var pix = prontoPagar(r) ? pixHtml(r) : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ Pix ou dinheiro</button>';
             var ren = rn ? '<span class="chip ok" title="Já entrou com uma nova ação (identificado pelo CPF): pagar primeiro">Renovou · prioridade</span>'
-              : r.naoRenova ? '<span class="chip">Não quis renovar</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Desfazer">desfazer</button>'
+              : r.naoRenova ? '<span class="nren-box"><span><span class="chip">Não quis renovar</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Trocar o motivo ou desfazer">alterar</button></span>' + (r.naoRenovaMotivo ? '<small class="nren-mot" title="' + esc(r.naoRenovaMotivo) + '">' + esc(r.naoRenovaMotivo) + '</small>' : '<small class="nren-mot falta">sem motivo</small>') + '</span>'
               : '<span class="am-sub">ainda não renovou</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar">não quis</button>';
             return '<div class="row am-frow">' +
               amCli(r) +
@@ -8061,6 +8067,35 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var ref = String(r.protocolo || r.criadoEm || '').slice(0, 10);
     return todasRows().some(function(x){ return x.id !== r.id && !x.descartado && digits(x.cpf) === d && (x.acaoAnteriorId === r.id || String(x.protocolo || x.criadoEm || x.dataCadastro || '').slice(0, 10) > ref); });
   }
+  /* "não quis renovar": sempre com o motivo (lista rápida ou escrito) */
+  var NREN_MOT = ['Não tem interesse', 'Achou o valor baixo', 'Demorou para receber', 'Mudou de cidade', 'Vai renovar com outro advogado', 'Não conseguimos contato'];
+  function abrirNaoRenova(r){
+    var dl = $('dlg-nren');
+    if (!dl){
+      dl = document.createElement('dialog'); dl.id = 'dlg-nren'; dl.className = 'prot-card pix-dlg';
+      dl.innerHTML = '<h3 id="nren-t"></h3><div class="pix-corpo"><p class="am-sub" style="margin:0 0 10px">Por que o cliente não quis renovar?</p><div class="nren-ops" id="nren-ops"></div>' +
+        '<label>Outro motivo / detalhes<input id="nren-txt" autocomplete="off" placeholder="Escreva o motivo"></label><p class="am-sub" id="nren-st"></p></div>' +
+        '<div class="pix-pe"><button type="button" class="btn" id="nren-desf">Desfazer (pode renovar)</button><button type="button" class="btn" id="nren-cancel">Cancelar</button><button type="button" class="btn primary" id="nren-ok">Salvar</button></div>';
+      document.body.appendChild(dl);
+      $('nren-ops').innerHTML = NREN_MOT.map(function(m){ return '<button type="button" data-nren-m="' + esc(m) + '">' + esc(m) + '</button>'; }).join('');
+      var marcar = function(){ dl.querySelectorAll('[data-nren-m]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.nrenM === dl._m); }); };
+      dl._marcar = marcar;
+      $('nren-ops').addEventListener('click', function(e){ var b = e.target.closest('[data-nren-m]'); if (!b) return; dl._m = dl._m === b.dataset.nrenM ? '' : b.dataset.nrenM; marcar(); });
+      $('nren-cancel').addEventListener('click', function(){ dl.close(); });
+      $('nren-desf').addEventListener('click', async function(){ try { await patchRow(dl._r.id, { naoRenova: false, naoRenovaMotivo: '', atualizadoEm: new Date().toISOString() }); toast('Desfeito · ' + (dl._r.nome || '')); dl.close(); } catch(err){ $('nren-st').textContent = errMsg(err); } });
+      $('nren-ok').addEventListener('click', async function(){
+        var t = $('nren-txt').value.trim(), mot = [dl._m, t].filter(Boolean).join(' · ');
+        if (!mot){ $('nren-st').textContent = 'Escolha ou escreva o motivo.'; return; }
+        this.disabled = true;
+        try { await patchRow(dl._r.id, { naoRenova: true, naoRenovaMotivo: mot, naoRenovaEm: iso(new Date()), atualizadoEm: new Date().toISOString() }); toast('Não quis renovar · ' + (dl._r.nome || '') + ' · ' + mot); dl.close(); }
+        catch(err){ $('nren-st').textContent = errMsg(err); } finally { this.disabled = false; }
+      });
+    }
+    dl._r = r; $('nren-t').textContent = 'Não quis renovar · ' + (r.nome || '');
+    var atual = String(r.naoRenovaMotivo || ''), pre = NREN_MOT.filter(function(m){ return atual === m || atual.indexOf(m + ' · ') === 0; })[0] || '';
+    dl._m = pre; $('nren-txt').value = pre ? atual.slice(pre.length).replace(/^ · /, '') : atual; $('nren-st').textContent = ''; $('nren-desf').hidden = !r.naoRenova;
+    dl._marcar(); dl.showModal();
+  }
   function abrirPix(r){
     var dl = $('dlg-pix');
     if (!dl){
@@ -8111,7 +8146,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   });
   // ações da audiência (Pix, dinheiro caiu, pagar, resultado, aviso): na lista do mês e no card do cliente
   function audAcao(e){
-    var nr = e.target.closest('[data-am-nren]'); if (nr){ var rn0 = state.rows.filter(function(x){ return x.id === nr.dataset.amNren; })[0]; if (rn0){ var v = !rn0.naoRenova; patchRow(rn0.id, { naoRenova: v, atualizadoEm: new Date().toISOString() }).then(function(){ toast(v ? 'Marcado: não quis renovar · ' + (rn0.nome || '') : 'Desfeito'); }).catch(function(err){ toast('Erro: ' + err.message); }); } return true; }
+    var nr = e.target.closest('[data-am-nren]'); if (nr){ var rn0 = state.rows.filter(function(x){ return x.id === nr.dataset.amNren; })[0]; if (rn0) abrirNaoRenova(rn0); return true; }
     var px = e.target.closest('[data-am-pix]'); if (px){ var rx = state.rows.filter(function(x){ return x.id === px.dataset.amPix; })[0]; if (rx) abrirPix(rx); return true; }
     var rp = e.target.closest('[data-rep]');
     if (rp){ var rr = state.rows.filter(function(x){ return x.id === rp.dataset.id; })[0]; if (rr){ if (rp.dataset.rep === 'pago') marcarPago(rr); else if (rp.dataset.rep === 'caiu') abrirRec(rr); else abrirRep(rr); } return true; }
