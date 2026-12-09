@@ -1489,6 +1489,13 @@ section.vw-dash{gap:10px!important}
 .nc-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
 .nc-grid label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
 .nc-grid .nc-full{grid-column:1 / -1}
+.nc-pix{border:1px solid var(--line-2);border-radius:10px;padding:12px 14px;background:var(--blue-soft)}
+.nc-pix > b{display:block;font-size:13.5px;color:var(--ink);margin-bottom:8px}
+.nc-pix .nc-pix-bts{display:flex;gap:8px;flex-wrap:wrap}
+.nc-pix .nc-pix-bts button{height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--line-2);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.nc-pix .nc-pix-bts button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.nc-pix .nc-pix-ok{margin-top:8px;font-size:13px;color:var(--ink-2)}
+.nc-pix .nc-pix-ok strong{color:var(--ink)}
 .nc-grid input,.nc-grid select{height:40px;border:1px solid var(--line-2);border-radius:9px;background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;font-size:14px;font-weight:400}
 .nc-grid input:focus,.nc-grid select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
 .nc-erro{margin:14px 0 0;color:var(--red);font-size:13px}
@@ -3161,6 +3168,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
               <label>Telefone<input id="nc-tel" inputmode="tel" placeholder="+55 (97) 99999-9999" class="tnum"></label>
               <label class="nc-full">Endereço<input id="nc-end" placeholder="Rua, número, bairro, Alvarães/AM, CEP 69475-000"></label>
               <label class="nc-full">Prospectador<select id="nc-prosp"></select></label>
+              <div class="nc-full nc-pix" id="nc-pix" hidden></div>
             </div>
             <p class="nc-nota">A pasta é criada sozinha no Drive (CLIENTES › PENDENTES DE PROTOCOLO), com os documentos em PDF. UC e período você completa depois, na planilha do Cadastro.</p>
           </div>
@@ -5364,8 +5372,40 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       var av = $('nc-renov'); av.hidden = !r; av.textContent = r ? 'Renovação: só a procuração e o talão de luz atualizados' : '';
       av.title = r ? 'Já tem ação protocolada (' + (r.processo || '') + '). Os outros documentos estão na pasta da ação anterior.' : '';
       f.querySelector('.nc-ident').hidden = !!r;
+      if (r){ if (!$('nc-nome').value.trim() && r.nome) $('nc-nome').value = nomeProprio(r.nome); if (!$('nc-tel').value.trim() && r.contato) $('nc-tel').value = ncMascaraTel(r.contato); }
+      ncPixResp = ''; ncPintarPix();
       ncPintarDocs();
     }
+    // renovação: o cliente vai receber agora a indenização da ação anterior? Se sim, a chave Pix vai para o Financeiro dessa ação
+    var ncPixResp = '', ncPixSalvo = null;
+    function ncAcaoPagar(){
+      if (!ncRenov) return null;
+      var dig = String(ncRenov.cpf || '').replace(/\D/g, '');
+      return todasRows().filter(function(x){ return String(x.cpf || '').replace(/\D/g, '') === dig && String(x.processo || '').trim() && !x.descartado; })
+        .sort(function(a, b){ var pa = !(a.repasse && a.repasse.data), pb = !(b.repasse && b.repasse.data); if (pa !== pb) return pa ? -1 : 1; var ra = !!a.resultado, rb = !!b.resultado; if (ra !== rb) return ra ? -1 : 1; return String(b.protocolo || '').localeCompare(String(a.protocolo || '')); })[0] || null;
+    }
+    function ncPintarPix(){
+      var el = $('nc-pix'), a = ncAcaoPagar(); el.hidden = !a; if (!a) { el.innerHTML = ''; return; }
+      if (ncPixSalvo && ncPixSalvo.id === a.id) a = Object.assign({}, a, ncPixSalvo);
+      var tipos = { cpf: 'CPF', celular: 'Celular', email: 'E-mail', aleatoria: 'Aleatória', cnpj: 'CNPJ' };
+      el.innerHTML = '<b>Esse cliente vai receber a indenização agora?</b><div class="nc-pix-bts"><button type="button" data-nc-pix="sim" aria-pressed="' + (ncPixResp === 'sim') + '">Sim, informar chave Pix</button><button type="button" data-nc-pix="nao" aria-pressed="' + (ncPixResp === 'nao') + '">Não, ainda não</button></div>' +
+        (ncPixResp === 'sim' && a.pixChave ? '<div class="nc-pix-ok">Chave Pix salva no Financeiro da ação anterior: <strong>' + esc(tipos[a.pixTipo] || 'Chave') + ' ' + esc(a.pixChave) + '</strong>' + (a.pixTitular ? ' · recebe ' + esc(a.pixTitular) : ' · no nome do cliente') + ' · <a href="#" data-nc-pix="sim">alterar</a></div>' : '');
+    }
+    $('nc-pix').addEventListener('click', function(e){
+      var b = e.target.closest('[data-nc-pix]'); if (!b) return; e.preventDefault();
+      ncPixResp = b.dataset.ncPix; ncPintarPix();
+      if (ncPixResp !== 'sim') return;
+      var a = ncAcaoPagar(); if (!a) return;
+      abrirPix(a);
+      var dl = $('dlg-pix'); if (!dl) return;
+      var apertou = false, ok = function(){ apertou = true; };
+      $('pix-ok').addEventListener('click', ok);
+      dl.addEventListener('close', function(){
+        $('pix-ok').removeEventListener('click', ok);
+        if (apertou && !$('pix-st').textContent) ncPixSalvo = { id: a.id, pixChave: $('pix-chave').value.trim(), pixTipo: $('pix-tipo').value, pixTitular: $('pix-titular').value.trim() };
+        ncPintarPix();
+      }, { once: true });
+    });
     function ncObrig(d){ return d.req && (!ncRenov || d.k === 'luz' || d.k === 'procuracao'); }
     function ncDocsVisiveis(){ return NC_DOCS.filter(function(d){ return ncRenov ? (d.k === 'procuracao' || d.k === 'luz' || d.k === 'outro') : !(ncIdent === 'cin' && d.k === 'cpf'); }); }
     function ncDocNome(d){ return d.k === 'rg_frente' && ncIdent === 'cin' ? 'CIN' : d.t; }
@@ -5472,7 +5512,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     });
     function ncAbrir(){
       if (enviandoNc) return ncDlg.showModal();
-      ncProspectadores(); f.reset(); ncArq = {}; ncIdent = 'rg'; prospManual = false; ncEnvio = ''; ncRenov = null; $('nc-renov').hidden = true; f.querySelector('.nc-ident').hidden = false;
+      ncProspectadores(); f.reset(); ncArq = {}; ncIdent = 'rg'; prospManual = false; ncEnvio = ''; ncRenov = null; ncPixResp = ''; ncPixSalvo = null; $('nc-pix').hidden = true; $('nc-renov').hidden = true; f.querySelector('.nc-ident').hidden = false;
       f.querySelectorAll('[data-nc-ident]').forEach(function(x){ x.setAttribute('aria-pressed', String(x.dataset.ncIdent === 'rg')); });
       ncPintarDocs(); ncDlg.showModal(); setTimeout(function(){ $('nc-nome').focus(); }, 50);
     }
@@ -5494,7 +5534,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       var saida = [], mini = '', JsPDF = null;
       for (var gi = 0; gi < GRUPOS.length; gi++){
         var g = GRUPOS[gi], imgs = [], pdfs = [];
-        g.ks.forEach(function(k){ if (ncRenov && k !== 'luz' && k !== 'outro') return; (ncArq[k] || []).forEach(function(x){ (x.pdf ? pdfs : imgs).push(x); }); });
+        g.ks.forEach(function(k){ if (ncRenov && k !== 'procuracao' && k !== 'luz' && k !== 'outro') return; (ncArq[k] || []).forEach(function(x){ (x.pdf ? pdfs : imgs).push(x); }); });
         pdfs.forEach(function(x, i){ saida.push({ nome: g.nome + (pdfs.length === 1 && !imgs.length ? '' : ' - anexo ' + (i + 1)) + '.pdf', mime: 'application/pdf', blob: x.file }); });
         if (!imgs.length) continue;
         prog('Montando ' + g.nome.toLowerCase() + '…');
