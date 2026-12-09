@@ -1998,7 +1998,7 @@ body:has(#view-aud.am-dentro:not([hidden])) .ph{display:none!important}
 .am-pix em{display:block;font-style:normal;font-size:13px;font-weight:600;color:var(--ink);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
 .am-pix span{display:block}
 .am-pix .pix-num{display:inline-flex!important;align-items:center;gap:6px;cursor:copy;border-radius:4px}
-.am-pix .pix-num .i{width:14px;height:14px;color:var(--ink-3);flex:none}
+.am-pix .pix-num .i{width:14px;height:14px;color:var(--ink-3);flex:none}.am-pix .pix-nome .i{width:13px;height:13px}
 .am-pix .pix-num:hover{color:var(--blue)}.am-pix .pix-num:hover .i{color:var(--blue)}
 .am-pix .pix-num.ok,.am-pix .pix-num.ok .i{color:var(--green)}
 .nren-btn{margin-left:8px;padding:0;font:inherit;font-size:12px!important;font-weight:600;border:0;background:none;color:var(--red);cursor:pointer}.nren-btn:hover{text-decoration:underline;text-underline-offset:3px}
@@ -8079,7 +8079,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   function pixTitularTxt(r){ return pixTerceiro(r) ? String(r.pixTitular).trim() : (r.nome || ''); }
   // quem recebe: nome + etiqueta verde "Cliente" ou azul "Terceiro"
   function pixQuemHtml(r){ var t = pixTerceiro(r); return esc(pixTitularTxt(r)) + ' <i class="pix-quem ' + (t ? 'ter' : 'cli') + '">' + (t ? 'Terceiro' : 'Cliente') + '</i>'; }
-  function pixHtml(r){ if (emDinheiro(r)) return '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a forma de receber"><small>Receber em</small><span>Dinheiro em mãos</span><em>' + esc(r.nome || '') + ' <i class="pix-quem cli">Cliente</i></em></button>'; return '<div class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a chave Pix"><small>' + esc(PIX_TIPOS[r.pixTipo] || 'Chave') + '</small><span class="tnum pix-num" role="button" tabindex="0" data-pix-copiar="' + esc(pixCopia(r)) + '" title="Clique para copiar a chave Pix">' + esc(r.pixChave) + '<svg class="i"><use href="#i-copy"/></svg></span><em>' + pixQuemHtml(r) + '</em></div>'; }
+  function pixHtml(r){ if (emDinheiro(r)) return '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a forma de receber"><small>Receber em</small><span>Dinheiro em mãos</span><em>' + esc(r.nome || '') + ' <i class="pix-quem cli">Cliente</i></em></button>'; return '<div class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a chave Pix"><small>' + esc(PIX_TIPOS[r.pixTipo] || 'Chave') + '</small><span class="tnum pix-num" role="button" tabindex="0" data-pix-copiar="' + esc(pixCopia(r)) + '" title="Clique para copiar a chave Pix">' + esc(r.pixChave) + '<svg class="i"><use href="#i-copy"/></svg></span><em>' + (pixTitularTxt(r) && pixTitularTxt(r) !== 'Conferir titular' ? '<span class="pix-num pix-nome" role="button" tabindex="0" data-pix-copiar="' + esc(pixTitularTxt(r)) + '" title="Clique para copiar o nome">' + esc(pixTitularTxt(r)) + '<svg class="i"><use href="#i-copy"/></svg></span> <i class="pix-quem ' + (pixTerceiro(r) ? 'ter' : 'cli') + '">' + (pixTerceiro(r) ? 'Terceiro' : 'Cliente') + '</i>' : pixQuemHtml(r)) + '</em></div>'; }
   // chave pronta para colar no banco: CPF/CNPJ/celular só com números; e-mail e aleatória como estão
   function pixCopia(r){ var c = String(r.pixChave || '').trim(); return /^[\d\s().\/+-]+$/.test(c) ? c.replace(/\D/g, '') : c; }
   function pixDe(r){ return r.pixChave ? { chave: r.pixChave, tipo: r.pixTipo || 'cpf', titular: r.pixTitular || '' } : null; }
