@@ -1247,6 +1247,22 @@ html[data-tema="dark"] .pq-resumo{background:var(--card)}
 .pq-resumo button{flex:none;border:0;background:none;color:var(--acc2);font:inherit;font-size:13.5px;font-weight:600;padding:4px}
 .pq-selo{font-style:normal;white-space:nowrap;display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:rgba(var(--acc-rgb),.12);color:var(--acc2);margin-left:6px;vertical-align:middle}
 .pq-selo.novo{background:var(--okbg);color:var(--ok)}
+
+/* balão da chave Pix (renovação) */
+.pix-bal{position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.pix-bal > div{position:relative;width:100%;max-width:560px;max-height:92vh;overflow:auto;background:#ffffff;color:var(--ink);border-radius:26px 26px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.15)}
+html[data-tema="dark"] .pix-bal > div{background:var(--card)}
+.pix-bal .pb-x{position:absolute;right:12px;top:12px;z-index:1;padding:0;width:38px;height:38px;border-radius:50%;border:1px solid var(--line2);background:none;color:var(--ink);font-size:22px;line-height:1}
+.pix-bal h3{margin:0 44px 4px 0;font-size:21px}
+.pix-bal p{margin:0 0 6px;color:var(--ink2);font-size:14px}
+.pix-bal .rot{margin:16px 0 8px}
+.pix-bal .ops{display:flex;flex-wrap:wrap;gap:8px}
+.pix-bal .ops button{border:1px solid var(--line2);background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:600;border-radius:999px;padding:10px 16px}
+.pix-bal .ops button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pix-bal .fone{margin:0}
+.pix-bal .fone input{font-size:18px}
+.pix-bal .salvar{display:flex;align-items:center;justify-content:center;width:100%;height:56px;margin-top:18px;border:0;border-radius:18px;background:var(--ink);color:var(--bg);font:inherit;font-size:18px;font-weight:800}
+.pix-bal .salvar:disabled{opacity:.4}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><script>try{var t=localStorage.getItem("campo_tema");if(!t)t="dark";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","light");}</script>
 </head>
@@ -1942,6 +1958,32 @@ html[data-tema="dark"] .pq-resumo{background:var(--card)}
       b.addEventListener('click', function(){ identidade = b.dataset.ident; lsSet('campo_ident', identidade); aplicarIdentidade(); if (identidade === 'cin') delete fotos.cpf; telaInicial(); });
     });
   }
+  function balaoPix(cpfV, foneV, nomeV, depois){
+    var tipo = lsGet('campo_pix_tipo') || 'cpf', chave = lsGet('campo_pix_chave'), tit = lsGet('campo_pix_titular'), terceiro = !!tit.trim();
+    if (!chave) chave = tipo === 'cpf' ? cpfV : tipo === 'celular' ? foneV : '';
+    var TIPOS = [['cpf', 'CPF'], ['celular', 'Celular'], ['email', 'E-mail'], ['aleatoria', 'Aleatória']];
+    var PH = { cpf: '000.000.000-00', celular: '+55 (97) 99999-9999', email: 'nome@email.com', aleatoria: 'Cole a chave aleatória' };
+    var b = document.createElement('div'); b.className = 'pix-bal'; document.body.appendChild(b);
+    function ok(){ return chave.trim().length >= 3 && (!terceiro || tit.trim().split(/\s+/).length >= 2); }
+    function desenhar(){
+      b.innerHTML = '<div role="dialog" aria-label="Chave Pix"><button type="button" class="pb-x" aria-label="Fechar">×</button><h3>Chave Pix do cliente</h3><p>Para receber a indenização da ação anterior.</p>' +
+        '<div class="rot">Tipo da chave</div><div class="ops">' + TIPOS.map(function(t){ return '<button type="button" data-t="' + t[0] + '" aria-pressed="' + (tipo === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="rot">Chave</div><label class="fone"><svg viewBox="0 0 24 24"><use href="#i-cadeado"/></svg><input id="pb-chave" autocomplete="off" autocapitalize="none"' + (tipo === 'cpf' ? ' inputmode="numeric"' : tipo === 'celular' ? ' inputmode="tel"' : tipo === 'email' ? ' inputmode="email"' : '') + ' placeholder="' + PH[tipo] + '" value="' + esc(chave) + '"></label>' +
+        '<div class="rot">Quem vai receber?</div><div class="ops"><button type="button" data-q="cli" aria-pressed="' + !terceiro + '">No nome do cliente</button><button type="button" data-q="ter" aria-pressed="' + terceiro + '">Outra pessoa (terceiro)</button></div>' +
+        (terceiro ? '<div class="rot">Nome completo de quem vai receber</div><label class="fone"><svg viewBox="0 0 24 24"><use href="#i-pessoa"/></svg><input id="pb-tit" autocomplete="off" autocapitalize="words" placeholder="Nome do titular da conta" value="' + esc(tit) + '"></label>' : '<p style="margin-top:8px">Titular: <b style="display:inline;font-size:inherit;color:var(--ink)">' + esc(nomeV || 'o cliente') + '</b></p>') +
+        '<button type="button" class="salvar" id="pb-ok"' + (ok() ? '' : ' disabled') + '>Salvar chave Pix</button></div>';
+      b.querySelector('.pb-x').onclick = function(){ b.remove(); };
+      Array.prototype.forEach.call(b.querySelectorAll('[data-t]'), function(x){ x.onclick = function(){ var novo = x.dataset.t; if (novo !== tipo){ if (!chave || chave === cpfV || chave === foneV) chave = novo === 'cpf' ? cpfV : novo === 'celular' ? foneV : ''; tipo = novo; } desenhar(); var e = $('pb-chave'); if (e && !chave) e.focus(); }; });
+      Array.prototype.forEach.call(b.querySelectorAll('[data-q]'), function(x){ x.onclick = function(){ terceiro = x.dataset.q === 'ter'; if (!terceiro) tit = ''; desenhar(); if (terceiro && $('pb-tit')) $('pb-tit').focus(); }; });
+      var ec = $('pb-chave'); ec.addEventListener('input', function(){ if (tipo === 'cpf') this.value = mascaraCPF(this.value); else if (tipo === 'celular') this.value = mascaraTel(this.value); chave = this.value; $('pb-ok').disabled = !ok(); });
+      var et = $('pb-tit'); if (et) et.addEventListener('input', function(){ tit = this.value; $('pb-ok').disabled = !ok(); });
+      $('pb-ok').onclick = function(){
+        lsSet('campo_pix_resp', 'sim'); lsSet('campo_pix_tipo', tipo); lsSet('campo_pix_chave', chave.trim()); lsSet('campo_pix_titular', terceiro ? nomeBonito(tit.replace(/\s+/g, ' ').trim()) : '');
+        b.remove(); depois();
+      };
+    }
+    desenhar();
+  }
   function vistaNovo(){
     if (completando) return vistaGrade();
     guardarRascunho();
@@ -1976,11 +2018,7 @@ html[data-tema="dark"] .pq-resumo{background:var(--card)}
       corpo = '<b class="pq-t">Esse cliente vai receber a indenização agora?</b><span class="pq-s">É o dinheiro da ação anterior. Se for receber, já pegue a chave Pix: ela vai direto para o Financeiro do escritório.</span>' +
         '<div class="pq-esc"><button type="button" class="' + (pr === 'sim' ? 'sim' : '') + '" data-pix="sim"><svg viewBox="0 0 24 24"><use href="#i-ok"/></svg><div><b>Sim, vai receber agora</b><span>Informar a chave Pix</span></div></button>' +
         '<button type="button" class="' + (pr === 'nao' ? 'sim' : '') + '" data-pix="nao"><svg viewBox="0 0 24 24"><use href="#i-sair"/></svg><div><b>Não, ainda não</b><span>Segue sem chave Pix</span></div></button></div>' +
-        (pr === 'sim' ? '<div class="rot">Tipo da chave</div><div class="ident" role="group" aria-label="Tipo da chave Pix" style="flex-wrap:wrap">' +
-          [['cpf', 'CPF'], ['celular', 'Celular'], ['email', 'E-mail'], ['aleatoria', 'Aleatória']].map(function(t){ return '<button type="button" data-ptipo="' + t[0] + '" aria-pressed="' + (pt === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
-          '<label class="fone' + (pc.trim().length >= 3 ? '' : ' falta') + '" id="l-pix"><svg viewBox="0 0 24 24"><use href="#i-cadeado"/></svg><input id="pix" autocomplete="off" autocapitalize="none" placeholder="Chave Pix" value="' + esc(pc) + '"></label>' +
-          '<div class="rot">Titular da conta <span style="text-transform:none;font-weight:500">(só se não for o próprio cliente)</span></div>' +
-          '<label class="fone"><svg viewBox="0 0 24 24"><use href="#i-pessoa"/></svg><input id="pix-tit" autocomplete="off" autocapitalize="words" placeholder="Nome do titular" value="' + esc(ptit) + '"></label>' : '');
+        (pr === 'sim' && pc.trim() ? '<div class="pq-resumo" style="margin-top:14px"><div><small>Chave Pix</small><span>' + esc(({ cpf: 'CPF', celular: 'Celular', email: 'E-mail', aleatoria: 'Aleatória' })[pt] || 'Chave') + ': ' + esc(pc) + '</span><button type="button" id="pix-alt">Alterar</button></div><div><small>Recebe</small><span>' + (ptit ? esc(ptit) + ' (outra pessoa)' : 'O próprio cliente') + '</span></div></div>' : '');
       pode = pr === 'nao' || (pr === 'sim' && pc.trim().length >= 3);
     } else if (p === 'fim'){
       var tiradas = DOCS.filter(function(d){ return !d.oculto; });
@@ -1989,7 +2027,7 @@ html[data-tema="dark"] .pq-resumo{background:var(--card)}
           '<div><small>CPF</small><span>' + esc(cpfV) + (renov ? '<em class="pq-selo">Renovação</em>' : '<em class="pq-selo novo">Novo</em>') + '</span><button type="button" data-ir="cpf">Alterar</button></div>' +
           '<div><small>Nome</small><span>' + esc(nomeV) + '</span><button type="button" data-ir="nome">Alterar</button></div>' +
           '<div><small>Telefone</small><span>' + esc(foneV || '—') + '</span><button type="button" data-ir="fone">Alterar</button></div>' +
-          (renov ? '<div><small>Pix</small><span>' + (lsGet('campo_pix_resp') === 'sim' ? esc(lsGet('campo_pix_chave')) : 'Não vai receber agora') + '</span><button type="button" data-ir="pix">Alterar</button></div>' : '') +
+          (renov ? '<div><small>Pix</small><span>' + (lsGet('campo_pix_resp') === 'sim' ? esc(lsGet('campo_pix_chave')) + (lsGet('campo_pix_titular') ? '<br><small style="width:auto">Recebe: ' + esc(lsGet('campo_pix_titular')) + '</small>' : '') : 'Não vai receber agora') + '</span><button type="button" data-ir="pix">Alterar</button></div>' : '') +
         '</div>' +
         '<div class="rot">Documentos</div><div class="grid">' + tiradas.filter(function(d){ return !(d.k === 'cpf' && identidade === 'cin'); }).map(cartaoDoc).join('') + '</div>';
       botao = 'Enviar cadastro';
@@ -2067,10 +2105,8 @@ html[data-tema="dark"] .pq-resumo{background:var(--card)}
       seguir.onclick = avancar;
       if (!ef.value) setTimeout(function(){ ef.focus(); }, 50);
     } else if (p === 'pix'){
-      Array.prototype.forEach.call(document.querySelectorAll('[data-pix]'), function(b){ b.onclick = function(){ lsSet('campo_pix_resp', b.dataset.pix); if (b.dataset.pix === 'nao') return avancar(); if (!lsGet('campo_pix_chave') && (lsGet('campo_pix_tipo') || 'cpf') === 'cpf') lsSet('campo_pix_chave', cpfV); telaInicial(); setTimeout(function(){ if ($('pix')) $('pix').focus(); }, 50); }; });
-      Array.prototype.forEach.call(document.querySelectorAll('[data-ptipo]'), function(b){ b.onclick = function(){ var era = lsGet('campo_pix_tipo') || 'cpf'; lsSet('campo_pix_tipo', b.dataset.ptipo); var c = lsGet('campo_pix_chave'); if (b.dataset.ptipo === 'cpf' && !c) lsSet('campo_pix_chave', cpfV); else if (b.dataset.ptipo === 'celular' && (!c || era === 'cpf')) lsSet('campo_pix_chave', foneV); else if (era !== b.dataset.ptipo && (c === cpfV || c === foneV)) lsSet('campo_pix_chave', ''); telaInicial(); }; });
-      if ($('pix')){ $('pix').addEventListener('input', function(){ lsSet('campo_pix_chave', this.value); var ok = this.value.trim().length >= 3; $('l-pix').classList.toggle('falta', !ok); seguir.disabled = !ok; }); enter($('pix')); }
-      if ($('pix-tit')) $('pix-tit').addEventListener('input', function(){ lsSet('campo_pix_titular', this.value); });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-pix]'), function(b){ b.onclick = function(){ if (b.dataset.pix === 'nao'){ lsSet('campo_pix_resp', 'nao'); return avancar(); } balaoPix(cpfV, foneV, nomeV, avancar); }; });
+      if ($('pix-alt')) $('pix-alt').onclick = function(){ balaoPix(cpfV, foneV, nomeV, avancar); };
       seguir.onclick = avancar;
     } else if (p === 'fim'){
       seguir.onclick = enviar;
