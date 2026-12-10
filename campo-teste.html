@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="teste-versao" content="20261210180511">
+<meta name="teste-versao" content="20261210192448">
 <script>
 /* MODO TESTE do app de campo (campo-teste.html): nada sai do celular.
    Gerado por teste/montar-teste.py a partir do campo.html. Responde no lugar do servidor (Supabase, Google, ZapSign),
@@ -2146,8 +2146,16 @@ html[data-tema] body .rv-reg > b{display:block;margin-bottom:6px;font-size:13.5p
 html[data-tema] body .rv-reg div{margin-bottom:4px}
 html[data-tema] body .rv-reg div span{display:block;font-weight:600}
 html[data-tema] body .rv-reg code{display:block;margin-top:8px;font-size:10.5px;color:#555;overflow-wrap:anywhere}
+
+/* v7.8: assinatura com o celular deitado (a tela gira 90°; o celular continua travado em pé) */
+html[data-tema] body .ass-giro{display:flex;flex-direction:column;flex:1;min-height:0;width:100%}
+html[data-tema] body .ass-tela.deitada .ass-giro{position:fixed;top:50%;left:50%;flex:none;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center}
+html[data-tema] body .ass-tela.deitada .zs-cab{padding-top:6px;padding-bottom:6px}
+html[data-tema] body .ass-tela.deitada .ass-corpo{gap:8px;padding:8px 16px 10px;border-radius:20px 20px 0 0}
+html[data-tema] body .ass-tela.deitada .ass-quadro{min-height:0;max-height:none}
+html[data-tema] body .ass-tela.deitada .ass-corpo > p{margin:0 0 6px}
 </style>
-<script>try{var t=localStorage.getItem("campo_tema");if(!t)t="dark";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","light");}</script>
+<script>document.documentElement.setAttribute("data-tema","light");/* app sempre no modo claro (pedido do escritório, 10/12) */</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -2409,6 +2417,7 @@ html[data-tema] body .rv-reg code{display:block;margin-top:8px;font-size:10.5px;
     if (quem && quem.gestor) $('abas').classList.add('cinco');
     $('abas').addEventListener('click', function(e){ var b = e.target.closest('[data-aba]'); if (b) irPara(b.dataset.aba); });
     // modo claro / escuro (fica guardado no celular)
+    $('tema').hidden = true; $('tema').style.setProperty('display', 'none', 'important');   // sempre modo claro: sem botão de trocar
     $('tema').addEventListener('click', function(){
       var novo = document.documentElement.getAttribute('data-tema') === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-tema', novo);
@@ -3055,26 +3064,36 @@ html[data-tema] body .rv-reg code{display:block;margin-top:8px;font-size:10.5px;
   function abrirAssinatura(){
     var rogo = reciboDigital(), titA = rogo ? 'Assinatura a rogo' : 'Assinatura do cliente';
     var t = document.createElement('div'); t.className = 'ass-tela'; t.setAttribute('role', 'dialog'); t.setAttribute('aria-label', titA);
-    t.innerHTML = '<div class="zs-cab"><span class="pq-vago"></span><span class="pq-nav">' + titA + '</span><button type="button" class="pq-fechar" id="ass-x" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+    t.innerHTML = '<div class="ass-giro"><div class="zs-cab"><span class="pq-vago"></span><span class="pq-nav">' + titA + '</span><button type="button" class="pq-fechar" id="ass-x" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
       '<div class="ass-corpo"><p>' + (rogo ? esc(reciboRogo() || 'Quem assina a rogo') + ' assina pelo cliente, com o dedo, dentro do quadro.' : esc(lsGet('campo_nome') || 'O cliente') + ' assina com o dedo, dentro do quadro.') + '</p><div class="ass-quadro"><canvas></canvas><span class="ass-linha"></span><span class="ass-dica">Assine aqui</span></div>' +
-      '<div class="ass-botoes"><button type="button" class="ass-limpar" id="ass-limpar">Limpar</button><button type="button" class="ass-ok" id="ass-ok" disabled>Pronto</button></div></div>';
+      '<div class="ass-botoes"><button type="button" class="ass-limpar" id="ass-limpar">Limpar</button><button type="button" class="ass-ok" id="ass-ok" disabled>Pronto</button></div></div></div>';
     document.body.appendChild(t);
+    // celular em pé: a tela de assinatura gira (deitada), para a pessoa ter a largura toda para assinar; se o celular já estiver deitado, fica normal
+    var giro = t.querySelector('.ass-giro'), deitada = false;
+    function ajustarGiro(){
+      deitada = window.innerHeight > window.innerWidth; t.classList.toggle('deitada', deitada);
+      giro.style.width = deitada ? window.innerHeight + 'px' : ''; giro.style.height = deitada ? window.innerWidth + 'px' : '';
+    }
+    ajustarGiro();
     var q = t.querySelector('.ass-quadro'), cv = t.querySelector('canvas'), dica = t.querySelector('.ass-dica'), cx = null, riscou = false, ult = null, caixa = null, px = window.devicePixelRatio || 1;
-    function limpar(){ var b = q.getBoundingClientRect(); cv.width = Math.round(b.width * px); cv.height = Math.round(b.height * px); cx = cv.getContext('2d'); cx.setTransform(px, 0, 0, px, 0, 0); cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#111'; cx.fillStyle = '#111'; cx.lineWidth = 2.6; riscou = false; caixa = null; $('ass-ok').disabled = true; dica.hidden = false; }
+    function limpar(){ var b = { width: q.offsetWidth, height: q.offsetHeight }; cv.width = Math.round(b.width * px); cv.height = Math.round(b.height * px); cx = cv.getContext('2d'); cx.setTransform(px, 0, 0, px, 0, 0); cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#111'; cx.fillStyle = '#111'; cx.lineWidth = 2.6; riscou = false; caixa = null; $('ass-ok').disabled = true; dica.hidden = false; }
     limpar();
-    function ponto(e){ var b = cv.getBoundingClientRect(), p = { x: (e.clientX - b.left) * cv.width / px / b.width, y: (e.clientY - b.top) * cv.height / px / b.height };
+    function ponto(e){ var b = cv.getBoundingClientRect(), p = deitada ? { x: (e.clientY - b.top) * cv.width / px / b.height, y: (b.right - e.clientX) * cv.height / px / b.width } : { x: (e.clientX - b.left) * cv.width / px / b.width, y: (e.clientY - b.top) * cv.height / px / b.height };
       caixa = caixa ? { x0: Math.min(caixa.x0, p.x), y0: Math.min(caixa.y0, p.y), x1: Math.max(caixa.x1, p.x), y1: Math.max(caixa.y1, p.y) } : { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; return p; }
     cv.addEventListener('pointerdown', function(e){ e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch(x){} ult = ponto(e); cx.beginPath(); cx.arc(ult.x, ult.y, 1.3, 0, 7); cx.fill(); });
     cv.addEventListener('pointermove', function(e){ if (!ult) return; var p = ponto(e); cx.beginPath(); cx.moveTo(ult.x, ult.y); cx.lineTo(p.x, p.y); cx.stroke(); ult = p; if (!riscou){ riscou = true; $('ass-ok').disabled = false; dica.hidden = true; } });
     var soltar = function(){ ult = null; }; cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', soltar);
     $('ass-limpar').onclick = limpar;
-    $('ass-x').onclick = function(){ t.remove(); };
+    var girou = function(){ var d = deitada; ajustarGiro(); if (d !== deitada) limpar(); };
+    window.addEventListener('resize', girou);
+    var fechar = function(){ window.removeEventListener('resize', girou); t.remove(); };
+    $('ass-x').onclick = fechar;
     $('ass-ok').onclick = function(){
       // fundo branco (o PDF não tem transparência)
       // recorta só o que foi riscado (com folga), para a assinatura sair grande no recibo
       var mg = 14, x0 = Math.max(0, (caixa.x0 - mg) * px), y0 = Math.max(0, (caixa.y0 - mg) * px), x1 = Math.min(cv.width, (caixa.x1 + mg) * px), y1 = Math.min(cv.height, (caixa.y1 + mg) * px);
       var o = document.createElement('canvas'); o.width = Math.round(x1 - x0); o.height = Math.round(y1 - y0); var ox = o.getContext('2d'); ox.fillStyle = '#fff'; ox.fillRect(0, 0, o.width, o.height); ox.drawImage(cv, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
-      o.toBlob(function(bl){ fotos.recibo_ass = [{ blob: bl, w: o.width, h: o.height, url: URL.createObjectURL(bl) }]; delete fotos.recibo; lsSet('campo_recibo', ''); t.remove(); guardarRascunho(); telaInicial(); }, 'image/jpeg', 0.92);
+      o.toBlob(function(bl){ fotos.recibo_ass = [{ blob: bl, w: o.width, h: o.height, url: URL.createObjectURL(bl) }]; delete fotos.recibo; lsSet('campo_recibo', ''); fechar(); guardarRascunho(); telaInicial(); }, 'image/jpeg', 0.92);
     };
   }
   function sha256Hex(buf){ return crypto.subtle.digest('SHA-256', buf).then(function(h){ return Array.prototype.map.call(new Uint8Array(h), function(b){ return ('0' + b.toString(16)).slice(-2); }).join(''); }); }
@@ -3126,8 +3145,7 @@ html[data-tema] body .rv-reg code{display:block;margin-top:8px;font-size:10.5px;
         doc.setFontSize(8); doc.text(dig ? 'Foto do cliente' : 'Foto do cliente no momento do recebimento', M, y + fh + 4); doc.setTextColor(0);
         y += fh + 14;
         // registro de autenticidade
-        var reg = [['Assinatura', dig ? 'digital do cliente (foto) e assinatura a rogo de ' + rogo + ', com o dedo, na tela' : 'com o dedo, na tela do celular, na presença de ' + por], ['Data e hora', dataBR + ' às ' + horaBR + ' (horário de Manaus)'], ['Localização', loc.lat + ', ' + loc.lng + ' (precisão de ' + loc.prec + ' m, GPS)'], ['Aparelho', aparelho], ['Código', cod]];
-        if (dig) reg.splice(1, 0, ['Entregue por', por]);
+        var reg = [['Data e hora', dataBR + ' às ' + horaBR + ' (horário de Manaus)'], ['Localização', loc.lat + ', ' + loc.lng + ' (precisão de ' + loc.prec + ' m, GPS)'], ['Aparelho', aparelho], ['Código', cod]];
         var nota = doc.splitTextToSize('O código e o SHA-256 são calculados a partir dos dados deste recibo, da assinatura e da foto' + (dig ? ' e da digital' : '') + ': qualquer alteração muda o código. O código também fica registrado no sistema do escritório.', W - 2 * M - 12);
         var alt = 15 + reg.length * 6 + 4 + nota.length * 3.2 + 4;
         doc.setFillColor(244, 244, 245); doc.roundedRect(M, y, W - 2 * M, alt, 3, 3, 'F');
@@ -3163,6 +3181,7 @@ html[data-tema] body .rv-reg code{display:block;margin-top:8px;font-size:10.5px;
     var z = null; try { z = JSON.parse(lsGet('campo_zs') || 'null'); } catch(e){}
     return z && z.doc && z.cpf === lsGet('campo_cpf').replace(/\D/g, '') && !(fotos.procuracao && fotos.procuracao.length) ? z : null;
   }
+  var ZS_LIBERADA = false;   // procuração digital (ZapSign) ainda não liberada para os prospectadores: true quando o escritório liberar
   function zsLimpar(){ lsSet('campo_zs', ''); }
   /* ---------- cancelar o cadastro em andamento ---------- */
   var CAD_KEYS = ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf', 'campo_end_log', 'campo_end_num', 'campo_end_bai', 'campo_recibo', 'campo_recibo_valor', 'campo_recibo_gps', 'campo_uc', 'campo_uc_depois', 'campo_end_mudou', 'campo_recibo_modo', 'campo_recibo_rogo'];
@@ -3392,11 +3411,11 @@ html[data-tema] body .rv-reg code{display:block;margin-top:8px;font-size:10.5px;
           botao = 'Conferir assinatura'; icone = 'i-ok'; zsModo = 'conferir';
           pular = 'Tirar depois';
         } else {
-          var zsPode = p === 'procuracao' && navigator.onLine !== false && !!token;
+          var zsPode = ZS_LIBERADA && p === 'procuracao' && navigator.onLine !== false && !!token;
           if (p === 'procuracao'){
             // duas opções grandes: digital (ZapSign, precisa de internet) ou física (foto do papel)
             corpo += '<div class="pr-op">' +
-              '<button type="button" class="pr-bt" id="pr-digital"' + (zsPode ? '' : ' disabled') + '><span class="pr-ic"><svg viewBox="0 0 24 24"><use href="#i-pena"/></svg></span><b>Procuração digital</b><span>' + (zsPode ? 'O cliente assina aqui no celular, com selfie e foto do documento' : 'Precisa de internet. Sem sinal agora: use a física') + '</span></button>' +
+              '<button type="button" class="pr-bt" id="pr-digital"' + (zsPode ? '' : ' disabled') + '><span class="pr-ic"><svg viewBox="0 0 24 24"><use href="#i-pena"/></svg></span><b>Procuração digital</b><span>' + (!ZS_LIBERADA ? 'Ainda não está disponível. Use a procuração física' : zsPode ? 'O cliente assina aqui no celular, com selfie e foto do documento' : 'Precisa de internet. Sem sinal agora: use a física') + '</span></button>' +
               '<button type="button" class="pr-bt" id="pr-fisica"><span class="pr-ic"><svg viewBox="0 0 24 24"><use href="#i-cam"/></svg></span><b>Procuração física</b><span>Papel assinado à mão: tire a foto de cada folha</span></button></div>' +
               '<button type="button" class="pq-anexar zs-link" id="pq-anexar"><svg class="ic" viewBox="0 0 24 24"><use href="#i-clipe"/></svg>Anexar da galeria ou PDF</button>';
             semBotao = true; pular = 'Tirar depois';
@@ -3423,7 +3442,7 @@ html[data-tema] body .rv-reg code{display:block;margin-top:8px;font-size:10.5px;
     if ($('pq-anexar')) $('pq-anexar').onclick = function(){ anexar(docDe(p)); };
     if ($('zs-papel')) $('zs-papel').onclick = function(){ zsLimpar(); fotografar(docDe('procuracao')); };
     if ($('pr-fisica')) $('pr-fisica').onclick = function(){ zsLimpar(); fotografar(docDe('procuracao')); };
-    if ($('pr-digital')) $('pr-digital').onclick = function(){ zsCriar(); };
+    if ($('pr-digital')) $('pr-digital').onclick = function(){ if (ZS_LIBERADA) zsCriar(); };
     if ($('zs-abrir')) $('zs-abrir').onclick = function(){ zsAbrir(zsPend().url); };
     Array.prototype.forEach.call(document.querySelectorAll('[data-doc]'), function(b){ b.onclick = function(){ var d = docDe(b.dataset.doc); if (d.k === 'rg_frente') return rgFotos().length ? conferirRG() : escolher(d); if (fotos[d.k] && fotos[d.k].length) return conferir(d); escolher(d); }; });
     if ($('atribuir')) $('atribuir').onchange = function(){ lsSet('campo_atribuir', this.value); };
