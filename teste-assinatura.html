@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Assinatura (teste)</title>
+<style>body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#18181b;background:#f4f4f5}main{max-width:560px;margin:0 auto;padding:20px}
+.doc{background:#fff;border-radius:14px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.08)}h1{font-size:18px;margin:0 0 10px}small{color:#71717a}
+.aviso{background:#fef9c3;border-radius:10px;padding:10px 12px;margin:0 0 14px;font-size:14px}button{width:100%;height:52px;margin-top:16px;border:0;border-radius:12px;background:#111;color:#fff;font:600 17px system-ui,sans-serif}</style></head>
+<body><main><p class="aviso">Simulação do ZapSign (modo teste). No app de verdade, aqui abre a página do ZapSign com selfie e foto do documento.</p>
+<div class="doc"><h1>PROCURAÇÃO</h1><p>Outorgante: <b id="n"></b></p><p><small>Texto do modelo "PROCURAÇÃO AMBAR" com os dados do cliente preenchidos.</small></p></div>
+<button type="button" id="ok">Assinar (simulação)</button></main>
+<script>document.getElementById('n').textContent = new URLSearchParams(location.search).get('nome') || 'Cliente';
+parent.postMessage('zs-doc-loaded', '*');
+document.getElementById('ok').onclick = function(){ localStorage.setItem('teste:zs_teste', '1'); this.textContent = 'Assinado'; this.disabled = true; parent.postMessage('zs-doc-signed', '*'); };</script></body></html>
