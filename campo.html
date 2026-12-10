@@ -1695,6 +1695,66 @@ html[data-tema] body .hero .num{color:var(--lv-i1)!important}
 html[data-tema="dark"] body .pq-azul{border-bottom:1px solid var(--lv-l1)}
 html[data-tema="dark"] body.pq-foco .pq{border-top:1px solid var(--lv-l1);margin-top:-29px}
 html[data-tema="dark"] body .topo .logo,html[data-tema="dark"] body .topo .logo img{background:#fff!important}
+
+/* ==========================================================================
+   v6.2 · acabamento do preto (10/12/2026, "pode deixar mais bonito?")
+   cartão do painel como cartão de metal fosco, barra com a situação dos clientes,
+   folha do cadastro destacada do cabeçalho, entrada suave de cada etapa
+   ========================================================================== */
+html[data-tema="dark"]{--v6-folha:#141416;--v6-campo:#1f1f22;--lv-s1:#141416;--lv-s2:#1f1f22;--lv-l1:#26262a;--lv-l2:#38383d;--lv-luz-bg:#26262a}
+/* tons da situação: cinza claro → branco; verde só em ganharam */
+html[data-tema] body{--hb-prep:#d4d4d8;--hb-prot:#a1a1aa;--hb-marc:#52525b;--hb-ganh:#16a34a;--hb-fim:#e4e4e7}
+html[data-tema="dark"] body{--hb-prep:#3f3f46;--hb-prot:#71717a;--hb-marc:#d4d4d8;--hb-ganh:#4ade80;--hb-fim:#27272a}
+html[data-tema] body .kpi[data-ir="preparo"]{--c:var(--hb-prep)!important}
+html[data-tema] body .kpi[data-ir="protocolado"]{--c:var(--hb-prot)!important}
+html[data-tema] body .kpi[data-ir="marcada"]{--c:var(--hb-marc)!important}
+html[data-tema] body .kpi[data-ir="ganharam"]{--c:var(--hb-ganh)!important}
+html[data-tema] body .kpi small::before{background:var(--c)!important;border-radius:3px!important;width:10px!important;height:10px!important}
+html[data-tema] body .kpi b{font-weight:500!important}
+
+/* cartão do painel */
+html[data-tema] body .hero{padding:20px 20px 18px!important}
+html[data-tema="dark"] body .hero,html[data-tema="dark"] body .gp-faixa{background:linear-gradient(180deg,#1c1c1f,#131315)!important;border:1px solid #2a2a2e!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 20px 40px -20px rgba(0,0,0,.9)!important}
+html[data-tema] body .hero .num{font-size:64px!important;font-weight:500!important;letter-spacing:-.03em!important;line-height:1!important;margin:8px 0 16px!important;display:block}
+html[data-tema] body .hero-barra{display:flex;gap:3px;height:8px;margin:0 0 4px}
+html[data-tema] body .hero-barra i{min-width:8px;border-radius:999px}
+html[data-tema] body .hb-preparo{background:var(--hb-prep)}
+html[data-tema] body .hb-protocolado{background:var(--hb-prot)}
+html[data-tema] body .hb-marcada{background:var(--hb-marc)}
+html[data-tema] body .hb-ganharam{background:var(--hb-ganh)}
+html[data-tema] body .hb-fim{background:var(--hb-fim)}
+html[data-tema] body .hero .lin{margin-top:16px!important;padding-top:14px!important}
+html[data-tema] body .hero .lin b{font-size:22px!important;font-weight:500!important}
+
+/* listas e avisos do painel: cantos iguais aos do cartão */
+html[data-tema] body .kpis,html[data-tema] body .auds,html[data-tema] body .lista,html[data-tema] body .vazio{border-radius:20px!important}
+html[data-tema="dark"] body .kpis,html[data-tema="dark"] body .auds,html[data-tema="dark"] body .lista{background:var(--lv-s1)!important;border:1px solid var(--lv-l1)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)!important}
+html[data-tema] body .aviso-docs{background:var(--lv-s1)!important;border:1px solid var(--lv-l1)!important;box-shadow:var(--v6-sombra)!important}
+html[data-tema="dark"] body .aviso-docs{box-shadow:inset 0 1px 0 rgba(255,255,255,.05)!important}
+html[data-tema] body .aviso-docs .n{background:#f59e0b!important;color:#111!important;border-radius:12px!important}
+html[data-tema] body .rot{font-size:14px!important;font-weight:500!important;color:var(--lv-i2)!important}
+
+/* barra de baixo no escuro: grafite com fio de luz em cima */
+html[data-tema="dark"] body .abas{background:rgba(24,24,27,.92)!important;-webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important;border-color:#2e2e33!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 16px 36px -10px rgba(0,0,0,.9)!important}
+html:not([data-tema="dark"]) body .abas{background:rgba(255,255,255,.94)!important;-webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important}
+
+/* cadastro: folha com fio de luz na borda e entrada suave a cada etapa */
+html[data-tema="dark"] body.pq-foco .pq{border-top:0!important;margin-top:-28px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+html[data-tema="dark"] body .pq-azul{border-bottom:0!important}
+html:not([data-tema="dark"]) body.pq-foco .pq{box-shadow:0 -1px 0 rgba(255,255,255,.6)}
+html[data-tema] body .pq-azul .pq-t{font-size:30px!important;font-weight:500!important;letter-spacing:-.02em!important}
+html[data-tema] body .pq-azul .pq-etapa{text-transform:none}
+html[data-tema="dark"] body.pq-foco .pq .fone:focus-within{background:var(--v6-campo)!important;border-color:#e4e4e7!important;box-shadow:0 0 0 4px rgba(255,255,255,.08)!important}
+html:not([data-tema="dark"]) body.pq-foco .pq .fone:focus-within{box-shadow:0 0 0 4px rgba(17,18,20,.08)!important}
+html[data-tema="dark"] body .papel{background:#1c1c1f!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+html[data-tema] body .pq-res.renov{background:var(--lv-luz-bg)!important}
+html[data-tema] body .pq-res.novo{background:color-mix(in srgb,var(--lv-ok) 9%,var(--v6-campo))!important}
+@media (prefers-reduced-motion:no-preference){
+  html[data-tema] body.pq-foco .pq{animation:v6-sobe .32s cubic-bezier(.22,1,.36,1) both}
+  html[data-tema] body .pq-azul #pq-hd{animation:v6-aparece .32s cubic-bezier(.22,1,.36,1) both}
+}
+@keyframes v6-sobe{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes v6-aparece{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 </style>
 <script>try{var t=localStorage.getItem("campo_tema");if(!t)t="dark";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","light");}</script>
 </head>
@@ -2783,6 +2843,7 @@ html[data-tema="dark"] body .topo .logo,html[data-tema="dark"] body .topo .logo 
       '<div class="ola"><b>Painel</b><span>' + h.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }) +
         (atual ? ' · atualizado às ' + atual.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '') + '</span></div>' +
       '<div class="hero"><small>Clientes indicados por você</small><span class="num">' + cl.length + '</span>' +
+        (cl.length ? '<div class="hero-barra" aria-hidden="true">' + [['preparo', cont.preparo], ['protocolado', cont.protocolado], ['marcada', cont.marcada], ['ganharam', ganharam], ['fim', (cont.faltou || 0) + (cont.perdeu || 0)]].map(function(x){ return x[1] ? '<i class="hb-' + x[0] + '" style="flex:' + x[1] + '"></i>' : ''; }).join('') + '</div>' : '') +
         '<div class="lin"><span><b>' + (cont.marcada || 0) + '</b> com audiência marcada</span><span><b>' + ganharam + '</b> ganharam</span></div></div>' +
       '<div id="aviso-fila"></div>' +
       (comFalta.length ? '<button type="button" class="aviso-docs" data-ir="faltam"><span class="n">' + comFalta.length + '</span><span><b>' + (comFalta.length === 1 ? 'cliente com documento faltando' : 'clientes com documentos faltando') + '</b><small>Toque para ver quais e completar</small></span></button>' : '') +
