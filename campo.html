@@ -1755,6 +1755,16 @@ html[data-tema] body .pq-res.novo{background:color-mix(in srgb,var(--lv-ok) 9%,v
 }
 @keyframes v6-sobe{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes v6-aparece{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* aviso de atualização do aplicativo (APK) */
+html[data-tema] body .atualiza{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:rgba(0,0,0,.5)}
+html[data-tema] body .atualiza > div{width:100%;max-width:440px;padding:24px 20px 16px;border-radius:28px;background:var(--lv-s1);border:1px solid var(--lv-l1);box-shadow:0 24px 48px -12px rgba(0,0,0,.5);color:var(--lv-i1);animation:v6-sobe .32s cubic-bezier(.22,1,.36,1) both}
+html[data-tema] body .atualiza .at-ic{display:grid;place-items:center;width:48px;height:48px;margin-bottom:16px;border-radius:16px;background:var(--lv-hi);color:var(--lv-on)}
+html[data-tema] body .atualiza .at-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html[data-tema] body .atualiza b{display:block;font-size:22px;font-weight:600;letter-spacing:-.01em}
+html[data-tema] body .atualiza p{margin:8px 0 20px;font-size:15px;line-height:1.45;color:var(--lv-i2)}
+html[data-tema] body .atualiza .at-baixar{display:flex;align-items:center;justify-content:center;height:52px;border-radius:999px;background:var(--lv-hi);color:var(--lv-on);font-size:16px;font-weight:600;text-decoration:none}
+html[data-tema] body .atualiza .at-depois{display:block;width:100%;height:48px;margin-top:4px;border:0;background:none;color:var(--lv-i2);font:inherit;font-size:15px;font-weight:500}
 </style>
 <script>try{var t=localStorage.getItem("campo_tema");if(!t)t="dark";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","light");}</script>
 </head>
@@ -3834,11 +3844,24 @@ html[data-tema] body .pq-res.novo{background:color-mix(in srgb,var(--lv-ok) 9%,v
       if (aba !== 'painel') return irPara('painel');
       Pl.App.minimizeApp();
     });
-    if (Pl.App) Pl.App.addListener('resume', function(){ proximo(); carregarPainel(); sincronia(); });
-    // aviso de versão nova do aplicativo
-    fetch('https://thiagolitaiff22.github.io/controle-queda-energia/app/versao.json?' + Date.now()).then(function(r){ return r.json(); }).then(function(v){
-      if (v && v.versao > APP_VERSAO){ var b = document.createElement('a'); b.href = v.url; b.textContent = 'Nova versão do aplicativo: toque para baixar'; b.style.cssText = 'display:block;background:var(--acc);color:#fff;text-align:center;padding:10px;font-weight:700;text-decoration:none'; document.body.insertBefore(b, document.body.firstChild); }
-    }).catch(function(){});
+    if (Pl.App) Pl.App.addListener('resume', function(){ proximo(); carregarPainel(); sincronia(); avisoVersao(); });
+    // aviso de versão nova do aplicativo: cartão com "Baixar atualização"; "Agora não" adia 6 horas
+    // (versao.json é gravado pelo app/gerar-apk.sh; "obrigatoria": N tira o "Agora não" de quem está abaixo da versão N)
+    function avisoVersao(){
+      if (document.querySelector('.atualiza')) return;
+      fetch('https://thiagolitaiff22.github.io/controle-queda-energia/app/versao.json?' + Date.now()).then(function(r){ return r.json(); }).then(function(v){
+        if (!v || !(v.versao > APP_VERSAO) || document.querySelector('.atualiza')) return;
+        var obrig = v.obrigatoria && APP_VERSAO < v.obrigatoria, adiado = +lsGet('campo_atualiza_adiado') || 0;
+        if (!obrig && Date.now() - adiado < 6 * 3600e3) return;
+        var d = document.createElement('div'); d.className = 'atualiza'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Atualização do aplicativo');
+        d.innerHTML = '<div><span class="at-ic"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span>' +
+          '<b>Atualize o aplicativo</b><p>Tem uma versão nova do Luz de Volta (versão ' + v.versao + '). Baixe e instale por cima desta: os cadastros guardados no celular continuam.</p>' +
+          '<a class="at-baixar" href="' + esc(v.url) + '">Baixar atualização</a>' + (obrig ? '' : '<button type="button" class="at-depois">Agora não</button>') + '</div>';
+        document.body.appendChild(d);
+        var dp = d.querySelector('.at-depois'); if (dp) dp.onclick = function(){ lsSet('campo_atualiza_adiado', String(Date.now())); d.remove(); };
+      }).catch(function(){});
+    }
+    avisoVersao();
   }
 })();
 </script>
