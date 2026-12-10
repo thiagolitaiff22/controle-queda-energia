@@ -1493,6 +1493,194 @@ html[data-tema] body .pq-resumo button{color:var(--lv-luz-t)!important}
   html[data-tema] body .enviar{height:48px!important;min-height:48px!important}
   html[data-tema] body .vista.novo{padding-bottom:calc(140px + env(safe-area-inset-bottom))!important}
 }
+/* ==========================================================================
+   v5.1 · azul (10/12/2026, pedido do usuário): mais arredondado e com cara de sistema
+   fundo cinza-claro, cartões brancos com sombra leve, azul no botão, no progresso e na seleção
+   ========================================================================== */
+html:not([data-tema="dark"]){--lv-bg:#f2f4f8;--lv-s1:#ffffff;--lv-s2:#eef1f6;--lv-s3:#e2e7ef;--lv-l1:#e5e9f0;--lv-l2:#d5dbe5;--lv-i1:#0f172a;--lv-i2:#475569;--lv-i3:#64748b;--lv-hi:#2563eb;--lv-on:#ffffff;--lv-ok:#16a34a;--lv-red:#dc2626;--lv-luz:#2563eb;--lv-luz-t:#1d4ed8;--lv-luz-bg:#e8effe;--lv-papel:#ffffff;--lv-cartao:0 1px 2px rgba(15,23,42,.04),0 6px 20px -6px rgba(15,23,42,.08)}
+html[data-tema="dark"]{--lv-bg:#0e1117;--lv-s1:#161a22;--lv-s2:#1d222c;--lv-s3:#272d39;--lv-l1:#232936;--lv-l2:#323a49;--lv-i1:#eef2f8;--lv-i2:#a5afbf;--lv-i3:#808a9c;--lv-hi:#3b82f6;--lv-on:#ffffff;--lv-ok:#4ade80;--lv-red:#f87171;--lv-luz:#4f8ff7;--lv-luz-t:#8ab4ff;--lv-luz-bg:#18264a;--lv-papel:#e9eef6;--lv-cartao:none}
+html[data-tema] body .pp-lin{fill:#dde3ec}
+html[data-tema] body .pp-tit{fill:#94a3b8}
+html[data-tema] body .pp-bar{fill:#cbd5e1}
+html[data-tema] body .pp-ass{stroke:#1e293b}
+html[data-tema] body .pp-txt{fill:#64748b}
+
+/* cartões, listas e campos: cantos redondos e sombra leve */
+html[data-tema] body .pq-res,html[data-tema] body .pq-conf,html[data-tema] body .pq-foto,html[data-tema] body .kpis,html[data-tema] body .hero,html[data-tema] body .gp-faixa,html[data-tema] body .lista,html[data-tema] body .auds,html[data-tema] body .pp-lista,html[data-tema] body .eq-lista,html[data-tema] body .ag-linha,html[data-tema] body .pq-resumo{border-radius:20px!important;box-shadow:var(--lv-cartao)!important;border-color:transparent!important}
+html[data-tema="dark"] body .pq-res,html[data-tema="dark"] body .pq-conf,html[data-tema="dark"] body .pq-foto,html[data-tema="dark"] body .kpis,html[data-tema="dark"] body .lista,html[data-tema="dark"] body .auds{border-color:var(--lv-l1)!important}
+html[data-tema] body .pq .fone,html[data-tema] body .fone,html[data-tema] body .busca,html[data-tema] body .cli-sel,html[data-tema] body .atribuir select,html[data-tema] body .login .fone{border-radius:16px!important}
+html[data-tema] body .pq .fone{border-color:var(--lv-l1)!important;box-shadow:var(--lv-cartao)!important}
+html[data-tema] body .pq .fone:focus-within,html[data-tema] body .login .fone:focus-within{border-color:var(--lv-luz)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--lv-luz) 18%,transparent)!important}
+html[data-tema] body .papel{border-radius:20px!important;background:var(--lv-luz-bg)!important}
+html[data-tema="dark"] body .papel{background:var(--lv-s2)!important}
+html[data-tema] body .papel figcaption i{border-radius:4px}
+html[data-tema] body .pq-anexar,html[data-tema] body .pq-foto-a button{border-radius:999px!important;border-color:var(--lv-l2)!important}
+html[data-tema] body .pq-anexar{height:50px!important;color:var(--lv-luz-t)!important;font-weight:600!important;border-color:color-mix(in srgb,var(--lv-luz) 35%,transparent)!important;background:var(--lv-s1)!important}
+html[data-tema] body .pq-fotos img,html[data-tema] body .pq-doc .mini{border-radius:10px!important}
+
+/* botão principal azul, bem redondo */
+html[data-tema] body .enviar,html[data-tema] body .login .enviar,html[data-tema] body .pix-bal .salvar{border-radius:999px!important}
+html[data-tema] body .enviar:not([disabled]),html[data-tema] body .login .enviar:not([disabled]),html[data-tema] body .pix-bal .salvar:not(:disabled){background:var(--lv-hi)!important;color:#fff!important;box-shadow:0 8px 20px -8px color-mix(in srgb,var(--lv-hi) 70%,transparent)!important}
+html[data-tema] body .enviar:not([disabled]) svg{stroke:#fff!important}
+html[data-tema] body .enviar[disabled]{background:var(--lv-s3)!important;color:var(--lv-i3)!important;border:0!important}
+html[data-tema] body .barra{border-top:0!important;background:linear-gradient(color-mix(in srgb,var(--lv-bg) 0%,transparent),var(--lv-bg) 22%)!important}
+
+/* barra de baixo de sistema: ícone ativo numa pílula azul-clara */
+html[data-tema] body .abas{padding:8px 8px calc(8px + env(safe-area-inset-bottom))!important;border-top:0!important;box-shadow:0 -1px 0 var(--lv-l1),0 -8px 24px -12px rgba(15,23,42,.10)!important}
+html[data-tema] body .abas button{height:52px;gap:4px!important;color:var(--lv-i2)!important}
+html[data-tema] body .abas button::before{display:none!important}
+html[data-tema] body .abas button svg,html[data-tema] body .abas button[data-aba="novo"] svg{width:60px!important;height:32px!important;padding:5px 19px!important;border-radius:999px!important;background:none!important;color:currentColor!important;stroke:currentColor!important;transition:background-color .18s cubic-bezier(.22,1,.36,1)}
+html[data-tema] body .abas button[aria-current="true"]{color:var(--lv-luz-t)!important}
+html[data-tema] body .abas button[aria-current="true"] svg{background:var(--lv-luz-bg)!important}
+html[data-tema] body .abas button[data-aba="novo"]{color:var(--lv-luz-t)!important}
+html[data-tema] body .abas button[data-aba="novo"]:not([aria-current="true"]) svg{background:none!important}
+
+/* cadastro: etapas com barra azul redonda */
+html[data-tema] body .pq-trilha{gap:6px}
+html[data-tema] body .pq-trilha i{height:6px;border-radius:999px}
+html[data-tema] body .pq-trilha i.f,html[data-tema] body .pq-trilha i.a{background:var(--lv-luz)}
+html[data-tema] body .pq-volta{border-radius:999px!important;background:var(--lv-s1)!important;box-shadow:var(--lv-cartao)}
+html[data-tema] body .pq-t{font-weight:700!important;letter-spacing:-.02em!important}
+html[data-tema] body .pq-res.renov{background:var(--lv-luz-bg)!important}
+html[data-tema] body .pq-res.renov .pq-res-r{color:var(--lv-luz-t)!important}
+html[data-tema] body .pq-res.renov .pq-res-r i{background:var(--lv-luz)!important}
+html[data-tema] body .pq-res.novo{background:color-mix(in srgb,var(--lv-ok) 8%,var(--lv-s1))!important}
+html[data-tema] body .pq-res b{font-weight:700!important}
+html[data-tema] body .pq-selo{border-radius:999px!important;padding:3px 10px!important}
+html[data-tema] body .pq-lin button,html[data-tema] body .pq-doc .acao{color:var(--lv-luz-t)!important}
+html[data-tema] body .pq-lin .falta,html[data-tema] body .pq-doc small.falta{color:#d97706!important}
+html[data-tema="dark"] body .pq-lin .falta,html[data-tema="dark"] body .pq-doc small.falta{color:#fbbf24!important}
+
+/* escolhas em pílulas */
+html[data-tema] body .pq-num button,html[data-tema] body .ident button,html[data-tema] body .pix-bal .ops button{border-radius:999px!important}
+html[data-tema] body .pq-num button{height:56px}
+html[data-tema] body .pq-esc button{border-radius:20px!important;border-color:transparent!important;box-shadow:var(--lv-cartao)!important}
+html[data-tema] body .pq-esc button.sim{border-color:var(--lv-luz)!important}
+html[data-tema] body .pq-esc button.sim svg{color:var(--lv-luz)!important}
+html[data-tema] body .pix-bal > div{border-radius:24px 24px 0 0!important}
+html[data-tema] body .pix-bal .pb-x{border-radius:999px}
+html[data-tema] body .tela > div{border-radius:24px!important}
+html[data-tema] body .tela button{border-radius:999px!important}
+html[data-tema] body .tela button:not(.sec2){background:var(--lv-hi)!important;color:#fff!important;border:0!important}
+
+/* painel: cartão azul de destaque */
+html[data-tema] body .hero{background:linear-gradient(160deg,#2f6ff0,#1d4ed8)!important;color:#fff!important;border:0!important;box-shadow:0 14px 30px -14px rgba(29,78,216,.55)!important;padding:22px!important}
+html[data-tema="dark"] body .hero{background:linear-gradient(160deg,#2f6ff0,#1e40af)!important;box-shadow:none!important}
+html[data-tema] body .hero small,html[data-tema] body .hero .lin span{color:rgba(255,255,255,.82)!important}
+html[data-tema] body .hero .num,html[data-tema] body .hero .lin b{color:#fff!important}
+html[data-tema] body .hero .lin{border-top-color:rgba(255,255,255,.18)!important}
+html[data-tema] body .gp-faixa{background:linear-gradient(160deg,#2f6ff0,#1d4ed8)!important;color:#fff!important;border:0!important}
+html[data-tema] body .gp-faixa-t span,html[data-tema] body .gp-faixa-n span{color:rgba(255,255,255,.8)!important}
+html[data-tema] body .gp-faixa-n b{color:#fff!important}
+html[data-tema] body .gp-faixa-n button{border-left-color:rgba(255,255,255,.18)!important}
+html[data-tema] body .kpi{min-height:56px}
+html[data-tema] body .aviso-docs{border-radius:20px!important;background:#fff7e6!important;border:0!important;box-shadow:var(--lv-cartao)!important}
+html[data-tema="dark"] body .aviso-docs{background:#2a2112!important}
+html[data-tema] body .aviso-docs .n{background:#f59e0b!important;color:#fff!important;border-radius:12px!important}
+html[data-tema] body .tema{border-radius:999px!important}
+html[data-tema] body .topo .logo,html[data-tema] body .topo .logo img{border-radius:10px!important}
+html[data-tema] body .login-logo{border-radius:18px!important}
+html[data-tema] body .abas button[data-aba="novo"][aria-current="true"]{color:var(--lv-luz-t)!important;font-weight:600!important}
+html[data-tema] body .abas button[data-aba="novo"][aria-current="true"] svg{background:var(--lv-luz-bg)!important}
+/* ==========================================================================
+   v6 · azul de banco (10/12/2026): cadastro em tela cheia com a pergunta no cabeçalho azul
+   e uma folha clara por cima; painel e clientes com faixa azul e cartão branco sobre ela;
+   barra de baixo em cápsula flutuante com o Cadastrar em destaque
+   ========================================================================== */
+html:not([data-tema="dark"]){--v6-a1:#2563eb;--v6-a2:#1d4ed8;--v6-folha:#ffffff;--v6-campo:#f1f4f9;--v6-sombra:0 1px 2px rgba(15,23,42,.05),0 16px 36px -14px rgba(15,23,42,.22)}
+html[data-tema="dark"]{--v6-a1:#1e4bd2;--v6-a2:#1c3a96;--v6-folha:#0e1117;--v6-campo:#181d27;--v6-sombra:none}
+
+/* topo azul, igual ao cabeçalho */
+html[data-tema] body .topo{background:var(--v6-a1)!important;border-bottom:0!important;box-shadow:none!important;margin-bottom:0!important}
+html[data-tema] body .topo .quem b{color:#fff!important}
+html[data-tema] body .topo .quem span{color:rgba(255,255,255,.72)!important}
+html[data-tema] body .topo .logo,html[data-tema] body .topo .logo img{border-radius:10px!important;background:#fff!important}
+html[data-tema] body .sinc{color:rgba(255,255,255,.88)!important}
+html[data-tema] body .sinc i{box-shadow:0 0 0 3px rgba(255,255,255,.22)!important}
+html[data-tema] body .tema{background:rgba(255,255,255,.14)!important;border:0!important;color:#fff!important;border-radius:999px!important}
+
+/* painel e clientes: faixa azul que continua o topo, com o cartão por cima */
+html[data-tema] body[data-aba="painel"] .vista,html[data-tema] body[data-aba="clientes"] .vista,html[data-tema] body[data-aba="g-clientes"] .vista{position:relative;isolation:isolate}
+html[data-tema] body[data-aba="painel"] .vista::before,html[data-tema] body[data-aba="clientes"] .vista::before,html[data-tema] body[data-aba="g-clientes"] .vista::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:var(--v6-faixa,156px);background:linear-gradient(180deg,var(--v6-a1),var(--v6-a2));border-radius:0 0 32px 32px}
+html[data-tema] body[data-aba="clientes"] .vista,html[data-tema] body[data-aba="g-clientes"] .vista{--v6-faixa:92px}
+html[data-tema] body[data-aba="painel"] .ola{margin:4px 0 20px!important}
+html[data-tema] body[data-aba="painel"] .ola b{color:#fff!important;font-size:28px!important}
+html[data-tema] body[data-aba="painel"] .ola span{color:rgba(255,255,255,.76)!important}
+html[data-tema] body .hero,html[data-tema] body .gp-faixa{background:var(--lv-s1)!important;color:var(--lv-i1)!important;border:0!important;border-radius:24px!important;box-shadow:var(--v6-sombra)!important;padding:20px 20px 16px!important}
+html[data-tema="dark"] body .hero,html[data-tema="dark"] body .gp-faixa{border:1px solid var(--lv-l1)!important}
+html[data-tema] body .hero small,html[data-tema] body .hero .lin span,html[data-tema] body .gp-faixa-t span,html[data-tema] body .gp-faixa-n span{color:var(--lv-i2)!important}
+html[data-tema] body .hero .num{color:var(--lv-luz-t)!important;font-size:56px!important;line-height:1.05!important;font-weight:600!important}
+html[data-tema] body .hero .lin{border-top:1px solid var(--lv-l1)!important}
+html[data-tema] body .hero .lin b,html[data-tema] body .gp-faixa-n b{color:var(--lv-i1)!important}
+html[data-tema] body .gp-faixa-n button{border-left-color:var(--lv-l1)!important;color:var(--lv-i1)!important}
+html[data-tema] body .cli-resumo .gp-faixa-n button.on b{color:var(--lv-luz-t)!important;text-decoration:none!important}
+html[data-tema] body .cli-resumo .gp-faixa-n button.on span{color:var(--lv-luz-t)!important;font-weight:600!important}
+
+/* barra de baixo: cápsula flutuante, aba atual numa pílula, Cadastrar em azul cheio */
+html[data-tema] body .abas{left:16px!important;right:16px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;padding:6px!important;gap:4px;border-radius:999px!important;background:var(--lv-s1)!important;border:1px solid var(--lv-l1)!important;box-shadow:0 2px 6px rgba(15,23,42,.06),0 16px 36px -12px rgba(15,23,42,.28)!important}
+html[data-tema="dark"] body .abas{border-color:var(--lv-l2)!important;box-shadow:0 16px 36px -10px rgba(0,0,0,.7)!important}
+html[data-tema] body .abas button{height:56px!important;border-radius:999px!important;gap:3px!important;color:var(--lv-i2)!important;font-size:12px!important;font-weight:500!important;transition:background-color .18s cubic-bezier(.22,1,.36,1),color .18s cubic-bezier(.22,1,.36,1)}
+html[data-tema] body .abas button svg,html[data-tema] body .abas button[data-aba="novo"] svg{width:24px!important;height:24px!important;padding:0!important;border-radius:0!important;background:none!important;stroke-width:1.75!important}
+html[data-tema] body .abas button[aria-current="true"]{background:var(--lv-luz-bg)!important;color:var(--lv-luz-t)!important;font-weight:600!important}
+html[data-tema] body .abas button[aria-current="true"] svg{background:none!important}
+html[data-tema] body .abas button[data-aba="novo"],html[data-tema] body .abas button[data-aba="novo"][aria-current="true"]{background:none!important;color:var(--lv-luz-t)!important;font-weight:600!important}
+html[data-tema] body .abas button[data-aba="novo"] svg,html[data-tema] body .abas button[data-aba="novo"]:not([aria-current="true"]) svg,html[data-tema] body .abas button[data-aba="novo"][aria-current="true"] svg{width:48px!important;height:30px!important;padding:5px 14px!important;border-radius:999px!important;background:var(--lv-hi)!important;color:#fff!important;stroke:#fff!important;stroke-width:2.2!important}
+html[data-tema] body .abas .bolha{top:0!important;left:calc(50% + 14px)!important}
+html[data-tema] body:not(.pq-foco) .vista{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
+html[data-tema] body:not(.pq-foco) .vista.novo{padding-bottom:calc(188px + env(safe-area-inset-bottom))!important}
+html[data-tema] body:not(.pq-foco) .barra{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+
+/* cadastro em tela cheia: sem topo e sem barra de baixo, × para sair (fica salvo) */
+html[data-tema] body.pq-foco{background:var(--v6-folha)!important}
+html[data-tema] body.pq-foco .topo,html[data-tema] body.pq-foco .abas{display:none!important}
+html[data-tema] body.pq-foco .vista{padding:0 0 calc(112px + env(safe-area-inset-bottom))!important}
+html[data-tema] body .pq-azul{background:linear-gradient(180deg,var(--v6-a1),var(--v6-a2));color:#fff;padding:calc(8px + env(safe-area-inset-top)) var(--gxr,22px) 56px var(--gx,22px)}
+html[data-tema] body .pq-azul .pq-cab{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:8px;min-height:48px;margin:0 -6px 12px!important}
+html[data-tema] body .pq-azul .pq-volta,html[data-tema] body .pq-azul .pq-fechar{display:grid;place-items:center;width:40px;height:40px;margin:0!important;padding:0!important;border:0!important;border-radius:999px!important;background:rgba(255,255,255,.15)!important;color:#fff!important;box-shadow:none!important;transition:background-color .15s cubic-bezier(.22,1,.36,1)}
+html[data-tema] body .pq-azul .pq-volta:active,html[data-tema] body .pq-azul .pq-fechar:active{background:rgba(255,255,255,.26)!important}
+html[data-tema] body .pq-azul .pq-volta:focus-visible,html[data-tema] body .pq-azul .pq-fechar:focus-visible{outline:2px solid #fff;outline-offset:2px}
+html[data-tema] body .pq-azul .pq-volta svg,html[data-tema] body .pq-azul .pq-fechar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+html[data-tema] body .pq-nav{text-align:center;font-size:16px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-tema] body .pq-vago{width:40px;height:40px}
+html[data-tema] body .pq-azul .pq-trilha{display:flex;gap:4px;margin:0 0 24px}
+html[data-tema] body .pq-azul .pq-trilha i{flex:1;height:4px;border-radius:999px;background:rgba(255,255,255,.24)}
+html[data-tema] body .pq-azul .pq-trilha i.f,html[data-tema] body .pq-azul .pq-trilha i.a{background:#fff}
+html[data-tema] body .pq-azul .pq-etapa{display:block;margin:0 0 8px;font-size:13px;font-weight:500;color:rgba(255,255,255,.76)}
+html[data-tema] body .pq-azul .pq-etapa b{font-weight:600;color:#fff}
+html[data-tema] body .pq-azul .pq-t{color:#fff!important;font-size:28px!important;line-height:1.18!important;font-weight:600!important;letter-spacing:-.015em!important;margin:0 0 8px!important;text-wrap:balance}
+html[data-tema] body .pq-azul .pq-s{color:rgba(255,255,255,.84)!important;font-size:15px!important;line-height:1.45!important;margin:0!important}
+html[data-tema] body.pq-foco .pq{position:relative;margin-top:-28px;padding:28px var(--gxr,22px) 0 var(--gx,22px);background:var(--v6-folha);border-radius:28px 28px 0 0}
+
+/* campos e cartões dentro da folha: fundo cinza-azulado, sem sombra */
+html[data-tema] body.pq-foco .pq .fone{background:var(--v6-campo)!important;border:1.5px solid transparent!important;box-shadow:none!important;border-radius:16px!important}
+html[data-tema] body.pq-foco .pq .fone:focus-within{background:var(--v6-folha)!important;border-color:var(--lv-luz)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--lv-luz) 16%,transparent)!important}
+html[data-tema] body.pq-foco .pq-cid{background:none!important;border:1.5px dashed var(--lv-l2)!important;border-radius:16px!important}
+html[data-tema] body.pq-foco .pq-res,html[data-tema] body.pq-foco .pq-foto,html[data-tema] body.pq-foco .pq-resumo{box-shadow:none!important;border:0!important;border-radius:20px!important}
+html[data-tema] body.pq-foco .pq-res:not(.renov):not(.novo):not(.ruim),html[data-tema] body.pq-foco .pq-foto{background:var(--v6-campo)!important}
+html[data-tema] body.pq-foco .pq-foto-a button{background:var(--v6-folha)!important;border-color:var(--lv-l2)!important}
+html[data-tema] body.pq-foco .papel{border-radius:20px!important}
+html[data-tema] body.pq-foco .pq-esc button,html[data-tema] body.pq-foco .pq-num button,html[data-tema] body.pq-foco .pq .ident button,html[data-tema] body.pq-foco .pq .doc{background:var(--v6-campo)!important;border:1.5px solid transparent!important;box-shadow:none!important}
+html[data-tema] body.pq-foco .pq-esc button.sim,html[data-tema] body.pq-foco .pq-num button[aria-pressed="true"],html[data-tema] body.pq-foco .pq .ident button[aria-pressed="true"]{background:var(--lv-luz-bg)!important;border-color:var(--lv-luz)!important;color:var(--lv-luz-t)!important}
+html[data-tema] body.pq-foco .pq .doc.feito{border-color:color-mix(in srgb,var(--lv-ok) 45%,transparent)!important}
+/* confira e envie: lista corrida, linhas finas, sem caixa */
+html[data-tema] body.pq-foco .pq-conf{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;border-top:1px solid var(--lv-l1)!important;border-bottom:1px solid var(--lv-l1)!important}
+html[data-tema] body.pq-foco .pq-lin{padding:14px 0!important}
+html[data-tema] body.pq-foco .pq-doc{padding:12px 0!important}
+html[data-tema] body.pq-foco .pq-doc .mini{background:var(--v6-campo)!important}
+html[data-tema] body.pq-foco .pq-sec{margin-top:28px}
+/* barra do botão presa embaixo, sem a barra de abas */
+html[data-tema] body.pq-foco .barra{padding:12px var(--gxr,22px) calc(16px + env(safe-area-inset-bottom)) var(--gx,22px)!important;background:linear-gradient(color-mix(in srgb,var(--v6-folha) 0%,transparent),var(--v6-folha) 24%)!important;border-top:0!important}
+html[data-tema] body.pq-foco .enviar{height:56px!important;min-height:56px!important}
+@media (max-height:680px){
+  html[data-tema] body .pq-azul{padding-bottom:44px}
+  html[data-tema] body .pq-azul .pq-cab{min-height:40px;margin-bottom:8px!important}
+  html[data-tema] body .pq-azul .pq-trilha{margin-bottom:16px}
+  html[data-tema] body .pq-azul .pq-t{font-size:24px!important}
+  html[data-tema] body .pq-azul .pq-s{font-size:14px!important}
+  html[data-tema] body.pq-foco .pq{padding-top:24px}
+  html[data-tema] body.pq-foco .enviar{height:52px!important;min-height:52px!important}
+  html[data-tema] body.pq-foco .vista{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+}
 </style>
 <script>try{var t=localStorage.getItem("campo_tema");if(!t)t="dark";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","light");}</script>
 </head>
@@ -1517,6 +1705,7 @@ html[data-tema] body .pq-resumo button{color:var(--lv-luz-t)!important}
   <symbol id="i-som" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
   <symbol id="i-painel" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
   <symbol id="i-grupo" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.9-3.4 3.4-5.5 6.5-5.5s5.6 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.8 3 2.6 3.5 5.2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-novo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
   <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
@@ -1744,12 +1933,12 @@ html[data-tema] body .pq-resumo button{color:var(--lv-luz-t)!important}
         (quem && quem.gestor ?
           '<button type="button" data-aba="painel"><svg><use href="#i-painel"/></svg>Painel</button>' +
           '<button type="button" data-aba="clientes"><svg><use href="#i-grupo"/></svg>Clientes</button>' +
-          '<button type="button" data-aba="novo"><svg><use href="#i-novo"/></svg>Cadastrar<span class="bolha" id="bolha" hidden></span></button>' +
+          '<button type="button" data-aba="novo"><svg><use href="#i-plus"/></svg>Cadastrar<span class="bolha" id="bolha" hidden></span></button>' +
           '<button type="button" data-aba="pag"><svg><use href="#i-ok"/></svg>Pagamentos</button>' +
           '<button type="button" data-aba="equipe"><svg><use href="#i-pessoa"/></svg>Equipe</button>'
         :
           '<button type="button" data-aba="painel"><svg><use href="#i-painel"/></svg>Painel</button>' +
-          '<button type="button" data-aba="novo"><svg><use href="#i-novo"/></svg>Cadastrar<span class="bolha" id="bolha" hidden></span></button>' +
+          '<button type="button" data-aba="novo"><svg><use href="#i-plus"/></svg>Cadastrar<span class="bolha" id="bolha" hidden></span></button>' +
           '<button type="button" data-aba="clientes"><svg><use href="#i-grupo"/></svg>Clientes</button>') +
       '</nav>';
     if (quem && quem.gestor) $('abas').classList.add('cinco');
@@ -1778,7 +1967,8 @@ html[data-tema] body .pq-resumo button{color:var(--lv-luz-t)!important}
     Array.prototype.forEach.call(document.querySelectorAll('#abas [data-aba]'), function(b){ b.setAttribute('aria-current', b.dataset.aba === (aba === 'agenda' || aba === 'renovar' ? 'painel' : aba) ? 'true' : 'false'); });
     $('vista').className = 'vista' + (aba === 'novo' ? ' novo' : '');
     $('vista').onclick = null;   // cada aba põe o seu próprio clique
-    document.body.classList.toggle('na-novo', aba === 'novo');
+    document.body.classList.toggle('na-novo', aba === 'novo'); document.body.classList.remove('pq-foco');
+    document.body.setAttribute('data-aba', (quem && quem.gestor ? 'g-' : '') + aba);
     sincronia();
     if (aba === 'painel') return vistaPainel();
     if (aba === 'clientes') return vistaClientes();
@@ -2304,9 +2494,11 @@ html[data-tema] body .pq-resumo button{color:var(--lv-luz-t)!important}
       ident: [renov ? 'O cliente tem identidade atualizada?' : 'Tire a foto da identidade', renov ? 'Se tiver, tire a foto. Se não tiver, toque em "Não tem, pular".' : 'Escolha RG + CPF ou CIN e tire frente e verso.'],
       cliente: ['Tire a foto do cliente', 'Rosto de frente, na casa dele.']
     };
-    var cab = '<div class="pq-cab">' + (i > 0 ? '<button type="button" class="pq-volta" id="pq-volta" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>' : '') +
-        '<span class="pq-etapa">Etapa ' + (i + 1) + ' de ' + l.length + ' · <b>' + esc(NOME_PASSO[p] || '') + '</b></span></div>' +
-      '<div class="pq-trilha" aria-hidden="true">' + l.map(function(x, k){ return '<i' + (k < i ? ' class="f"' : k === i ? ' class="a"' : '') + '></i>'; }).join('') + '</div>';
+    var cab = '<div class="pq-cab">' + (i > 0 ? '<button type="button" class="pq-volta" id="pq-volta" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>' : '<span class="pq-vago"></span>') +
+        '<span class="pq-nav">' + (renov && i > 0 ? 'Renovação' : 'Cadastro') + '</span>' +
+        '<button type="button" class="pq-fechar" id="pq-fechar" aria-label="Sair do cadastro (fica salvo)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="pq-trilha" aria-hidden="true">' + l.map(function(x, k){ return '<i' + (k < i ? ' class="f"' : k === i ? ' class="a"' : '') + '></i>'; }).join('') + '</div>' +
+      '<span class="pq-etapa">Etapa ' + (i + 1) + ' de ' + l.length + ' · <b>' + esc(NOME_PASSO[p] || '') + '</b></span>';
     var corpo = '', botao = 'Continuar', icone = 'i-ok', pode = true, pular = '', tirar = false;
     if (p === 'cpf'){
       corpo = (quem && quem.gestor ? '<div class="rot" style="margin-top:0">Cadastro para</div><label class="fone atribuir" style="margin:0 0 18px"><svg viewBox="0 0 24 24"><use href="#i-pessoa"/></svg><select id="atribuir">' + prospsGestor().map(function(q){ return '<option value="' + esc(q.id) + '"' + (q.id === atribuidoA() ? ' selected' : '') + '>' + esc(q.nome) + (q.id === quem.prospId ? ' (eu)' : '') + '</option>'; }).join('') + '</select></label>' : '') +
@@ -2372,8 +2564,11 @@ html[data-tema] body .pq-resumo button{color:var(--lv-luz-t)!important}
         }
       }
     }
-    $('vista').innerHTML = '<div class="pq">' + cab + corpo + (pular ? '<button type="button" class="pq-pula" id="pq-pular">' + pular + '</button>' : '') + '</div>' +
+    document.body.classList.add('pq-foco');
+    $('vista').innerHTML = '<div class="pq-azul">' + cab + '<div id="pq-hd"></div></div><div class="pq">' + corpo + (pular ? '<button type="button" class="pq-pula" id="pq-pular">' + pular + '</button>' : '') + '</div>' +
       '<div class="barra"><button class="enviar" id="pq-seguir"' + (pode ? '' : ' disabled') + '><svg viewBox="0 0 24 24"><use href="#' + icone + '"/></svg>' + botao + '</button></div>';
+    var hd = $('pq-hd'); Array.prototype.forEach.call(document.querySelectorAll('.pq > .pq-t, .pq > .pq-s'), function(x){ hd.appendChild(x); });
+    if ($('pq-fechar')) $('pq-fechar').onclick = function(){ irPara('painel'); };
     var seguir = $('pq-seguir');
     function avancar(){ irPasso(l[Math.min(i + 1, l.length - 1)]); }
     if ($('pq-volta')) $('pq-volta').onclick = function(){ irPasso(l[i - 1]); };
