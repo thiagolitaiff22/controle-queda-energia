@@ -1773,6 +1773,21 @@ html[data-tema] body .zs-esp p{margin:6px 0 16px;font-size:14.5px;line-height:1.
 html[data-tema] body .zs-pulso{display:block;width:12px;height:12px;border-radius:50%;background:var(--lv-hi);box-shadow:0 0 0 6px color-mix(in srgb,var(--lv-hi) 14%,transparent)}
 html[data-tema] body .zs-sec{height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--lv-l2);background:var(--v6-folha,var(--lv-s1));color:var(--lv-i1);font:inherit;font-size:15px;font-weight:500}
 html[data-tema] body .pq-anexar.zs-link{height:44px!important;margin-top:4px;border:0!important;background:none!important;color:var(--lv-i2)!important;font-weight:500!important}
+
+/* assinatura do ZapSign dentro do app */
+html[data-tema] body .zs-tela{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;background:var(--v6-a1,#000)}
+html[data-tema] body .zs-cab{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 16px 12px;color:#fff}
+html[data-tema] body .zs-cab .pq-fechar{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:999px;background:rgba(255,255,255,.15);color:#fff}
+html[data-tema] body .zs-cab .pq-fechar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+html[data-tema] body .zs-cab .pq-nav{text-align:center;font-size:16px;font-weight:600;color:#fff}
+html[data-tema] body .zs-corpo{position:relative;flex:1;overflow:hidden;border-radius:28px 28px 0 0;background:#fff}
+html[data-tema] body .zs-corpo iframe{display:block;width:100%;height:100%;border:0;background:#fff}
+html[data-tema] body .zs-carrega{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;color:#52525b;background:#fff}
+html[data-tema] body .zs-feito{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;background:var(--v6-folha,#fff);color:var(--lv-i1)}
+html[data-tema] body .zs-feito .at-ic{display:grid;place-items:center;width:56px;height:56px;border-radius:999px;background:var(--lv-ok);color:#fff}
+html[data-tema] body .zs-feito .at-ic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+html[data-tema] body .zs-feito b{font-size:22px;font-weight:600}
+html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
 </style>
 <script>try{var t=localStorage.getItem("campo_tema");if(!t)t="dark";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","light");}</script>
 </head>
@@ -2583,28 +2598,46 @@ html[data-tema] body .pq-anexar.zs-link{height:44px!important;margin-top:4px;bor
     return fetch(CFG.url + '/functions/v1/zapsign', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
       .then(function(r){ return r.json().then(function(d){ if (!r.ok || d.erro) throw new Error(d.erro || ('erro ' + r.status)); return d; }); });
   }
-  function zsAbrir(url, janela){
-    if (!url){ if (janela) janela.close(); return; }
-    if (janela){ janela.location.href = url; return; }
-    if (APP){ var a = document.createElement('a'); a.href = url; document.body.appendChild(a); a.click(); a.remove(); }
-    else window.open(url, '_blank');
+  // assinatura dentro do app: a página do ZapSign embutida (com câmera para selfie e documento), no visual do cadastro
+  function zsAbrir(url){
+    if (!url || document.querySelector('.zs-tela')) return;
+    var t = document.createElement('div'); t.className = 'zs-tela'; t.setAttribute('role', 'dialog'); t.setAttribute('aria-label', 'Assinatura da procuração');
+    t.innerHTML = '<div class="zs-cab"><span class="pq-vago"></span><span class="pq-nav">Assinatura do cliente</span>' +
+      '<button type="button" class="pq-fechar" id="zs-fechar" aria-label="Fechar a assinatura"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="zs-corpo"><div class="zs-carrega">Abrindo a procuração…</div><iframe src="' + esc(url) + '" allow="camera; geolocation" title="Assinatura no ZapSign"></iframe></div>';
+    document.body.appendChild(t); document.body.classList.add('zs-aberto');
+    var fechar = function(){ window.removeEventListener('message', ouvir); t.remove(); document.body.classList.remove('zs-aberto'); };
+    var ouvir = function(e){
+      var d = e && e.data; if (typeof d !== 'string' && d && d.type) d = d.type;
+      if (d === 'zs-doc-loaded'){ var c = t.querySelector('.zs-carrega'); if (c) c.remove(); }
+      if (d === 'zs-doc-signed' || d === 'zs-signed-file-ready'){
+        var c2 = t.querySelector('.zs-corpo'); if (c2 && !t.querySelector('.zs-feito')) c2.insertAdjacentHTML('beforeend', '<div class="zs-feito"><span class="at-ic"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span><b>Assinado</b><p>Guardando a procuração assinada no cadastro…</p></div>');
+        zsEsperarPdf(0, fechar);
+      }
+    };
+    window.addEventListener('message', ouvir);
+    t.querySelector('iframe').addEventListener('load', function(){ setTimeout(function(){ var c = t.querySelector('.zs-carrega'); if (c) c.remove(); }, 1500); });
+    $('zs-fechar').onclick = function(){ fechar(); zsConferir(false); };
+  }
+  // depois de assinado, o PDF leva alguns segundos para ficar pronto no ZapSign
+  function zsEsperarPdf(n, fim){
+    zsConferir(false, function(ok){ if (ok || n >= 8){ fim(); if (!ok) telaInicial(); } else setTimeout(function(){ zsEsperarPdf(n + 1, fim); }, 2500); });
   }
   function zsCriar(){
     if (navigator.onLine === false) return alert('Sem internet agora. Tire a foto da procuração em papel.');
-    // no navegador a janela precisa abrir no toque (senão é bloqueada); no aplicativo o link abre no navegador do celular
-    var janela = APP ? null : window.open('about:blank', '_blank');
     var aviso = tela('<b>Preparando a procuração…</b><p>Montando o documento no ZapSign com os dados do cliente</p>');
     zsChamar({ acao: 'criar', cpf: lsGet('campo_cpf'), nome: lsGet('campo_nome'), endereco: lsGet('campo_endereco'), fone: telCerto(lsGet('campo_fone')) ? lsGet('campo_fone') : '' })
       .then(function(d){
         aviso.remove();
         lsSet('campo_zs', JSON.stringify({ doc: d.doc, url: d.url, cpf: lsGet('campo_cpf').replace(/\D/g, ''), em: Date.now() }));
-        telaInicial(); zsAbrir(d.url, janela);
+        telaInicial(); zsAbrir(d.url);
       })
-      .catch(function(e){ aviso.remove(); if (janela) janela.close(); alert('Não deu para abrir a assinatura: ' + e.message + '\n\nTire a foto da procuração em papel.'); });
+      .catch(function(e){ aviso.remove(); alert('Não deu para abrir a assinatura: ' + e.message + '\n\nTire a foto da procuração em papel.'); });
   }
   var zsOcupado = false;
-  function zsConferir(manual){
-    var z = zsPend(); if (!z || zsOcupado || navigator.onLine === false) return;
+  function zsConferir(manual, depois){
+    depois = depois || function(){};
+    var z = zsPend(); if (!z || zsOcupado || navigator.onLine === false) return depois(!z && !!(fotos.procuracao && fotos.procuracao.length));
     zsOcupado = true;
     var aviso = manual ? tela('<b>Conferindo a assinatura…</b>') : null;
     zsChamar({ acao: 'status', doc: z.doc }).then(function(d){
@@ -2614,12 +2647,13 @@ html[data-tema] body .pq-anexar.zs-link{height:44px!important;margin-top:4px;bor
         fotos.procuracao = [{ pdf: true, zapsign: true, blob: new Blob([u], { type: 'application/pdf' }), nome: d.nome || 'PROCURAÇÃO ASSINADA ZAPSIGN.pdf' }];
         zsLimpar(); guardarRascunho();
         if (aba === 'novo' && passoAtual() === 'procuracao') telaInicial();
-        return;
+        return depois(true);
       }
+      depois(false);
       if (manual) alert(d.status === 'recusado' ? 'O cliente recusou a assinatura. Use a procuração em papel.' : 'O cliente ainda não terminou de assinar. Abra a assinatura de novo se precisar.');
-    }).catch(function(e){ zsOcupado = false; if (aviso) aviso.remove(); if (manual) alert('Não deu para conferir agora: ' + e.message); });
+    }).catch(function(e){ zsOcupado = false; if (aviso) aviso.remove(); depois(false); if (manual) alert('Não deu para conferir agora: ' + e.message); });
   }
-  document.addEventListener('visibilitychange', function(){ if (!document.hidden && aba === 'novo') zsConferir(false); });
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && aba === 'novo' && !document.querySelector('.zs-tela')) zsConferir(false); });
   function vistaNovo(){
     if (completando) return vistaGrade();
     guardarRascunho();
@@ -2629,7 +2663,7 @@ html[data-tema] body .pq-anexar.zs-link{height:44px!important;margin-top:4px;bor
     if (p !== 'cpf' && cpfCerto(cpfD0) && cpfConf.v !== cpfD0 && navigator.onLine !== false) checarCpf(cpfD0).then(function(){ if (aba === 'novo' && !completando && cpfConf.v === cpfD0 && !document.querySelector('.pix-bal, .ver, .rec, .cam, .tela')) telaInicial(); });
     var cpfV = lsGet('campo_cpf'), nomeV = lsGet('campo_nome'), foneV = mascaraTel(lsGet('campo_fone')) === '+55 ' ? '' : mascaraTel(lsGet('campo_fone'));
     var tituloDoc = {
-      procuracao: navigator.onLine !== false && token ? ['Assinatura da procuração' + (renov ? ' atualizada' : ''), 'O cliente assina aqui no celular, com selfie e foto do documento. Sem internet, tire a foto da procuração em papel.'] : ['Tire a foto da procuração' + (renov ? ' atualizada' : ''), 'Assinada pelo cliente. Se tiver mais de uma folha, tire uma de cada vez.'],
+      procuracao: navigator.onLine !== false && token ? ['Assinatura da procuração' + (renov ? ' atualizada' : ''), 'O cliente assina aqui no app, com selfie e foto do documento. Sem internet, tire a foto da procuração em papel.'] : ['Tire a foto da procuração' + (renov ? ' atualizada' : ''), 'Assinada pelo cliente. Se tiver mais de uma folha, tire uma de cada vez.'],
       luz: ['Tire a foto do talão de luz atualizado', 'Na foto tem que aparecer o gráfico de consumo e o número da UC.'],
       ident: [renov ? 'O cliente tem identidade atualizada?' : 'Tire a foto da identidade', renov ? 'Se tiver, tire a foto. Se não tiver, toque em "Não tem, pular".' : 'Escolha RG + CPF ou CIN e tire frente e verso.'],
       cliente: ['Tire a foto do cliente', 'Rosto de frente, na casa dele.']
@@ -2699,8 +2733,8 @@ html[data-tema] body .pq-anexar.zs-link{height:44px!important;margin-top:4px;bor
             '<span class="pq-foto-a"><button type="button" id="pq-ver">Ver foto</button>' + (dP.multi ? '<button type="button" id="pq-mais">Outra folha</button>' : '') + '</span></div></div>';
         } else if (p === 'procuracao' && zsPend()){
           var zp = zsPend();
-          corpo += '<div class="zs-esp"><span class="zs-pulso" aria-hidden="true"></span><b>Esperando o cliente assinar</b><p>A assinatura abriu no navegador. Quando o cliente terminar, volte para o app: a procuração assinada entra sozinha.</p>' +
-            '<button type="button" class="zs-sec" id="zs-abrir">Abrir a assinatura de novo</button></div>' +
+          corpo += '<div class="zs-esp"><span class="zs-pulso" aria-hidden="true"></span><b>Assinatura não terminou</b><p>A procuração já está pronta no ZapSign. Abra de novo para o cliente terminar de assinar.</p>' +
+            '<button type="button" class="zs-sec" id="zs-abrir">Abrir a assinatura</button></div>' +
             '<button type="button" class="pq-anexar" id="zs-papel"><svg class="ic" viewBox="0 0 24 24"><use href="#i-cam"/></svg>Usar procuração em papel</button>';
           botao = 'Conferir assinatura'; icone = 'i-ok'; zsModo = 'conferir';
           pular = 'Tirar depois';
