@@ -1681,6 +1681,20 @@ html[data-tema] body.pq-foco .enviar{height:56px!important;min-height:56px!impor
   html[data-tema] body.pq-foco .enviar{height:52px!important;min-height:52px!important}
   html[data-tema] body.pq-foco .vista{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
 }
+/* ==========================================================================
+   v6.1 · preto (10/12/2026, pedido do usuário: "modo preto mesmo, sem azul")
+   o azul vira preto e grafite; no escuro o botão principal é branco com texto preto
+   ========================================================================== */
+html:not([data-tema="dark"]){--v6-a1:#111214;--v6-a2:#0b0c0d;--lv-hi:#111214;--lv-on:#ffffff;--lv-luz:#111214;--lv-luz-t:#111214;--lv-luz-bg:#eceef1;--v6-campo:#f2f3f5;--lv-bg:#f4f4f5;--lv-s2:#f0f0f2;--lv-s3:#e4e4e7;--lv-l1:#e7e7ea;--lv-l2:#d4d4d8;--lv-i1:#0f0f10;--lv-i2:#52525b;--lv-i3:#71717a}
+html[data-tema="dark"]{--v6-a1:#000000;--v6-a2:#000000;--v6-folha:#111111;--v6-campo:#1c1c1e;--lv-bg:#000000;--lv-s1:#121212;--lv-s2:#1c1c1e;--lv-s3:#2a2a2d;--lv-l1:#232325;--lv-l2:#343437;--lv-i1:#f4f4f5;--lv-i2:#a1a1aa;--lv-i3:#7c7c84;--lv-hi:#f4f4f5;--lv-on:#0a0a0a;--lv-luz:#f4f4f5;--lv-luz-t:#f4f4f5;--lv-luz-bg:#242426;--lv-papel:#ececee}
+html[data-tema] body .enviar:not([disabled]),html[data-tema] body .login .enviar:not([disabled]),html[data-tema] body .pix-bal .salvar:not(:disabled),html[data-tema] body .tela button:not(.sec2){background:var(--lv-hi)!important;color:var(--lv-on)!important;box-shadow:none!important}
+html[data-tema] body .enviar:not([disabled]) svg,html[data-tema] body .login .enviar:not([disabled]) svg{stroke:var(--lv-on)!important}
+html[data-tema] body .abas button[data-aba="novo"] svg,html[data-tema] body .abas button[data-aba="novo"]:not([aria-current="true"]) svg,html[data-tema] body .abas button[data-aba="novo"][aria-current="true"] svg{background:var(--lv-hi)!important;color:var(--lv-on)!important;stroke:var(--lv-on)!important}
+html[data-tema] body .abas button[aria-current="true"],html[data-tema] body .abas button[data-aba="novo"],html[data-tema] body .abas button[data-aba="novo"][aria-current="true"]{color:var(--lv-i1)!important}
+html[data-tema] body .hero .num{color:var(--lv-i1)!important}
+html[data-tema="dark"] body .pq-azul{border-bottom:1px solid var(--lv-l1)}
+html[data-tema="dark"] body.pq-foco .pq{border-top:1px solid var(--lv-l1);margin-top:-29px}
+html[data-tema="dark"] body .topo .logo,html[data-tema="dark"] body .topo .logo img{background:#fff!important}
 </style>
 <script>try{var t=localStorage.getItem("campo_tema");if(!t)t="dark";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","light");}</script>
 </head>
