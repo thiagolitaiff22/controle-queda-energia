@@ -1788,6 +1788,43 @@ html[data-tema] body .zs-feito .at-ic{display:grid;place-items:center;width:56px
 html[data-tema] body .zs-feito .at-ic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 html[data-tema] body .zs-feito b{font-size:22px;font-weight:600}
 html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
+
+/* recibo do dinheiro (renovação) */
+html[data-tema] body .rc-folha{margin:0 0 14px;padding:20px 18px 18px;border-radius:20px;background:#fff;color:#18181b;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+html[data-tema] body .rc-folha small{display:block;font-size:13px;font-weight:600;color:#71717a}
+html[data-tema] body .rc-folha .rc-valor{display:block;margin:4px 0 12px;font-size:32px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:#18181b}
+html[data-tema] body .rc-folha p{margin:0;font-size:15px;line-height:1.55;color:#3f3f46}
+html[data-tema] body .rc-folha .nw{white-space:nowrap}
+html[data-tema] body .rc-folha p b{font-weight:600;color:#18181b}
+html[data-tema] body .rc-folha .rc-v{display:flex;align-items:center;gap:10px;margin:0 0 14px;background:#f4f4f5;border-color:transparent;color:#18181b}
+html[data-tema] body .rc-folha .rc-v span{flex:none;font-size:13px;color:#71717a}
+html[data-tema] body .rc-folha .rc-v input{color:#18181b;font-size:18px;font-variant-numeric:tabular-nums}
+html[data-tema] body .rc-itens .pq-doc .mini img{object-fit:cover;background:#fff}
+html[data-tema] body .rc-itens .pq-doc .mini img.ass{object-fit:contain;padding:6px;box-sizing:border-box}
+html[data-tema="light"] body .rc-folha{border:1px solid rgba(0,0,0,.08);box-shadow:none}
+html[data-tema] body .rc-pronto{display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 20px 20px;border-radius:20px;background:var(--v6-campo,var(--lv-s2))}
+html[data-tema] body .rc-pronto .at-ic{display:grid;place-items:center;width:52px;height:52px;border-radius:999px;background:var(--lv-ok);color:#fff}
+html[data-tema] body .rc-pronto .at-ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+html[data-tema] body .rc-pronto > b{margin-top:14px;font-size:20px;font-weight:600;color:var(--lv-i1)}
+html[data-tema] body .rc-pronto p{margin:4px 0 14px;font-size:15px;color:var(--lv-i2);font-variant-numeric:tabular-nums}
+html[data-tema] body .rc-mini{display:flex;gap:10px;justify-content:center;margin-bottom:14px}
+html[data-tema] body .rc-mini img{height:84px;border-radius:12px;background:#fff;object-fit:cover}
+html[data-tema] body .rc-mini img.ass{width:150px;object-fit:contain;padding:4px}
+html[data-tema] body .rc-cod{display:block;margin-bottom:16px;font-size:13px;color:var(--lv-i2)}
+html[data-tema] body .rc-cod b{display:block;margin-top:2px;font:600 15px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;color:var(--lv-i1)}
+html[data-tema] body .ass-tela{position:fixed;inset:0;z-index:56;display:flex;flex-direction:column;background:var(--v6-a1,#000)}
+html[data-tema] body .ass-corpo{flex:1;display:flex;flex-direction:column;gap:14px;padding:20px 16px calc(16px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:var(--v6-folha,var(--lv-s1))}
+html[data-tema] body .ass-corpo p{margin:0;font-size:15px;color:var(--lv-i2)}
+html[data-tema] body .ass-quadro{position:relative;flex:1;min-height:220px;max-height:420px;border-radius:18px;background:#fff;border:1px solid rgba(0,0,0,.08);overflow:hidden}
+html[data-tema] body .ass-quadro canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:2}
+html[data-tema] body .ass-linha{position:absolute;left:24px;right:24px;bottom:30%;border-top:1.5px dashed #a1a1aa}
+html[data-tema] body .ass-dica{position:absolute;left:24px;bottom:calc(30% + 10px);font-size:14px;color:#a1a1aa;pointer-events:none}
+html[data-tema] body .ass-dica[hidden]{display:none}
+html[data-tema] body .ass-botoes{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+html[data-tema] body .ass-botoes button{height:56px;border-radius:18px;font:inherit;font-size:17px;font-weight:600}
+html[data-tema] body .ass-limpar{border:1px solid var(--lv-l2,rgba(127,127,127,.3));background:none;color:var(--lv-i1)}
+html[data-tema] body .ass-ok{border:0;background:var(--lv-hi);color:var(--lv-on)}
+html[data-tema] body .ass-ok:disabled{opacity:.4}
 </style>
 <script>try{var t=localStorage.getItem("campo_tema");if(!t)t="dark";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","light");}</script>
 </head>
@@ -1854,7 +1891,7 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
     });
   }
   // formato do enquadramento: cartão (RG/CPF, deitado), folha (A4, em pé) ou rosto (oval)
-  var MOLDURA = { procuracao: 'folha', rg_frente: 'cartao', rg_verso: 'cartao', luz: 'folha', cpf: 'cartao', arogo: 'cartao', outro: 'folha', cliente: 'livre' };
+  var MOLDURA = { procuracao: 'folha', rg_frente: 'cartao', rg_verso: 'cartao', luz: 'folha', cpf: 'cartao', arogo: 'cartao', outro: 'folha', cliente: 'livre', recibo_foto: 'livre' };
   // talão: a IA lê o endereço e a UC desta foto
   var DICA_LUZ = 'Talão inteiro: tem que aparecer o gráfico de consumo e o número da UC no canto de cima';
   var DICA = { cartao: 'Coloque o documento dentro do quadro e segure firme', folha: 'Coloque a folha inteira dentro do quadro e segure firme', livre: 'Rosto do cliente dentro do círculo' };
@@ -2404,7 +2441,7 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
     if (cpfConf.v === d) return Promise.resolve(cpfConf.dup);
     return fetch(CFG.url + '/rest/v1/rpc/campo_cpf_cadastrado', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: token, p_cpf: d }) })
       .then(function(r){ return r.ok ? r.json() : false; }).catch(function(){ return false; })
-      .then(function(x){ cpfConf = { v: d, renov: !!(x && x.renovacao && !x.bloqueado), dup: !!(x && x.bloqueado), libera: x && x.liberaEm ? String(x.liberaEm).slice(0, 10).split('-').reverse().join('/') : '', nome: (x && x.nome) || '', tel: (x && x.telefone) || '', end: (x && x.endereco) || '', ok: !!x }; if (x) lsSet('campo_cpfconf', JSON.stringify(cpfConf)); return cpfConf.dup; });
+      .then(function(x){ cpfConf = { v: d, renov: !!(x && x.renovacao && !x.bloqueado), dup: !!(x && x.bloqueado), libera: x && x.liberaEm ? String(x.liberaEm).slice(0, 10).split('-').reverse().join('/') : '', nome: (x && x.nome) || '', tel: (x && x.telefone) || '', end: (x && x.endereco) || '', proc: (x && x.processo) || '', valor: (x && Number(x.valorReceber)) || 0, ok: !!x }; if (x) lsSet('campo_cpfconf', JSON.stringify(cpfConf)); return cpfConf.dup; });
   }
   function avisoCpf(dup){
     var l = $('l-cpf'); if (!l) return;
@@ -2496,7 +2533,7 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
 
   /* ---------- novo cadastro por perguntas: CPF → nome → telefone → endereço → fotos → conferir e enviar ---------- */
   function docDe(k){ return DOCS.filter(function(x){ return x.k === k; })[0]; }
-  var NOME_PASSO = { cpf: 'CPF', nome: 'Nome', fone: 'Telefone', endereco: 'Endereço', procuracao: 'Procuração', luz: 'Talão de luz', ident: 'Identidade', cliente: 'Foto do cliente', pix: 'Recebimento', fim: 'Conferir e enviar' };
+  var NOME_PASSO = { cpf: 'CPF', nome: 'Nome', fone: 'Telefone', endereco: 'Endereço', procuracao: 'Procuração', luz: 'Talão de luz', ident: 'Identidade', cliente: 'Foto do cliente', pix: 'Recebimento', recibo: 'Recibo', fim: 'Conferir e enviar' };
   // o documento desenhado como ele é de verdade: a folha da procuração, o talão com a UC e o gráfico, o retrato do cliente
   function papel(k){
     var linhas = function(y0, n, larg){ var h = ''; for (var i = 0; i < n; i++) h += '<rect class="pp-lin" x="18" y="' + (y0 + i * 9) + '" width="' + larg[i % larg.length] + '" height="3" rx="1.5"/>'; return h; };
@@ -2531,6 +2568,7 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
   function passosCad(){
     var p = ['cpf', 'nome', 'fone', 'endereco', 'procuracao', 'luz', 'ident', 'cliente'];
     if (renovAgora()) p.push('pix');   // renovação: pergunta se vai receber a indenização da ação anterior agora
+    if (ehDinheiro()) p.push('recibo');   // recebeu em dinheiro: recibo assinado com o dedo + foto
     return p.concat(['fim']);
   }
   function passoAtual(){ var p = lsGet('campo_passo'), l = passosCad(); return l.indexOf(p) >= 0 ? p : 'cpf'; }
@@ -2580,12 +2618,113 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
       var ec = $('pb-chave'); if (ec) ec.addEventListener('input', function(){ if (tipo === 'cpf') this.value = mascaraCPF(this.value); else if (tipo === 'celular') this.value = mascaraTel(this.value); chave = this.value; $('pb-ok').disabled = !ok(); });
       var et = $('pb-tit'); if (et) et.addEventListener('input', function(){ tit = this.value; $('pb-ok').disabled = !ok(); });
       $('pb-ok').onclick = function(){
-        lsSet('campo_pix_resp', 'sim'); lsSet('campo_pix_forma', forma); if (forma === 'dinheiro'){ b.remove(); return depois(); }
+        lsSet('campo_pix_resp', 'sim'); lsSet('campo_pix_forma', forma); if (forma === 'dinheiro'){ b.remove(); return depois(); } reciboLimpar();
         lsSet('campo_pix_tipo', tipo); lsSet('campo_pix_chave', chave.trim()); lsSet('campo_pix_titular', terceiro ? nomeBonito(tit.replace(/\s+/g, ' ').trim()) : '');
         b.remove(); depois();
       };
     }
     desenhar();
+  }
+  /* ---------- recibo do dinheiro (renovação): assinatura com o dedo + foto do cliente, PDF com registro de autenticidade (funciona sem internet) ---------- */
+  var DOC_RECIBO_FOTO = { k: 'recibo_foto', t: 'Foto do cliente no recibo', s: '', ic: 'i-pessoa', fala: 'Tire uma foto do rosto do cliente, de frente, na hora em que recebe o dinheiro.' };
+  function ehDinheiro(){ return renovAgora() && lsGet('campo_pix_resp') === 'sim' && lsGet('campo_pix_forma') === 'dinheiro'; }
+  function reciboInfo(){ var r = null; try { r = JSON.parse(lsGet('campo_recibo') || 'null'); } catch(e){} return r && fotos.recibo && fotos.recibo.length ? r : null; }
+  function reciboLimpar(){ delete fotos.recibo; delete fotos.recibo_ass; delete fotos.recibo_foto; lsSet('campo_recibo', ''); lsSet('campo_recibo_valor', ''); }
+  function brlR(v){ return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/ /g, ' '); }
+  // valor a entregar: o do escritório (ação anterior); sem ele (sem internet), o que o prospectador digitou
+  function reciboValorServ(){ return cpfConf.v === lsGet('campo_cpf').replace(/\D/g, '') && Number(cpfConf.valor) > 0 ? Number(cpfConf.valor) : 0; }
+  function reciboValor(){ return reciboValorServ() || (Number(String(lsGet('campo_recibo_valor')).replace(/\D/g, '')) || 0) / 100; }
+  function reciboProc(){ return cpfConf.v === lsGet('campo_cpf').replace(/\D/g, '') ? String(cpfConf.proc || '').trim() : ''; }
+  function porExtenso(v){
+    var U = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'catorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
+    var D = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
+    var C = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
+    function ate999(n){ if (n === 100) return 'cem'; var c = Math.floor(n / 100), r = n % 100, p = []; if (c) p.push(C[c]); if (r) p.push(r < 20 ? U[r] : D[Math.floor(r / 10)] + (r % 10 ? ' e ' + U[r % 10] : '')); return p.join(' e '); }
+    function inteiro(n){
+      var mi = Math.floor(n / 1e6), mil = Math.floor(n % 1e6 / 1000), r = n % 1000, p = [];
+      if (mi) p.push(mi === 1 ? 'um milhão' : ate999(mi) + ' milhões');
+      if (mil) p.push(mil === 1 ? 'mil' : ate999(mil) + ' mil');
+      if (r) p.push(ate999(r));
+      return p.length > 1 && r && (r < 100 || r % 100 === 0) ? p.slice(0, -1).join(' ') + ' e ' + p[p.length - 1] : p.join(' ');
+    }
+    var re = Math.floor(v + 1e-9), ce = Math.round((v - re) * 100), t = [];
+    if (re) t.push(inteiro(re) + (re === 1 ? ' real' : re % 1e6 === 0 ? ' de reais' : ' reais'));
+    if (ce) t.push(ate999(ce) + (ce === 1 ? ' centavo' : ' centavos'));
+    return t.join(' e ') || 'zero real';
+  }
+  function abrirAssinatura(){
+    var t = document.createElement('div'); t.className = 'ass-tela'; t.setAttribute('role', 'dialog'); t.setAttribute('aria-label', 'Assinatura do cliente');
+    t.innerHTML = '<div class="zs-cab"><span class="pq-vago"></span><span class="pq-nav">Assinatura do cliente</span><button type="button" class="pq-fechar" id="ass-x" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="ass-corpo"><p>' + esc(lsGet('campo_nome') || 'O cliente') + ' assina com o dedo, dentro do quadro.</p><div class="ass-quadro"><canvas></canvas><span class="ass-linha"></span><span class="ass-dica">Assine aqui</span></div>' +
+      '<div class="ass-botoes"><button type="button" class="ass-limpar" id="ass-limpar">Limpar</button><button type="button" class="ass-ok" id="ass-ok" disabled>Pronto</button></div></div>';
+    document.body.appendChild(t);
+    var q = t.querySelector('.ass-quadro'), cv = t.querySelector('canvas'), dica = t.querySelector('.ass-dica'), cx = null, riscou = false, ult = null, caixa = null, px = window.devicePixelRatio || 1;
+    function limpar(){ var b = q.getBoundingClientRect(); cv.width = Math.round(b.width * px); cv.height = Math.round(b.height * px); cx = cv.getContext('2d'); cx.setTransform(px, 0, 0, px, 0, 0); cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#111'; cx.fillStyle = '#111'; cx.lineWidth = 2.6; riscou = false; caixa = null; $('ass-ok').disabled = true; dica.hidden = false; }
+    limpar();
+    function ponto(e){ var b = cv.getBoundingClientRect(), p = { x: (e.clientX - b.left) * cv.width / px / b.width, y: (e.clientY - b.top) * cv.height / px / b.height };
+      caixa = caixa ? { x0: Math.min(caixa.x0, p.x), y0: Math.min(caixa.y0, p.y), x1: Math.max(caixa.x1, p.x), y1: Math.max(caixa.y1, p.y) } : { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; return p; }
+    cv.addEventListener('pointerdown', function(e){ e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch(x){} ult = ponto(e); cx.beginPath(); cx.arc(ult.x, ult.y, 1.3, 0, 7); cx.fill(); });
+    cv.addEventListener('pointermove', function(e){ if (!ult) return; var p = ponto(e); cx.beginPath(); cx.moveTo(ult.x, ult.y); cx.lineTo(p.x, p.y); cx.stroke(); ult = p; if (!riscou){ riscou = true; $('ass-ok').disabled = false; dica.hidden = true; } });
+    var soltar = function(){ ult = null; }; cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', soltar);
+    $('ass-limpar').onclick = limpar;
+    $('ass-x').onclick = function(){ t.remove(); };
+    $('ass-ok').onclick = function(){
+      // fundo branco (o PDF não tem transparência)
+      // recorta só o que foi riscado (com folga), para a assinatura sair grande no recibo
+      var mg = 14, x0 = Math.max(0, (caixa.x0 - mg) * px), y0 = Math.max(0, (caixa.y0 - mg) * px), x1 = Math.min(cv.width, (caixa.x1 + mg) * px), y1 = Math.min(cv.height, (caixa.y1 + mg) * px);
+      var o = document.createElement('canvas'); o.width = Math.round(x1 - x0); o.height = Math.round(y1 - y0); var ox = o.getContext('2d'); ox.fillStyle = '#fff'; ox.fillRect(0, 0, o.width, o.height); ox.drawImage(cv, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+      o.toBlob(function(bl){ fotos.recibo_ass = [{ blob: bl, w: o.width, h: o.height, url: URL.createObjectURL(bl) }]; delete fotos.recibo; lsSet('campo_recibo', ''); t.remove(); guardarRascunho(); telaInicial(); }, 'image/jpeg', 0.92);
+    };
+  }
+  function sha256Hex(buf){ return crypto.subtle.digest('SHA-256', buf).then(function(h){ return Array.prototype.map.call(new Uint8Array(h), function(b){ return ('0' + b.toString(16)).slice(-2); }).join(''); }); }
+  function dataUrlDe(bl){ return new Promise(function(ok, er){ var fr = new FileReader(); fr.onload = function(){ ok(fr.result); }; fr.onerror = er; fr.readAsDataURL(bl); }); }
+  function gerarRecibo(){
+    var ass = fotos.recibo_ass && fotos.recibo_ass[0], ft = fotos.recibo_foto && fotos.recibo_foto[0], valor = reciboValor();
+    if (!ass || !ft || !(valor > 0)) return;
+    var aviso = tela('<b>Gerando o recibo…</b><p>Juntando a assinatura, a foto e o registro</p>');
+    var agora = new Date(), nome = lsGet('campo_nome').replace(/\s+/g, ' ').trim(), cpf = lsGet('campo_cpf').trim(), proc = reciboProc(), por = (quem && quem.nome) || 'prospectador do escritório', loc = local;
+    var tz = { timeZone: 'America/Manaus' };
+    var dataBR = agora.toLocaleDateString('pt-BR', tz), horaBR = agora.toLocaleTimeString('pt-BR', { timeZone: 'America/Manaus', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    var dataExt = agora.toLocaleDateString('pt-BR', { timeZone: 'America/Manaus', day: 'numeric', month: 'long', year: 'numeric' });
+    var aparelho = (navigator.userAgent.match(/Android [\d.]+|iPhone OS [\d_]+|Windows NT [\d.]+|Mac OS X [\d_]+|Linux/) || ['aparelho'])[0].replace(/_/g, '.') + ' · app Luz de Volta v' + APP_VERSAO;
+    var valorTxt = brlR(valor);
+    var texto = 'Eu, ' + nome.toUpperCase() + ', CPF nº ' + cpf + ', declaro que recebi nesta data, em dinheiro, a quantia de ' + valorTxt + ' (' + porExtenso(valor) + '), referente à minha parte da indenização ' + (proc ? 'do processo nº ' + proc : 'da minha ação anterior') + ', patrocinada pelo escritório Rodrigues Litaiff Advogados. O valor me foi entregue em mãos por ' + por + ', e dou quitação da quantia recebida.';
+    Promise.all([paraBytes(ass.blob), paraBytes(ft.blob), dataUrlDe(ass.blob), dataUrlDe(ft.blob), carregar(ft.blob)]).then(function(x){
+      var dados = new TextEncoder().encode(JSON.stringify({ cpf: cpf.replace(/\D/g, ''), nome: nome, valor: valor, processo: proc, em: agora.toISOString(), local: loc || null, por: por, prosp: (quem && quem.prospId) || '' }));
+      var a = new Uint8Array(x[0]), f = new Uint8Array(x[1]), tudo = new Uint8Array(dados.length + a.length + f.length);
+      tudo.set(dados, 0); tudo.set(a, dados.length); tudo.set(f, dados.length + a.length);
+      return sha256Hex(tudo).then(function(hash){
+        var cod = hash.slice(0, 16).toUpperCase().match(/.{4}/g).join('-');
+        var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' }), W = 210, M = 20, y = 30;
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(17); doc.text('RECIBO', W / 2, y, { align: 'center' }); y += 7;
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(100); doc.text('Indenização entregue em dinheiro', W / 2, y, { align: 'center' }); y += 15;
+        doc.setTextColor(0); doc.setFont('helvetica', 'bold'); doc.setFontSize(24); doc.text(valorTxt, W / 2, y, { align: 'center' }); y += 15;
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(12);
+        var linhas = doc.splitTextToSize(texto, W - 2 * M); doc.text(linhas, M, y, { lineHeightFactor: 1.6 }); y += linhas.length * 12 * 1.6 * 0.3528 + 4;
+        doc.text('Alvarães/AM, ' + dataExt + '.', M, y); y += 12;
+        // foto do cliente (esquerda) e assinatura (direita)
+        var im = x[4], fw = 46, fh = fw * im.naturalHeight / im.naturalWidth; if (fh > 62){ fh = 62; fw = fh * im.naturalWidth / im.naturalHeight; }
+        doc.addImage(x[3], 'JPEG', M, y, fw, fh);
+        var ax = M + fw + 10, aw = W - M - ax, ah = aw * ass.h / ass.w; if (ah > fh - 14){ ah = fh - 14; aw = ah * ass.w / ass.h; }
+        doc.addImage(x[2], 'JPEG', ax, y + fh - 14 - ah, aw, ah);
+        doc.setDrawColor(60); doc.setLineWidth(0.3); doc.line(ax, y + fh - 12, W - M, y + fh - 12);
+        doc.setFontSize(10); doc.text(nome.toUpperCase(), ax, y + fh - 7); doc.setTextColor(90); doc.text('CPF ' + cpf, ax, y + fh - 2);
+        doc.setFontSize(8); doc.text('Foto do cliente no momento do recebimento', M, y + fh + 4); doc.setTextColor(0);
+        y += fh + 14;
+        // registro de autenticidade
+        var reg = [['Assinatura', 'com o dedo, na tela do celular, na presença de ' + por], ['Data e hora', dataBR + ' às ' + horaBR + ' (horário de Manaus)'], ['Localização', loc ? loc.lat + ', ' + loc.lng + ' (precisão de ' + loc.prec + ' m)' : 'não disponível no aparelho'], ['Aparelho', aparelho], ['Código', cod]];
+        var nota = doc.splitTextToSize('O código e o SHA-256 são calculados a partir dos dados deste recibo, da assinatura e da foto: qualquer alteração muda o código. O código também fica registrado no sistema do escritório.', W - 2 * M - 12);
+        var alt = 15 + reg.length * 6 + 4 + nota.length * 3.2 + 4;
+        doc.setFillColor(244, 244, 245); doc.roundedRect(M, y, W - 2 * M, alt, 3, 3, 'F');
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text('Registro de autenticidade', M + 6, y + 8);
+        doc.setFontSize(9); reg.forEach(function(r, n){ doc.setFont('helvetica', 'bold'); doc.text(r[0], M + 6, y + 15 + n * 6); doc.setFont('helvetica', 'normal'); doc.text(r[1], M + 32, y + 15 + n * 6); });
+        var hy = y + 15 + reg.length * 6; doc.setFontSize(7); doc.setTextColor(90); doc.text('SHA-256: ' + hash, M + 6, hy); doc.text(nota, M + 6, hy + 4); doc.setTextColor(0);
+        var nomeArq = 'RECIBO EM DINHEIRO - ' + dataBR.replace(/\//g, '-') + '.pdf';
+        fotos.recibo = [{ pdf: true, blob: doc.output('blob'), nome: nomeArq }];
+        lsSet('campo_recibo', JSON.stringify({ codigo: cod, hash: hash, em: agora.toISOString(), valor: valor, nome: nomeArq }));
+        aviso.remove(); guardarRascunho(); telaInicial();
+      });
+    }).catch(function(e){ aviso.remove(); alert('Não deu para gerar o recibo: ' + ((e && e.message) || e)); });
   }
   /* ---------- procuração assinada no ZapSign (só com internet; a chave da API fica no servidor) ---------- */
   function zsPend(){
@@ -2705,6 +2844,22 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
         '<button type="button" class="' + (pr === 'nao' ? 'sim' : '') + '" data-pix="nao"><svg viewBox="0 0 24 24"><use href="#i-sair"/></svg><div><b>Não, ainda não</b><span>Segue sem informar</span></div></button></div>' +
         (pr === 'sim' && lsGet('campo_pix_forma') === 'dinheiro' ? '<div class="pq-resumo" style="margin-top:14px"><div><small>Recebeu</small><span>Em dinheiro, agora (pago)</span><button type="button" id="pix-alt">Alterar</button></div></div>' : pr === 'sim' && pc.trim() ? '<div class="pq-resumo" style="margin-top:14px"><div><small>Chave Pix</small><span>' + esc(({ cpf: 'CPF', celular: 'Celular', email: 'E-mail', aleatoria: 'Aleatória' })[pt] || 'Chave') + ': ' + esc(pc) + '</span><button type="button" id="pix-alt">Alterar</button></div><div><small>Recebe</small><span>' + (ptit ? esc(ptit) + ' (outra pessoa)' : 'O próprio cliente') + '</span></div></div>' : '');
       pode = pr === 'nao' || (pr === 'sim' && (lsGet('campo_pix_forma') === 'dinheiro' || pc.trim().length >= 3));
+    } else if (p === 'recibo'){
+      var rI = reciboInfo(), vR = reciboValor(), procR = reciboProc(), assR = fotos.recibo_ass && fotos.recibo_ass[0], ftR = fotos.recibo_foto && fotos.recibo_foto[0];
+      var itemR = function(k, t, s, ok, img, acao){ return '<button type="button" class="pq-doc" data-rc="' + k + '"><span class="mini">' + (img ? '<img alt=""' + (k === 'ass' ? ' class="ass"' : '') + ' src="' + img + '">' : '<svg class="ic" viewBox="0 0 24 24"><use href="#' + (k === 'ass' ? 'i-pena' : 'i-pessoa') + '"/></svg>') + '</span><span class="v"><b>' + t + '</b><small class="' + (ok ? 'ok' : 'falta') + '">' + s + '</small></span><span class="acao">' + acao + '</span></button>'; };
+      corpo = '<b class="pq-t">Recibo do dinheiro</b><span class="pq-s">O cliente confere o valor, assina com o dedo e tira a foto. O recibo vai para a pasta dele no Drive.</span>';
+      if (rI){
+        corpo += '<div class="rc-pronto"><span class="at-ic"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span><b>Recibo assinado</b><p>' + esc(brlR(rI.valor)) + ' · ' + esc(new Date(rI.em).toLocaleString('pt-BR', { timeZone: 'America/Manaus', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '</p>' +
+          '<div class="rc-mini">' + (ftR ? '<img alt="Foto do cliente" src="' + ftR.url + '">' : '') + (assR ? '<img alt="Assinatura" class="ass" src="' + assR.url + '">' : '') + '</div>' +
+          '<span class="rc-cod">Código de conferência <b>' + esc(rI.codigo) + '</b></span><button type="button" class="zs-sec" id="rc-refazer">Refazer o recibo</button></div>';
+      } else {
+        corpo += '<div class="rc-folha"><small>Recibo</small><b class="rc-valor" id="rc-vtxt">' + (vR > 0 ? esc(brlR(vR)) : 'R$ —') + '</b>' +
+          (reciboValorServ() ? '' : '<label class="fone rc-v" id="l-rcv"><span>Valor entregue</span><input id="rc-valor" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00" value="' + (vR > 0 ? esc(brlR(vR)) : '') + '"></label>') +
+          '<p>Eu, <b>' + esc(nomeV) + '</b>, CPF ' + esc(cpfV) + ', declaro que recebi hoje, em dinheiro, <b id="rc-ext">' + (vR > 0 ? esc(brlR(vR) + ' (' + porExtenso(vR) + ')') : 'o valor acima') + '</b>, referente à minha parte da indenização ' + (procR ? 'do processo nº <span class="nw">' + esc(procR) + '</span>' : 'da ação anterior') + '.</p></div>' +
+          '<div class="pq-conf rc-itens">' + itemR('ass', 'Assinatura do cliente', assR ? 'Feita' : 'Com o dedo, na tela', !!assR, assR && assR.url, assR ? 'Refazer' : 'Assinar') +
+            itemR('foto', 'Foto do cliente', ftR ? 'Pronta' : 'Rosto de frente, agora', !!ftR, ftR && ftR.url, ftR ? 'Refazer' : 'Tirar') + '</div>';
+        botao = 'Gerar recibo'; icone = 'i-pena'; pode = !!assR && !!ftR && vR > 0;
+      }
     } else if (p === 'fim'){
       var eaF = endAtual(), endF = endJuntar(eaF.log, eaF.num, eaF.bai);
       var linF = function(k, v, ir){ return '<div class="pq-lin"><span class="k">' + k + '</span><span class="v">' + v + '</span><button type="button" data-ir="' + ir + '">Alterar</button></div>'; };
@@ -2713,7 +2868,7 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
       corpo = '<b class="pq-t">Confira e envie</b><span class="pq-s">Toque em Alterar para corrigir. Nos documentos, toque para ver a foto.</span>' +
         '<div class="pq-sec">Cliente<em class="pq-selo' + (renov ? '' : ' novo') + '">' + (renov ? 'Renovação' : 'Cliente novo') + '</em></div>' +
         '<div class="pq-conf">' + linF('CPF', esc(cpfV), 'cpf') + linF('Nome', esc(nomeV), 'nome') + linF('Telefone', '<span class="nw">' + esc(foneV || 'Não tem') + '</span>', 'fone') +
-          linF('Endereço', endF ? esc(endF) : '<em class="falta">Falta preencher</em>', 'endereco') + (renov ? linF('Indenização', recF, 'pix') : '') + '</div>' +
+          linF('Endereço', endF ? esc(endF) : '<em class="falta">Falta preencher</em>', 'endereco') + (renov ? linF('Indenização', recF, 'pix') : '') + (ehDinheiro() ? linF('Recibo', reciboInfo() ? 'Assinado · código ' + esc(reciboInfo().codigo) : '<em class="falta">Falta assinar</em>', 'recibo') : '') + '</div>' +
         '<div class="pq-sec">Documentos</div><div class="pq-conf">' + docsF.map(linhaDoc).join('') + '</div>';
       icone = 'i-env';
       botao = 'Enviar cadastro';
@@ -2754,7 +2909,7 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
     var hd = $('pq-hd'); Array.prototype.forEach.call(document.querySelectorAll('.pq > .pq-t, .pq > .pq-s'), function(x){ hd.appendChild(x); });
     if ($('pq-fechar')) $('pq-fechar').onclick = function(){ irPara('painel'); };
     var seguir = $('pq-seguir');
-    function avancar(){ irPasso(l[Math.min(i + 1, l.length - 1)]); }
+    function avancar(){ var l2 = passosCad(), j = l2.indexOf(p); irPasso(l2[Math.min(j + 1, l2.length - 1)]); }   // a lista muda (ex.: escolheu dinheiro → entra o recibo)
     if ($('pq-volta')) $('pq-volta').onclick = function(){ irPasso(l[i - 1]); };
     if ($('pq-pular')) $('pq-pular').onclick = function(){ if (p === 'fone') lsSet('campo_fone', ''); avancar(); };
     if ($('pq-mais')) $('pq-mais').onclick = function(){ fotografar(docDe(p)); };
@@ -2784,7 +2939,7 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
           seguir.disabled = false;
         });
       };
-      el.addEventListener('input', function(){ this.value = mascaraCPF(this.value); lsSet('campo_cpf', this.value); if (lsGet('campo_renov') === 'sim'){ ['campo_nome', 'campo_fone', 'campo_endereco', 'campo_end_log', 'campo_end_num', 'campo_end_bai', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular'].forEach(function(k){ lsSet(k, ''); }); } lsSet('campo_renov', ''); $('l-cpf').classList.toggle('falta', !cpfCerto(this.value)); mostrar(); });
+      el.addEventListener('input', function(){ this.value = mascaraCPF(this.value); lsSet('campo_cpf', this.value); if (lsGet('campo_renov') === 'sim'){ ['campo_nome', 'campo_fone', 'campo_endereco', 'campo_end_log', 'campo_end_num', 'campo_end_bai', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular'].forEach(function(k){ lsSet(k, ''); }); reciboLimpar(); } lsSet('campo_renov', ''); $('l-cpf').classList.toggle('falta', !cpfCerto(this.value)); mostrar(); });
       enter(el); mostrar();
       seguir.onclick = function(){
         var d = el.value.replace(/\D/g, '');
@@ -2826,9 +2981,20 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
       seguir.onclick = function(){ var e = endLer(); e = { log: endLimpo(e.log), num: endNum(endLimpo(e.num)), bai: endLimpo(e.bai) }; if (!endCompleto(e)) return; endGuardar(e); avancar(); };
       var vazio = [eL, eN, eB].filter(function(x){ return !x.value.trim(); })[0]; if (vazio) setTimeout(function(){ vazio.focus(); }, 50);
     } else if (p === 'pix'){
-      Array.prototype.forEach.call(document.querySelectorAll('[data-pix]'), function(b){ b.onclick = function(){ if (b.dataset.pix === 'nao'){ lsSet('campo_pix_resp', 'nao'); return avancar(); } balaoPix(cpfV, foneV, nomeV, avancar); }; });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-pix]'), function(b){ b.onclick = function(){ if (b.dataset.pix === 'nao'){ lsSet('campo_pix_resp', 'nao'); reciboLimpar(); return avancar(); } balaoPix(cpfV, foneV, nomeV, avancar); }; });
       if ($('pix-alt')) $('pix-alt').onclick = function(){ balaoPix(cpfV, foneV, nomeV, avancar); };
       seguir.onclick = avancar;
+    } else if (p === 'recibo'){
+      pegarLocal();
+      var rcv = $('rc-valor');
+      if (rcv) rcv.addEventListener('input', function(){
+        var n = (Number(this.value.replace(/\D/g, '')) || 0) / 100; this.value = n ? brlR(n) : ''; lsSet('campo_recibo_valor', this.value);
+        $('rc-vtxt').textContent = n ? brlR(n) : 'R$ —'; $('rc-ext').textContent = n ? brlR(n) + ' (' + porExtenso(n) + ')' : 'o valor acima';
+        seguir.disabled = !(n > 0 && fotos.recibo_ass && fotos.recibo_foto);
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-rc]'), function(b){ b.onclick = function(){ if (b.dataset.rc === 'ass') abrirAssinatura(); else fotografar(DOC_RECIBO_FOTO); }; });
+      if ($('rc-refazer')) $('rc-refazer').onclick = function(){ if (!confirm('Refazer o recibo? A assinatura e a foto atuais serão apagadas.')) return; reciboLimpar(); guardarRascunho(); telaInicial(); };
+      seguir.onclick = reciboInfo() ? avancar : gerarRecibo;
     } else if (p === 'fim'){
       seguir.onclick = enviar;
     } else {
@@ -3112,7 +3278,7 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
   });
   function fotografar(d){
     atual = d; falar(d.fala);
-    if (d.k === 'cliente') pegarLocal();
+    if (d.k === 'cliente' || d.k === 'recibo_foto') pegarLocal();
     // iPhone (sem foto em resolução cheia pela página): usa a câmera de foto do próprio aparelho; o recorte e o scanner vêm depois
     abrirCamera(d).catch(function(){
       // sem acesso à câmera ao vivo: usa a câmera do próprio celular
@@ -3235,7 +3401,7 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
     alert('Não deu para usar esta foto. Tire de novo.');
     telaInicial();
   }
-  function usarFoto(d, im, op){ return d.k === 'cliente' ? guardarFoto(d, im) : recortar(d, im, op); }
+  function usarFoto(d, im, op){ return d.k === 'cliente' || d.k === 'recibo_foto' ? guardarFoto(d, im) : recortar(d, im, op); }
 
   /* ---------- recorte estilo scanner ---------- */
   // acha o papel na foto: a maior região clara que não é o fundo inteiro; devolve os 4 cantos (ou null)
@@ -3457,7 +3623,8 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
     return { src: girar90(src), q: [p[3], p[0], p[1], p[2]] };
   }
   function guardarFoto(d, im, orig){
-    var modo = d.k === 'cliente' ? false : orig && orig.semFiltro ? 'original' : (MOLDURA[d.k] === 'cartao' ? 'cartao' : 'folha');
+    if (d.k === 'recibo_foto'){ delete fotos.recibo; lsSet('campo_recibo', ''); }   // foto nova: o recibo precisa ser gerado de novo
+    var modo = d.k === 'cliente' || d.k === 'recibo_foto' ? false : orig && orig.semFiltro ? 'original' : (MOLDURA[d.k] === 'cartao' ? 'cartao' : 'folha');
     return tratar(im, modo).then(function(r){
       r.url = URL.createObjectURL(r.blob);
       if (orig && orig.src){ r.orig = { src: orig.src, q: orig.q }; r.reto = im; r.semFiltro = !!orig.semFiltro; }   // só na memória: permite "Ajustar recorte"
@@ -3573,6 +3740,7 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
     var ea = endAtual();
     if (!endCompleto(ea)){ var me = 'Preencha o endereço do cliente: logradouro, número (ou Sem número) e bairro.'; falar(me); alert(me); return irPasso('endereco'); }
     endGuardar({ log: endLimpo(ea.log), num: endNum(endLimpo(ea.num)), bai: endLimpo(ea.bai) });
+    if (ehDinheiro() && !reciboInfo()){ var mr = 'Falta o recibo do dinheiro assinado pelo cliente.'; falar(mr); alert(mr); return irPasso('recibo'); }
     var ruim = CAMPOS_DADOS.filter(function(c){ return !campoOk(c, lsGet('campo_' + c.k)); })[0];
     if (ruim){
       var msg = ruim.k === 'cpf' && lsGet('campo_cpf').replace(/\D/g, '').length === 11 ? 'Este CPF não existe. Confira os números no documento.' : 'Digite ' + ruim.nome + ' do cliente.';
@@ -3616,6 +3784,8 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
       p = p.then(function(){ var pe = $('t-prep'); if (pe) pe.textContent = 'Montando ' + g.nome.toLowerCase() + ' (' + (++nFeito) + ' de ' + nDocs + ')…'; return new Promise(function(ok){ setTimeout(ok, 30); }); })
            .then(function(){ return pdfDe(imgs).then(function(pdf){ arquivos.push({ nome: g.nome + sufixo + '.pdf', mime: 'application/pdf', blob: pdf }); }); });
     });
+    // recibo do dinheiro (PDF já pronto, com a assinatura e a foto)
+    if (!comp) (fotos.recibo || []).forEach(function(x){ arquivos.push({ nome: x.nome || 'RECIBO EM DINHEIRO.pdf', mime: 'application/pdf', blob: x.blob }); });
     // foto do cliente: imagem na pasta + miniatura para aparecer no sistema
     var fc = (fotos.cliente || []).filter(function(x){ return !x.pdf; });
     fc.forEach(function(x, i){ arquivos.push({ nome: 'FOTO DO CLIENTE' + sufixo + (fc.length > 1 ? ' ' + (i + 1) : '') + '.jpg', mime: 'image/jpeg', blob: x.blob }); });
@@ -3625,16 +3795,16 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
       cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); fotoMini = cv.toDataURL('image/jpeg', 0.72);
     }).catch(function(){}); });
     p     .then(function(){
-       var envio = { id: id, token: token, atribuirA: !comp && quem && quem.gestor ? atribuidoA() : '', criado: new Date().toISOString(), completar: comp ? comp.id : '', foto: fotoMini, contato: comp ? '' : lsGet('campo_fone'), cpf: comp ? '' : lsGet('campo_cpf').trim(), rg: comp ? '' : lsGet('campo_rg').trim(), endereco: comp ? '' : lsGet('campo_endereco').trim(), cliente: comp ? comp.nome : lsGet('campo_nome').replace(/\s+/g, ' ').trim().toUpperCase(), renovacao: !comp && renovAgora(), pix: !comp && renovAgora() && lsGet('campo_pix_resp') === 'sim' && (lsGet('campo_pix_forma') === 'dinheiro' || lsGet('campo_pix_chave').trim()) ? { forma: lsGet('campo_pix_forma') === 'dinheiro' ? 'dinheiro' : 'pix', chave: lsGet('campo_pix_chave').trim(), tipo: lsGet('campo_pix_tipo') || 'cpf', titular: lsGet('campo_pix_titular').trim() } : null, local: local, identidade: comp ? '' : identidade, faltam: falta.map(function(d){ return d.k; }),
+       var envio = { id: id, token: token, atribuirA: !comp && quem && quem.gestor ? atribuidoA() : '', criado: new Date().toISOString(), completar: comp ? comp.id : '', foto: fotoMini, contato: comp ? '' : lsGet('campo_fone'), cpf: comp ? '' : lsGet('campo_cpf').trim(), rg: comp ? '' : lsGet('campo_rg').trim(), endereco: comp ? '' : lsGet('campo_endereco').trim(), cliente: comp ? comp.nome : lsGet('campo_nome').replace(/\s+/g, ' ').trim().toUpperCase(), renovacao: !comp && renovAgora(), pix: !comp && renovAgora() && lsGet('campo_pix_resp') === 'sim' && (lsGet('campo_pix_forma') === 'dinheiro' || lsGet('campo_pix_chave').trim()) ? { forma: lsGet('campo_pix_forma') === 'dinheiro' ? 'dinheiro' : 'pix', chave: lsGet('campo_pix_chave').trim(), tipo: lsGet('campo_pix_tipo') || 'cpf', titular: lsGet('campo_pix_titular').trim(), valor: ehDinheiro() && reciboInfo() ? reciboInfo().valor : null, recibo: ehDinheiro() && reciboInfo() ? reciboInfo().codigo : '' } : null, local: local, identidade: comp ? '' : identidade, faltam: falta.map(function(d){ return d.k; }),
          docs: DOCS.filter(function(d){ return fotos[d.k]; }).map(function(d){ return d.k; }), arquivos: [] };
        return Promise.all(arquivos.map(function(a){ return paraBytes(a.blob).then(function(b){ return { nome: a.nome, mime: a.mime, buf: b, tam: b.byteLength, ok: false }; }, function(){ return { nome: a.nome, mime: a.mime, blob: a.blob, tam: a.blob.size, ok: false }; }); }))
          .then(function(l){ envio.arquivos = l; return filaPor(envio); }).then(function(){ return histPor({ id: envio.id, token: token, cliente: envio.cliente + (comp ? ' · documentos' : ''), clienteId: comp ? comp.id : '', criado: envio.criado, enviado: null }); }).then(function(){ return envio; });
      })
      .then(function(envio){
        fotos = {}; local = null;
-       if (envio.pix){ var pf = pixFila(); pf.push({ id: envio.id, cpf: envio.cpf, forma: envio.pix.forma, chave: envio.pix.chave, tipo: envio.pix.tipo, titular: envio.pix.titular }); lsSet('campo_pix_fila', JSON.stringify(pf)); }
+       if (envio.pix){ var pf = pixFila(); pf.push({ id: envio.id, cpf: envio.cpf, forma: envio.pix.forma, chave: envio.pix.chave, tipo: envio.pix.tipo, titular: envio.pix.titular, valor: envio.pix.valor, recibo: envio.pix.recibo }); lsSet('campo_pix_fila', JSON.stringify(pf)); }
        if (comp){ completando = null; lsSet('campo_completando', ''); if (painel) painel.clientes.forEach(function(c){ if (c.id === comp.id) c.faltaDocs = comp.faltaDocs.filter(function(k){ return envio.docs.indexOf(k) < 0; }); }); }
-       else { ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf', 'campo_end_log', 'campo_end_num', 'campo_end_bai'].forEach(function(k){ lsSet(k, ''); }); identidade = 'rg'; aplicarIdentidade(); }
+       else { ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf', 'campo_end_log', 'campo_end_num', 'campo_end_bai', 'campo_recibo', 'campo_recibo_valor'].forEach(function(k){ lsSet(k, ''); }); identidade = 'rg'; aplicarIdentidade(); }
        t.remove(); aba = comp ? 'painel' : 'novo'; telaInicial(); window.scrollTo(0, 0);
        var ok = tela('<svg viewBox="0 0 24 24" style="stroke:var(--ok)"><use href="#i-ok"/></svg><b>' + (comp ? 'Documentos guardados' : 'Cadastro guardado') + '</b><p>' + esc(envio.cliente || '') + '<br>' + (comp ? 'Vão para a pasta do cliente sozinhos quando tiver internet.' : 'Está sendo enviado agora: acompanhe na barra azul embaixo. Pode cadastrar o próximo cliente.') + '</p><button id="t-ok">' + (comp ? 'Entendi' : 'Cadastrar o próximo') + '</button>');
        ok.querySelector('#t-ok').onclick = function(){ ok.remove(); };
@@ -3750,7 +3920,9 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
   function mandarPix(){
     var l = pixFila(); if (!l.length || navigator.onLine === false) return;
     l.forEach(function(x){
-      rpc('campo_pix_renovacao', { p_token: token, p_cpf: x.cpf, p_chave: x.chave, p_tipo: x.tipo, p_titular: x.titular || '', p_forma: x.forma || 'pix' }).then(function(r){
+      var par = { p_token: token, p_cpf: x.cpf, p_chave: x.chave, p_tipo: x.tipo, p_titular: x.titular || '', p_forma: x.forma || 'pix' };
+      if (x.recibo){ par.p_valor = x.valor; par.p_recibo = x.recibo; }   // dinheiro com recibo: o banco grava como pago, com o código do recibo
+      rpc('campo_pix_renovacao', par).then(function(r){
         if (r !== null && !(r && 'ok' in r)) return;   // erro do servidor: fica na fila e tenta de novo depois
         lsSet('campo_pix_fila', JSON.stringify(pixFila().filter(function(y){ return y.id !== x.id; })));
       }).catch(function(){});
