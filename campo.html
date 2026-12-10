@@ -1790,6 +1790,9 @@ html[data-tema] body .zs-feito b{font-size:22px;font-weight:600}
 html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
 
 /* recibo do dinheiro (renovação) */
+html[data-tema] body .pq-dica{margin:8px 2px 0;font-size:13.5px;line-height:1.4;color:var(--lv-i2)}
+html[data-tema] body .pq-end-ant{margin-top:4px}
+html[data-tema] body .pq-uc input:disabled{opacity:.45}
 html[data-tema] body .rc-folha{margin:0 0 14px;padding:20px 18px 18px;border-radius:20px;background:#fff;color:#18181b;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 html[data-tema] body .rc-folha small{display:block;font-size:13px;font-weight:600;color:#71717a}
 html[data-tema] body .rc-folha .rc-valor{display:block;margin:4px 0 12px;font-size:32px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:#18181b}
@@ -2432,6 +2435,9 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
   }
   function endCampoOk(k, v){ v = endLimpo(v); return k === 'num' ? endNum(v) === 'S/N' || /\d/.test(v) : v.length >= (k === 'log' ? 3 : 2); }
   function endCompleto(e){ return endCampoOk('log', e.log) && endCampoOk('num', e.num) && endCampoOk('bai', e.bai); }
+  // unidade consumidora (UC): 9 ou 10 números, traço e mais 2 (ex.: 607722002-38), igual ao sistema
+  function ucFormatar(v){ var d = String(v || '').replace(/\D/g, '').slice(0, 12); return d.length > 2 ? d.slice(0, -2) + '-' + d.slice(-2) : d; }
+  function ucOk(v){ return /^\d{9,10}-\d{2}$/.test(String(v || '').trim()); }
   function endGuardar(e){ lsSet('campo_end_log', e.log); lsSet('campo_end_num', e.num); lsSet('campo_end_bai', e.bai); lsSet('campo_endereco', endJuntar(e.log, e.num, e.bai)); }
   // CPF já está na base do escritório? (o servidor só responde sim/não). Sem internet não dá para saber: deixa seguir.
   var cpfConf = { v: '', dup: false };
@@ -2442,7 +2448,7 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
     if (cpfConf.v === d) return Promise.resolve(cpfConf.dup);
     return fetch(CFG.url + '/rest/v1/rpc/campo_cpf_cadastrado', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: token, p_cpf: d }) })
       .then(function(r){ return r.ok ? r.json() : false; }).catch(function(){ return false; })
-      .then(function(x){ cpfConf = { v: d, renov: !!(x && x.renovacao && !x.bloqueado), dup: !!(x && x.bloqueado), libera: x && x.liberaEm ? String(x.liberaEm).slice(0, 10).split('-').reverse().join('/') : '', nome: (x && x.nome) || '', tel: (x && x.telefone) || '', end: (x && x.endereco) || '', proc: (x && x.processo) || '', valor: (x && Number(x.valorReceber)) || 0, ok: !!x }; if (x) lsSet('campo_cpfconf', JSON.stringify(cpfConf)); return cpfConf.dup; });
+      .then(function(x){ cpfConf = { v: d, renov: !!(x && x.renovacao && !x.bloqueado), dup: !!(x && x.bloqueado), libera: x && x.liberaEm ? String(x.liberaEm).slice(0, 10).split('-').reverse().join('/') : '', nome: (x && x.nome) || '', tel: (x && x.telefone) || '', end: (x && x.endereco) || '', uc: (x && x.uc) || '', proc: (x && x.processo) || '', valor: (x && Number(x.valorReceber)) || 0, ok: !!x }; if (x) lsSet('campo_cpfconf', JSON.stringify(cpfConf)); return cpfConf.dup; });
   }
   function avisoCpf(dup){
     var l = $('l-cpf'); if (!l) return;
@@ -2849,15 +2855,29 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
         '<label class="fone' + (telCerto(foneV) ? '' : ' falta') + '" id="l-fone"><svg viewBox="0 0 24 24"><use href="#i-fone"/></svg><input id="fone" inputmode="tel" placeholder="+55 (97) 99999-9999" value="' + esc(foneV) + '"></label>';
       pode = telCerto(foneV); if (!pode) pular = 'Cliente não tem telefone, pular';
     } else if (p === 'endereco'){
-      var ev = endAtual();
-      corpo = '<b class="pq-t">Qual é o endereço do cliente?</b><span class="pq-s">' + (renov && cpfConf.end ? 'Já preenchemos com o endereço da ação anterior. Confira com o cliente.' : 'Onde o cliente mora. Logradouro, número e bairro são obrigatórios.') + '</span>' +
+      var ev = endAtual(), ucV = lsGet('campo_uc'), ucDep = lsGet('campo_uc_depois') === '1', mud = lsGet('campo_end_mudou'), perg = renov && !!cpfConf.end;
+      var ucHtml = '<div class="rot">Unidade consumidora (UC)</div><div class="pq-num pq-uc"><label class="fone' + (ucOk(ucV) || ucDep ? '' : ' falta') + '" id="l-uc"><svg viewBox="0 0 24 24"><use href="#i-luz"/></svg><input id="e-uc" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="607722002-38" value="' + esc(ucV) + '"' + (ucDep ? ' disabled' : '') + '></label><button type="button" id="e-ucdep" aria-pressed="' + ucDep + '">Não sei agora</button></div>' +
+        '<p class="pq-dica">' + (ucDep ? 'O escritório pega a UC na foto do talão de luz.' : 'Está no talão de luz, no canto de cima: 9 ou 10 números, traço e mais 2.') + '</p>';
+      var endResumo = '<div class="pq-resumo pq-end-ant"><div><small>Endereço</small><span>' + esc(endJuntar(ev.log, ev.num, ev.bai) || cpfConf.end) + '</span>' + (mud ? '<button type="button" id="e-mudou">Alterar</button>' : '') + '</div></div>';
+      if (perg && !mud){
+        corpo = '<b class="pq-t">O cliente mudou de endereço?</b><span class="pq-s">Este é o endereço da ação anterior. Pergunte ao cliente se ele continua morando aqui.</span>' + endResumo +
+          '<div class="pq-esc"><button type="button" data-mud="nao"><svg viewBox="0 0 24 24"><use href="#i-casa"/></svg><div><b>Não, continua no mesmo</b><span>Segue com o endereço acima</span></div></button>' +
+          '<button type="button" data-mud="sim"><svg viewBox="0 0 24 24"><use href="#i-pin"/></svg><div><b>Sim, mudou</b><span>Digitar o endereço novo</span></div></button></div>';
+        pode = false;
+      } else if (perg && mud === 'nao'){
+        corpo = '<b class="pq-t">Endereço e unidade consumidora</b><span class="pq-s">O cliente continua no mesmo endereço. Confira a UC no talão de luz.</span>' + endResumo + '<div class="pq-end">' + ucHtml + '</div>';
+        pode = ucOk(ucV) || ucDep;
+      } else {
+        corpo = '<b class="pq-t">' + (perg ? 'Qual é o endereço novo?' : 'Qual é o endereço do cliente?') + '</b><span class="pq-s">' + (perg ? 'O cliente mudou de endereço. Logradouro, número e bairro são obrigatórios.' : 'Onde o cliente mora. Logradouro, número e bairro são obrigatórios.') + '</span>' +
         '<div class="pq-end">' +
           '<div class="rot">Logradouro</div><label class="fone' + (endCampoOk('log', ev.log) ? '' : ' falta') + '" id="l-elog"><svg viewBox="0 0 24 24"><use href="#i-casa"/></svg><input id="e-log" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Rua, avenida, travessa, comunidade" value="' + esc(ev.log) + '"></label>' +
           '<div class="rot">Número</div><div class="pq-num"><label class="fone' + (endCampoOk('num', ev.num) ? '' : ' falta') + '" id="l-enum"><svg viewBox="0 0 24 24"><use href="#i-hash"/></svg><input id="e-num" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="123" value="' + esc(ev.num) + '"></label><button type="button" id="e-sn" aria-pressed="' + (endNum(ev.num) === 'S/N') + '">Sem número</button></div>' +
           '<div class="rot">Bairro</div><label class="fone' + (endCampoOk('bai', ev.bai) ? '' : ' falta') + '" id="l-ebai"><svg viewBox="0 0 24 24"><use href="#i-pin"/></svg><input id="e-bai" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Bairro ou comunidade" value="' + esc(ev.bai) + '"></label>' +
           '<div class="pq-cid" aria-label="Cidade e CEP fixos"><svg viewBox="0 0 24 24"><use href="#i-cadeado"/></svg><span>Alvarães/AM · CEP 69475-000</span><em>fixo</em></div>' +
-        '</div>';
-      pode = endCompleto(ev);
+          ucHtml +
+        '</div>' + (perg ? '<button type="button" class="pq-anexar" id="e-naomudou">Não mudou: usar o endereço anterior</button>' : '');
+        pode = endCompleto(ev) && (ucOk(ucV) || ucDep);
+      }
     } else if (p === 'pix'){
       var pr = lsGet('campo_pix_resp'), pt = lsGet('campo_pix_tipo') || 'cpf', pc = lsGet('campo_pix_chave'), ptit = lsGet('campo_pix_titular');
       corpo = '<b class="pq-t">Esse cliente vai receber a indenização agora?</b><span class="pq-s">É o dinheiro da ação anterior. Por Pix, informe a chave e o escritório paga. Em dinheiro, quer dizer que ele já recebeu agora: fica registrado como pago.</span>' +
@@ -2890,7 +2910,7 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
       corpo = '<b class="pq-t">Confira e envie</b><span class="pq-s">Toque em Alterar para corrigir. Nos documentos, toque para ver a foto.</span>' +
         '<div class="pq-sec">Cliente<em class="pq-selo' + (renov ? '' : ' novo') + '">' + (renov ? 'Renovação' : 'Cliente novo') + '</em></div>' +
         '<div class="pq-conf">' + linF('CPF', esc(cpfV), 'cpf') + linF('Nome', esc(nomeV), 'nome') + linF('Telefone', '<span class="nw">' + esc(foneV || 'Não tem') + '</span>', 'fone') +
-          linF('Endereço', endF ? esc(endF) : '<em class="falta">Falta preencher</em>', 'endereco') + (renov ? linF('Indenização', recF, 'pix') : '') + (ehDinheiro() ? linF('Recibo', reciboInfo() ? 'Assinado · código ' + esc(reciboInfo().codigo) : '<em class="falta">Falta assinar</em>', 'recibo') : '') + '</div>' +
+          linF('Endereço', endF ? esc(endF) : '<em class="falta">Falta preencher</em>', 'endereco') + linF('UC', ucOk(lsGet('campo_uc')) ? '<span class="nw">' + esc(lsGet('campo_uc')) + '</span>' : lsGet('campo_uc_depois') === '1' ? 'Pegar no talão de luz' : '<em class="falta">Falta preencher</em>', 'endereco') + (renov ? linF('Indenização', recF, 'pix') : '') + (ehDinheiro() ? linF('Recibo', reciboInfo() ? 'Assinado · código ' + esc(reciboInfo().codigo) : '<em class="falta">Falta assinar</em>', 'recibo') : '') + '</div>' +
         '<div class="pq-sec">Documentos</div><div class="pq-conf">' + docsF.map(linhaDoc).join('') + '</div>';
       icone = 'i-env';
       botao = 'Enviar cadastro';
@@ -2961,7 +2981,7 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
           seguir.disabled = false;
         });
       };
-      el.addEventListener('input', function(){ this.value = mascaraCPF(this.value); lsSet('campo_cpf', this.value); if (lsGet('campo_renov') === 'sim'){ ['campo_nome', 'campo_fone', 'campo_endereco', 'campo_end_log', 'campo_end_num', 'campo_end_bai', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular'].forEach(function(k){ lsSet(k, ''); }); reciboLimpar(); } lsSet('campo_renov', ''); $('l-cpf').classList.toggle('falta', !cpfCerto(this.value)); mostrar(); });
+      el.addEventListener('input', function(){ this.value = mascaraCPF(this.value); lsSet('campo_cpf', this.value); if (lsGet('campo_renov') === 'sim'){ ['campo_nome', 'campo_fone', 'campo_endereco', 'campo_end_log', 'campo_end_num', 'campo_end_bai', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_uc', 'campo_uc_depois', 'campo_end_mudou'].forEach(function(k){ lsSet(k, ''); }); reciboLimpar(); } lsSet('campo_renov', ''); $('l-cpf').classList.toggle('falta', !cpfCerto(this.value)); mostrar(); });
       enter(el); mostrar();
       seguir.onclick = function(){
         var d = el.value.replace(/\D/g, '');
@@ -2970,6 +2990,7 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
           if (cpfConf.nome && !lsGet('campo_nome').trim()) lsSet('campo_nome', nomeBonito(cpfConf.nome));
           if (cpfConf.tel && !telCerto(lsGet('campo_fone'))) lsSet('campo_fone', mascaraTel(cpfConf.tel));
           if (cpfConf.end && !lsGet('campo_end_log').trim() && !lsGet('campo_end_num').trim() && !lsGet('campo_end_bai').trim()) endGuardar(endSeparar(cpfConf.end));
+          if (cpfConf.uc && !lsGet('campo_uc')) lsSet('campo_uc', ucFormatar(cpfConf.uc));
         }
         avancar();
       };
@@ -2988,20 +3009,40 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
       seguir.onclick = avancar;
       if (!ef.value) setTimeout(function(){ ef.focus(); }, 50);
     } else if (p === 'endereco'){
-      var eL = $('e-log'), eN = $('e-num'), eB = $('e-bai'), eS = $('e-sn');
+      var eL = $('e-log'), eN = $('e-num'), eB = $('e-bai'), eS = $('e-sn'), eU = $('e-uc');
       var endLer = function(){ return { log: eL.value, num: eN.value, bai: eB.value }; };
-      var endPintar = function(){
-        var e = endLer(); endGuardar(e);
-        $('l-elog').classList.toggle('falta', !endCampoOk('log', e.log)); $('l-enum').classList.toggle('falta', !endCampoOk('num', e.num)); $('l-ebai').classList.toggle('falta', !endCampoOk('bai', e.bai));
-        eS.setAttribute('aria-pressed', endNum(e.num) === 'S/N'); seguir.disabled = !endCompleto(e);
+      var ucPronta = function(){ return ucOk(lsGet('campo_uc')) || lsGet('campo_uc_depois') === '1'; };
+      var podeEnd = function(){ return (!eL || endCompleto(endLer())) && ucPronta(); };
+      Array.prototype.forEach.call(document.querySelectorAll('[data-mud]'), function(b){ b.onclick = function(){
+        lsSet('campo_end_mudou', b.dataset.mud);
+        if (b.dataset.mud === 'sim'){ endGuardar({ log: '', num: '', bai: '' }); lsSet('campo_uc', ''); lsSet('campo_uc_depois', ''); }
+        else { endGuardar(endSeparar(cpfConf.end)); if (cpfConf.uc && !lsGet('campo_uc')) lsSet('campo_uc', ucFormatar(cpfConf.uc)); }
+        telaInicial();
+      }; });
+      if ($('e-mudou')) $('e-mudou').onclick = function(){ lsSet('campo_end_mudou', ''); telaInicial(); };
+      if ($('e-naomudou')) $('e-naomudou').onclick = function(){ lsSet('campo_end_mudou', 'nao'); endGuardar(endSeparar(cpfConf.end)); if (cpfConf.uc) lsSet('campo_uc', ucFormatar(cpfConf.uc)); telaInicial(); };
+      if (eU){
+        eU.addEventListener('input', function(){ this.value = ucFormatar(this.value); lsSet('campo_uc', this.value); $('l-uc').classList.toggle('falta', !ucOk(this.value)); seguir.disabled = !podeEnd(); });
+        $('e-ucdep').onclick = function(){ var on = lsGet('campo_uc_depois') !== '1'; lsSet('campo_uc_depois', on ? '1' : ''); if (on) lsSet('campo_uc', ''); telaInicial(); if (!on && $('e-uc')) $('e-uc').focus(); };
+        enter(eU);
+      }
+      if (eL){
+        var endPintar = function(){
+          var e = endLer(); endGuardar(e);
+          $('l-elog').classList.toggle('falta', !endCampoOk('log', e.log)); $('l-enum').classList.toggle('falta', !endCampoOk('num', e.num)); $('l-ebai').classList.toggle('falta', !endCampoOk('bai', e.bai));
+          eS.setAttribute('aria-pressed', endNum(e.num) === 'S/N'); seguir.disabled = !podeEnd();
+        };
+        [eL, eN, eB].forEach(function(x){ x.addEventListener('input', endPintar); x.addEventListener('blur', function(){ this.value = this === eN ? endNum(endLimpo(this.value)) : endLimpo(this.value); endPintar(); }); });
+        eS.onclick = function(){ eN.value = endNum(eN.value) === 'S/N' ? '' : 'S/N'; endPintar(); if (!eN.value) eN.focus(); else if (!endCampoOk('bai', eB.value)) eB.focus(); };
+        eL.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); eN.focus(); } });
+        eN.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); eB.focus(); } });
+        eB.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); if (eU && !eU.disabled) eU.focus(); } });
+        var vazio = [eL, eN, eB].filter(function(x){ return !x.value.trim(); })[0]; if (vazio) setTimeout(function(){ vazio.focus(); }, 50);
+      }
+      seguir.onclick = function(){
+        if (eL){ var e = endLer(); e = { log: endLimpo(e.log), num: endNum(endLimpo(e.num)), bai: endLimpo(e.bai) }; if (!endCompleto(e)) return; endGuardar(e); }
+        if (!ucPronta()) return; avancar();
       };
-      [eL, eN, eB].forEach(function(x){ x.addEventListener('input', endPintar); x.addEventListener('blur', function(){ this.value = this === eN ? endNum(endLimpo(this.value)) : endLimpo(this.value); endPintar(); }); });
-      eS.onclick = function(){ eN.value = endNum(eN.value) === 'S/N' ? '' : 'S/N'; endPintar(); if (!eN.value) eN.focus(); else if (!endCampoOk('bai', eB.value)) eB.focus(); };
-      eL.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); eN.focus(); } });
-      eN.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); eB.focus(); } });
-      enter(eB);
-      seguir.onclick = function(){ var e = endLer(); e = { log: endLimpo(e.log), num: endNum(endLimpo(e.num)), bai: endLimpo(e.bai) }; if (!endCompleto(e)) return; endGuardar(e); avancar(); };
-      var vazio = [eL, eN, eB].filter(function(x){ return !x.value.trim(); })[0]; if (vazio) setTimeout(function(){ vazio.focus(); }, 50);
     } else if (p === 'pix'){
       Array.prototype.forEach.call(document.querySelectorAll('[data-pix]'), function(b){ b.onclick = function(){ if (b.dataset.pix === 'nao'){ lsSet('campo_pix_resp', 'nao'); reciboLimpar(); return avancar(); } balaoPix(cpfV, foneV, nomeV, avancar); }; });
       if ($('pix-alt')) $('pix-alt').onclick = function(){ balaoPix(cpfV, foneV, nomeV, avancar); };
@@ -3762,6 +3803,7 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
     var ea = endAtual();
     if (!endCompleto(ea)){ var me = 'Preencha o endereço do cliente: logradouro, número (ou Sem número) e bairro.'; falar(me); alert(me); return irPasso('endereco'); }
     endGuardar({ log: endLimpo(ea.log), num: endNum(endLimpo(ea.num)), bai: endLimpo(ea.bai) });
+    if (!ucOk(lsGet('campo_uc')) && lsGet('campo_uc_depois') !== '1'){ var mu = 'Preencha a unidade consumidora (UC) do talão de luz, ou toque em "Não sei agora".'; falar(mu); alert(mu); return irPasso('endereco'); }
     if (ehDinheiro() && !reciboInfo()){ var mr = 'Falta o recibo do dinheiro assinado pelo cliente.'; falar(mr); alert(mr); return irPasso('recibo'); }
     var ruim = CAMPOS_DADOS.filter(function(c){ return !campoOk(c, lsGet('campo_' + c.k)); })[0];
     if (ruim){
@@ -3817,7 +3859,7 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
       cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); fotoMini = cv.toDataURL('image/jpeg', 0.72);
     }).catch(function(){}); });
     p     .then(function(){
-       var envio = { id: id, token: token, atribuirA: !comp && quem && quem.gestor ? atribuidoA() : '', criado: new Date().toISOString(), completar: comp ? comp.id : '', foto: fotoMini, contato: comp ? '' : lsGet('campo_fone'), cpf: comp ? '' : lsGet('campo_cpf').trim(), rg: comp ? '' : lsGet('campo_rg').trim(), endereco: comp ? '' : lsGet('campo_endereco').trim(), cliente: comp ? comp.nome : lsGet('campo_nome').replace(/\s+/g, ' ').trim().toUpperCase(), renovacao: !comp && renovAgora(), pix: !comp && renovAgora() && lsGet('campo_pix_resp') === 'sim' && (lsGet('campo_pix_forma') === 'dinheiro' || lsGet('campo_pix_chave').trim()) ? { forma: lsGet('campo_pix_forma') === 'dinheiro' ? 'dinheiro' : 'pix', chave: lsGet('campo_pix_chave').trim(), tipo: lsGet('campo_pix_tipo') || 'cpf', titular: lsGet('campo_pix_titular').trim(), valor: ehDinheiro() && reciboInfo() ? reciboInfo().valor : null, recibo: ehDinheiro() && reciboInfo() ? reciboInfo().codigo : '' } : null, local: local, identidade: comp ? '' : identidade, faltam: falta.map(function(d){ return d.k; }),
+       var envio = { id: id, token: token, atribuirA: !comp && quem && quem.gestor ? atribuidoA() : '', criado: new Date().toISOString(), completar: comp ? comp.id : '', foto: fotoMini, contato: comp ? '' : lsGet('campo_fone'), cpf: comp ? '' : lsGet('campo_cpf').trim(), rg: comp ? '' : lsGet('campo_rg').trim(), endereco: comp ? '' : lsGet('campo_endereco').trim(), cliente: comp ? comp.nome : lsGet('campo_nome').replace(/\s+/g, ' ').trim().toUpperCase(), renovacao: !comp && renovAgora(), uc: comp ? '' : (ucOk(lsGet('campo_uc')) ? lsGet('campo_uc') : ''), endMudou: comp ? '' : lsGet('campo_end_mudou'), pix: !comp && renovAgora() && lsGet('campo_pix_resp') === 'sim' && (lsGet('campo_pix_forma') === 'dinheiro' || lsGet('campo_pix_chave').trim()) ? { forma: lsGet('campo_pix_forma') === 'dinheiro' ? 'dinheiro' : 'pix', chave: lsGet('campo_pix_chave').trim(), tipo: lsGet('campo_pix_tipo') || 'cpf', titular: lsGet('campo_pix_titular').trim(), valor: ehDinheiro() && reciboInfo() ? reciboInfo().valor : null, recibo: ehDinheiro() && reciboInfo() ? reciboInfo().codigo : '' } : null, local: local, identidade: comp ? '' : identidade, faltam: falta.map(function(d){ return d.k; }),
          docs: DOCS.filter(function(d){ return fotos[d.k]; }).map(function(d){ return d.k; }), arquivos: [] };
        return Promise.all(arquivos.map(function(a){ return paraBytes(a.blob).then(function(b){ return { nome: a.nome, mime: a.mime, buf: b, tam: b.byteLength, ok: false }; }, function(){ return { nome: a.nome, mime: a.mime, blob: a.blob, tam: a.blob.size, ok: false }; }); }))
          .then(function(l){ envio.arquivos = l; return filaPor(envio); }).then(function(){ return histPor({ id: envio.id, token: token, cliente: envio.cliente + (comp ? ' · documentos' : ''), clienteId: comp ? comp.id : '', criado: envio.criado, enviado: null }); }).then(function(){ return envio; });
@@ -3826,7 +3868,7 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
        fotos = {}; local = null;
        if (envio.pix){ var pf = pixFila(); pf.push({ id: envio.id, cpf: envio.cpf, forma: envio.pix.forma, chave: envio.pix.chave, tipo: envio.pix.tipo, titular: envio.pix.titular, valor: envio.pix.valor, recibo: envio.pix.recibo }); lsSet('campo_pix_fila', JSON.stringify(pf)); }
        if (comp){ completando = null; lsSet('campo_completando', ''); if (painel) painel.clientes.forEach(function(c){ if (c.id === comp.id) c.faltaDocs = comp.faltaDocs.filter(function(k){ return envio.docs.indexOf(k) < 0; }); }); }
-       else { ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf', 'campo_end_log', 'campo_end_num', 'campo_end_bai', 'campo_recibo', 'campo_recibo_valor', 'campo_recibo_gps'].forEach(function(k){ lsSet(k, ''); }); identidade = 'rg'; aplicarIdentidade(); }
+       else { ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf', 'campo_end_log', 'campo_end_num', 'campo_end_bai', 'campo_recibo', 'campo_recibo_valor', 'campo_recibo_gps', 'campo_uc', 'campo_uc_depois', 'campo_end_mudou'].forEach(function(k){ lsSet(k, ''); }); identidade = 'rg'; aplicarIdentidade(); }
        t.remove(); aba = comp ? 'painel' : 'novo'; telaInicial(); window.scrollTo(0, 0);
        var ok = tela('<svg viewBox="0 0 24 24" style="stroke:var(--ok)"><use href="#i-ok"/></svg><b>' + (comp ? 'Documentos guardados' : 'Cadastro guardado') + '</b><p>' + esc(envio.cliente || '') + '<br>' + (comp ? 'Vão para a pasta do cliente sozinhos quando tiver internet.' : 'Está sendo enviado agora: acompanhe na barra azul embaixo. Pode cadastrar o próximo cliente.') + '</p><button id="t-ok">' + (comp ? 'Entendi' : 'Cadastrar o próximo') + '</button>');
        ok.querySelector('#t-ok').onclick = function(){ ok.remove(); };
@@ -3915,6 +3957,7 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
         if (envio.completar) return d;
         barraEnvio({ nome: envio.cliente, pct: 0.99, passo: 'conferindo no sistema' });
         // o servidor respondeu que gravou: vale; a conferência no painel é só um reforço (internet fraca não pode fazer reenviar e duplicar pasta)
+        if (envio.uc || envio.endMudou){ var xf = extraFila(); xf.push({ id: envio.id, uc: envio.uc || '', mudou: envio.endMudou || '' }); lsSet('campo_extra_fila', JSON.stringify(xf)); mandarExtra(); }
         if (d && d.ok && d.id) return noSistema('campo-' + envio.id).catch(function(){ return true; }).then(function(){ return d; });
         return noSistema('campo-' + envio.id).then(function(ok){ if (!ok) throw new Error('o sistema não confirmou o cadastro'); return d; });
       })
@@ -3939,6 +3982,17 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
   var ultimoErro = null;
   // manda o que estiver guardado; sem o endereço do envio ainda, busca primeiro (ex.: abriu o app sem internet)
   function pixFila(){ try { return JSON.parse(lsGet('campo_pix_fila') || '[]') || []; } catch(e){ return []; } }
+  // dados que o envio pelo Google ainda não leva (UC, mudou de endereço): vão direto ao banco depois do cadastro registrado
+  function extraFila(){ try { return JSON.parse(lsGet('campo_extra_fila') || '[]') || []; } catch(e){ return []; } }
+  function mandarExtra(){
+    var l = extraFila(); if (!l.length || navigator.onLine === false) return;
+    l.forEach(function(x){
+      rpc('campo_dados_extra', { p_token: token, p_envio: x.id, p_uc: x.uc || '', p_mudou: x.mudou || '' }).then(function(r){
+        if (!(r && r.ok)) return;   // ainda não deu: tenta de novo no próximo envio
+        lsSet('campo_extra_fila', JSON.stringify(extraFila().filter(function(y){ return y.id !== x.id; })));
+      }).catch(function(){});
+    });
+  }
   function mandarPix(){
     var l = pixFila(); if (!l.length || navigator.onLine === false) return;
     l.forEach(function(x){
@@ -3951,7 +4005,7 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
     });
   }
   function proximo(forcar){
-    mandarPix();
+    mandarPix(); mandarExtra();
     if (enviando) return Promise.resolve();
     var vai = quem && quem.envioUrl ? Promise.resolve(quem) : atualizarQuem();
     return vai.then(function(){ return filaTodos(); }).then(function(l){

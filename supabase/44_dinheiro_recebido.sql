@@ -1,5 +1,5 @@
 -- 44 (AGUARDA VALIDAÇÃO DO USUÁRIO — não aplicar antes do OK): recibo do dinheiro na renovação.
--- 1) campo_cpf_cadastrado devolve também o processo e o valor a receber da ação a pagar (para o recibo no app).
+-- 1) campo_cpf_cadastrado devolve também a UC da última ação e o processo e o valor a receber da ação a pagar (recibo no app).
 -- 2) campo_pix_renovacao: "dinheiro" = o cliente JÁ recebeu. Grava na ação anterior o mesmo que o botão "Pago" do
 --    Financeiro (repasse em dinheiro, pagamento 'pago', arquivada) + o código do recibo assinado no app.
 --    Se a ação já tinha pagamento registrado, não mexe no repasse.
@@ -10,7 +10,7 @@ CREATE OR REPLACE FUNCTION public.campo_cpf_cadastrado(p_token text, p_cpf text)
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-declare d text := regexp_replace(coalesce(p_cpf, ''), '\D', '', 'g'); bloqueia boolean := false; renov boolean := false; v_nome text; v_tel text; v_end text;
+declare d text := regexp_replace(coalesce(p_cpf, ''), '\D', '', 'g'); bloqueia boolean := false; renov boolean := false; v_nome text; v_tel text; v_end text; v_uc text;
   v_proc text; v_valor numeric; v_pago boolean;
 begin
   if not exists (select 1 from public.campo_acessos a where a.token = p_token and a.ativo and length(p_token) >= 20) then return null; end if;
@@ -23,8 +23,8 @@ begin
     and coalesce(c.data ->> 'descartado', 'false') <> 'true';
   -- renovação: devolve nome, telefone e endereço da última ação, para o app já preencher
   if renov and not bloqueia then
-    select nullif(trim(c.data ->> 'nome'), ''), nullif(trim(c.data ->> 'contato'), ''), nullif(trim(c.data ->> 'endereco'), '')
-      into v_nome, v_tel, v_end
+    select nullif(trim(c.data ->> 'nome'), ''), nullif(trim(c.data ->> 'contato'), ''), nullif(trim(c.data ->> 'endereco'), ''), nullif(trim(c.data ->> 'uc'), '')
+      into v_nome, v_tel, v_end, v_uc
     from public.clientes c
     where regexp_replace(coalesce(c.data ->> 'cpf', ''), '\D', '', 'g') = d
       and coalesce(c.data ->> 'descartado', 'false') <> 'true'
@@ -46,7 +46,7 @@ begin
              c.atualizado_em desc nulls last
     limit 1;
   end if;
-  return jsonb_build_object('bloqueado', bloqueia, 'liberaEm', null, 'renovacao', renov, 'emCadastro', bloqueia, 'nome', v_nome, 'telefone', v_tel, 'endereco', v_end,
+  return jsonb_build_object('bloqueado', bloqueia, 'liberaEm', null, 'renovacao', renov, 'emCadastro', bloqueia, 'nome', v_nome, 'telefone', v_tel, 'endereco', v_end, 'uc', v_uc,
                             'processo', v_proc, 'valorReceber', case when v_pago then null else v_valor end, 'jaPago', coalesce(v_pago, false));
 end $function$;
 
@@ -105,3 +105,27 @@ CREATE OR REPLACE FUNCTION public.campo_pix_renovacao(p_token text, p_cpf text, 
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$ select public.campo_pix_renovacao(p_token, p_cpf, p_chave, p_tipo, coalesce(p_titular, ''), 'pix'::text, null::numeric, null::text) $function$;
+
+-- 3) UC digitada no app (e se o cliente de renovação mudou de endereço): o envio pelo Google ainda não leva esses campos,
+--    então o app grava direto no cliente criado ('campo-' || envio), só se for do próprio prospectador (ou gestor).
+CREATE OR REPLACE FUNCTION public.campo_dados_extra(p_token text, p_envio text, p_uc text DEFAULT '', p_mudou text DEFAULT '')
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare pid text; cid text := 'campo-' || coalesce(p_envio, ''); v_uc text := trim(coalesce(p_uc, '')); v_campos jsonb := '{}'::jsonb;
+begin
+  select prosp_id into pid from public.campo_acessos where token = p_token and ativo and length(p_token) >= 20;
+  if pid is null then return null; end if;
+  if coalesce(p_envio, '') !~ '^[A-Za-z0-9_-]{8,64}$' then return jsonb_build_object('ok', false, 'erro', 'dados'); end if;
+  if not exists (select 1 from public.clientes c where c.id = cid and (c.data ->> 'responsavelId' = pid or public.campo_eh_gestor(p_token))) then
+    return jsonb_build_object('ok', false, 'erro', 'sem_cliente');
+  end if;
+  if v_uc ~ '^\d{9,10}-\d{2}$' then v_campos := v_campos || jsonb_build_object('uc', v_uc); end if;
+  if p_mudou in ('sim', 'nao') then v_campos := v_campos || jsonb_build_object('enderecoMudou', p_mudou = 'sim'); end if;
+  if v_campos = '{}'::jsonb then return jsonb_build_object('ok', true, 'id', cid); end if;
+  update public.clientes set data = data || v_campos || jsonb_build_object('atualizadoEm', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')), atualizado_em = now() where id = cid;
+  return jsonb_build_object('ok', true, 'id', cid);
+end $function$;
+GRANT EXECUTE ON FUNCTION public.campo_dados_extra(text, text, text, text) TO anon, authenticated;
