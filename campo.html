@@ -2014,7 +2014,7 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
     { k: 'cpf', arq: 'CPF', t: 'CPF', s: 'cartão ou documento com o CPF', ic: 'i-id', req: true, fala: 'Tire a foto do CPF do cliente.' },
     { k: 'luz', arq: 'Conta de luz', t: 'Talão de luz', s: 'com o gráfico e a UC', ic: 'i-luz', req: true, fala: 'Tire a foto do talão de luz. Na foto tem que aparecer o gráfico de consumo e o número da unidade consumidora, no canto de cima.' },
     { k: 'cliente', arq: 'Foto do cliente', t: 'Foto do cliente', s: 'rosto, na casa dele', ic: 'i-pessoa', req: true, fala: 'Tire uma foto do rosto do cliente, de frente.' },
-    { k: 'arogo', arq: 'Documentos de quem assina a rogo', t: 'A rogo', s: 'RG e CPF de quem assina pelo cliente', ic: 'i-dedo', fala: 'Tire a foto do RG e do CPF da pessoa que assina pelo cliente.', multi: true },
+    { k: 'arogo', oculto: true, arq: 'Documentos de quem assina a rogo', t: 'A rogo', s: 'RG e CPF de quem assina pelo cliente', ic: 'i-dedo', fala: 'Tire a foto do RG e do CPF da pessoa que assina pelo cliente.', multi: true },
     { k: 'outro', arq: 'Outro documento', t: 'Outros', s: 'outros documentos', ic: 'i-mais', fala: 'Foto de outro documento.', multi: true }
   ];
   // documento de identidade do cliente: RG + CPF (padrão) ou CIN, a Carteira de Identidade Nacional, que já traz o CPF (sem foto do CPF à parte)
@@ -2719,7 +2719,7 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
   }
   function resCpf(cls, rot, tit, txt){ return '<div class="pq-res ' + cls + '"><span class="pq-res-r"><i></i>' + esc(rot) + '</span><b>' + esc(tit) + '</b><p>' + esc(txt) + '</p></div>'; }
   function passosCad(){
-    var p = renovAgora() ? ['cpf', 'dados', 'procuracao', 'luz', 'ident', 'cliente'] : ['cpf', 'nome', 'fone', 'endereco', 'procuracao', 'luz', 'ident', 'cliente'];   // renovação: nome, telefone e endereço numa tela só
+    var p = renovAgora() ? ['cpf', 'dados', 'procuracao', 'luz', 'cliente'] : ['cpf', 'nome', 'fone', 'endereco', 'procuracao', 'luz', 'ident', 'cliente'];   // renovação: nome, telefone e endereço numa tela só; sem identidade (RG/CPF já estão no processo anterior)
     if (renovAgora()) p.push('pix');   // renovação: pergunta se vai receber a indenização da ação anterior agora
     if (ehDinheiro()) p.push('recibo');   // recebeu em dinheiro: recibo assinado com o dedo + foto
     return p.concat(['fim']);
@@ -3141,7 +3141,7 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
       var eaF = endAtual(), endF = endJuntar(eaF.log, eaF.num, eaF.bai);
       var linF = function(k, v, ir){ return '<div class="pq-lin"><span class="k">' + k + '</span><span class="v">' + v + '</span><button type="button" data-ir="' + ir + '">Alterar</button></div>'; };
       var recF = lsGet('campo_pix_resp') === 'sim' && lsGet('campo_pix_forma') === 'dinheiro' ? 'Recebeu em dinheiro (pago)' : lsGet('campo_pix_resp') === 'sim' ? 'Pix ' + esc(lsGet('campo_pix_chave')) + (lsGet('campo_pix_titular') ? '<br>em nome de ' + esc(lsGet('campo_pix_titular')) : '') : 'Não vai receber agora';
-      var docsF = ['procuracao', 'luz', 'rg_frente'].concat(identidade === 'cin' ? [] : ['cpf']).concat(['cliente', 'arogo', 'outro']);
+      var docsF = ['procuracao', 'luz', 'rg_frente'].concat(identidade === 'cin' ? [] : ['cpf']).concat(['cliente', 'outro']).filter(function(k){ return !renov || (k !== 'rg_frente' && k !== 'cpf') || fotos[k]; });
       corpo = '<b class="pq-t">Confira e envie</b><span class="pq-s">Toque em Alterar para corrigir. Nos documentos, toque para ver a foto.</span>' +
         '<div class="pq-sec">Cliente<em class="pq-selo' + (renov ? '' : ' novo') + '">' + (renov ? 'Renovação' : 'Cliente novo') + '</em></div>' +
         '<div class="pq-conf">' + linF('CPF', esc(cpfV), 'cpf') + linF('Nome', esc(nomeV), 'nome') + linF('Telefone', '<span class="nw">' + esc(foneV || 'Não tem') + '</span>', 'fone') +
