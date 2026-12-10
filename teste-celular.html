@@ -15,8 +15,9 @@ body{display:flex;align-items:center;justify-content:center;gap:48px;background:
 @media (max-width:900px){.lado{display:none}}
 </style></head>
 <body>
-<div class="cel"><iframe src="campo-teste.html?moldura=1" allow="camera; geolocation; clipboard-write" title="App de campo (teste)"></iframe></div>
+<div class="cel"><iframe id="app" src="about:blank" allow="camera; geolocation; clipboard-write" title="App de campo (teste)"></iframe></div>
 <div class="lado"><b>Luz de Volta · teste</b><p>O aplicativo como aparece no celular. Nada vai para o sistema.</p>
 <ul><li>Renovação com recibo: <code>111.444.777-35</code></li><li>Cadastro em andamento: <code>529.982.247-25</code></li><li>Cliente novo: qualquer CPF válido</li>
 <li>No computador, a câmera vira "escolher arquivo": use qualquer foto</li><li>A assinatura pode ser feita com o mouse</li></ul></div>
+<script>document.getElementById('app').src = 'campo-teste.html?moldura=1&v=' + Date.now();</script>
 </body></html>
