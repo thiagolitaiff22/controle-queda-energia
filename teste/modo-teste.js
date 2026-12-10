@@ -58,7 +58,7 @@
         if (CPF_RENOV[d]) return resp(Object.assign({ bloqueado: false, renovacao: true, jaPago: false }, CPF_RENOV[d]));
         return resp({ bloqueado: false, renovacao: false });
       }
-      if (nome === 'campo_pix_renovacao') return resp({ ok: true, id: 't4', pago: corpo.p_forma === 'dinheiro' });
+      if (nome === 'campo_pix_renovacao' || nome === 'campo_pix_recibo') return resp({ ok: true, id: 't4', pago: corpo.p_forma === 'dinheiro' });
       if (nome === 'campo_dados_extra'){ var ex = enviados.filter(function(x){ return x.envio === corpo.p_envio; })[0]; if (ex){ ex.uc = corpo.p_uc; ex.mudou = corpo.p_mudou; } return resp({ ok: true, id: 'campo-' + corpo.p_envio }); }
       if (nome === 'campo_entrar_cpf') return resp({ token: 'teste-teste-teste-teste-teste-0001' });
       return resp({ ok: true });

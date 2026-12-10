@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="teste-versao" content="20261210195954">
+<meta name="teste-versao" content="20261210203936">
 <script>
 /* MODO TESTE do app de campo (campo-teste.html): nada sai do celular.
    Gerado por teste/montar-teste.py a partir do campo.html. Responde no lugar do servidor (Supabase, Google, ZapSign),
@@ -63,7 +63,7 @@
         if (CPF_RENOV[d]) return resp(Object.assign({ bloqueado: false, renovacao: true, jaPago: false }, CPF_RENOV[d]));
         return resp({ bloqueado: false, renovacao: false });
       }
-      if (nome === 'campo_pix_renovacao') return resp({ ok: true, id: 't4', pago: corpo.p_forma === 'dinheiro' });
+      if (nome === 'campo_pix_renovacao' || nome === 'campo_pix_recibo') return resp({ ok: true, id: 't4', pago: corpo.p_forma === 'dinheiro' });
       if (nome === 'campo_dados_extra'){ var ex = enviados.filter(function(x){ return x.envio === corpo.p_envio; })[0]; if (ex){ ex.uc = corpo.p_uc; ex.mudou = corpo.p_mudou; } return resp({ ok: true, id: 'campo-' + corpo.p_envio }); }
       if (nome === 'campo_entrar_cpf') return resp({ token: 'teste-teste-teste-teste-teste-0001' });
       return resp({ ok: true });
@@ -4585,7 +4585,7 @@ html[data-tema] body .ass-tela.deitada .ass-modo button{height:38px}
     l.forEach(function(x){
       var par = { p_token: token, p_cpf: x.cpf, p_chave: x.chave, p_tipo: x.tipo, p_titular: x.titular || '', p_forma: x.forma || 'pix' };
       if (x.recibo){ par.p_valor = x.valor; par.p_recibo = x.recibo; }   // dinheiro com recibo: o banco grava como pago, com o código do recibo
-      rpc('campo_pix_renovacao', par).then(function(r){
+      rpc(x.recibo ? 'campo_pix_recibo' : 'campo_pix_renovacao', par).then(function(r){
         if (r !== null && !(r && 'ok' in r)) return;   // erro do servidor: fica na fila e tenta de novo depois
         lsSet('campo_pix_fila', JSON.stringify(pixFila().filter(function(y){ return y.id !== x.id; })));
       }).catch(function(){});
