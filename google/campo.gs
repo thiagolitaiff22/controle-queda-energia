@@ -18,6 +18,7 @@ var SUPABASE_URL = 'https://etmknidodbmtpvbzgvhp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_0tH0slL5lOQ06uZadSb28A__DYpJs0r'; // chave pública do site
 var PASTA_CLIENTES = '1IqUpcNe7FCEdmVnfsLj0KP9k7K3Ck2dG'; // AMBAR ENERGIA › CLIENTES
 var PASTA_FOTO = 'FOTO DO CLIENTE';   // subpasta da foto dentro da pasta de cada cliente
+var PASTA_RECIBOS = '1qs1Fxv_pG26DhHwW94lKTtmQ0UN4CwC9';   // RECIBOS (drive compartilhado): cópia de cada recibo em dinheiro
 var PENDENTES = 'PENDENTES DE PROTOCOLO', PROTOCOLADOS = 'PROTOCOLADOS', ARQUIVADOS = 'ARQUIVADOS';
 var MODELO = 'claude-sonnet-5-5';
 var MODELO_GPT = 'gpt-4o';   // ChatGPT: lê fotos e PDFs
@@ -127,7 +128,17 @@ function arquivo(p, quem){
   // foto do cliente fica na subpasta FOTO DO CLIENTE; PDFs na pasta do cliente; outras imagens em Imagens escaneadas
   var sub = /^FOTO DO CLIENTE/i.test(nome) ? subpasta(pasta, PASTA_FOTO) : /\.pdf$/i.test(nome) ? pasta : subpasta(pasta, 'Imagens escaneadas');
   var ja = sub.getFilesByName(nome);
-  if (!ja.hasNext()) sub.createFile(Utilities.newBlob(Utilities.base64Decode(p.b64), p.mime || 'application/octet-stream', nome));
+  if (!ja.hasNext()){
+    var blob = Utilities.newBlob(Utilities.base64Decode(p.b64), p.mime || 'application/octet-stream', nome);
+    sub.createFile(blob);
+    // recibo do dinheiro (renovação): uma cópia também vai para a pasta RECIBOS, com o nome do cliente na frente
+    if (/^RECIBO EM DINHEIRO/i.test(nome)){
+      try {
+        var rec = DriveApp.getFolderById(PASTA_RECIBOS), nomeRec = (pasta.getName() + ' - ' + nome).replace(/[\\/:*?"<>|]/g, '').slice(0, 180);
+        if (!rec.getFilesByName(nomeRec).hasNext()) rec.createFile(blob.copyBlob().setName(nomeRec));
+      } catch (x){ console.error('pasta RECIBOS: ' + x); }   // a cópia não pode travar o envio do cadastro
+    }
+  }
   return { ok: true };
 }
 
