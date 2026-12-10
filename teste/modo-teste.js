@@ -23,7 +23,7 @@
     { id: 't5', nome: 'RAIMUNDO NONATO SILVA', contato: '+55 (97) 99444-5566', cadastro: hoje(-150), protocolo: hoje(-140), protocolado: true, audData: hoje(-30), audHora: '11:00', resultado: 'improcedente', temPasta: true, origem: 'campo', renovacao: false },
     { id: 't6', nome: 'ROSA MARIA DOS SANTOS', contato: '+55 (97) 99555-6677', cadastro: hoje(-2), protocolado: false, temPasta: true, origem: 'campo', renovacao: true, renovDocs: { procuracao: false, luz: true } }
   ];
-  var CPF_RENOV = { '11144477735': { nome: 'João Pereira Lima', telefone: '+55 (97) 99123-4567', endereco: 'Rua São João, 123, Centro, Alvarães/AM, CEP 69475-000', processo: '0601234-56.2025.8.04.2200', valorReceber: 1000 } };
+  var CPF_RENOV = { '11144477735': { nome: 'João Pereira Lima', telefone: '+55 (97) 99123-4567', endereco: 'Rua São João, 123, Centro, Alvarães/AM, CEP 69475-000', uc: '607722002-38', processo: '0601234-56.2025.8.04.2200', valorReceber: 1000 } };
   var CPF_EM_CADASTRO = '52998224725';
   var enviados = [], zsAssinado = false, nEnvio = 0;
   function resp(obj, ms){ return new Promise(function(ok){ setTimeout(function(){ ok(new Response(JSON.stringify(obj), { status: 200, headers: { 'Content-Type': 'application/json' } })); }, ms == null ? 250 : ms); }); }
@@ -47,6 +47,7 @@
         return resp({ bloqueado: false, renovacao: false });
       }
       if (nome === 'campo_pix_renovacao') return resp({ ok: true, id: 't4', pago: corpo.p_forma === 'dinheiro' });
+      if (nome === 'campo_dados_extra'){ var ex = enviados.filter(function(x){ return x.envio === corpo.p_envio; })[0]; if (ex){ ex.uc = corpo.p_uc; ex.mudou = corpo.p_mudou; } return resp({ ok: true, id: 'campo-' + corpo.p_envio }); }
       if (nome === 'campo_entrar_cpf') return resp({ token: 'teste-teste-teste-teste-teste-0001' });
       return resp({ ok: true });
     }
@@ -61,7 +62,7 @@
       if (corpo.acao === 'arquivo'){ var e = enviados.filter(function(x){ return x.envio === corpo.envio; })[0]; if (!e){ e = { envio: corpo.envio, cliente: corpo.cliente, em: new Date().toISOString(), arquivos: [] }; enviados.push(e); }
         e.arquivos.push({ nome: corpo.nome, mime: corpo.mime, b64: corpo.b64 }); atualizarPainelTeste(); return resp({ ok: true }, 400); }
       if (corpo.acao === 'fechar'){ var e2 = enviados.filter(function(x){ return x.envio === corpo.envio; })[0]; if (!e2){ e2 = { envio: corpo.envio, arquivos: [] }; enviados.push(e2); }
-        e2.cliente = corpo.cliente; e2.contato = corpo.contato; e2.renovacao = !!corpo.renovacao; e2.em = new Date().toISOString(); e2.fechado = true; atualizarPainelTeste(); return resp({ ok: true, id: 'campo-' + corpo.envio }, 500); }
+        e2.cliente = corpo.cliente; e2.contato = corpo.contato; e2.endereco = corpo.endereco; e2.renovacao = !!corpo.renovacao; e2.em = new Date().toISOString(); e2.fechado = true; atualizarPainelTeste(); return resp({ ok: true, id: 'campo-' + corpo.envio }, 500); }
       return resp({ ok: true });
     }
     if (/supabase\.co|script\.google|zapsign/.test(u)) return resp({ ok: true });
@@ -77,7 +78,7 @@
   function abrirArquivos(){
     var t = document.createElement('div'); t.className = 'mt-folha';
     t.innerHTML = '<div><b>Iriam para o Drive</b><button type="button" class="mt-x" aria-label="Fechar">×</button></div>' +
-      (enviados.length ? enviados.slice().reverse().map(function(e){ return '<section><small>' + (e.cliente || 'Cadastro') + (e.fechado ? ' · cadastro concluído' : ' · enviando') + '</small>' +
+      (enviados.length ? enviados.slice().reverse().map(function(e){ return '<section><small>' + (e.cliente || 'Cadastro') + (e.fechado ? ' · cadastro concluído' : ' · enviando') + '</small>' + (e.endereco ? '<small>Endereço: ' + e.endereco + (e.mudou === 'sim' ? ' (mudou)' : e.mudou === 'nao' ? ' (o mesmo)' : '') + '</small>' : '') + '<small>UC: ' + (e.uc || 'pegar no talão') + '</small>' +
         e.arquivos.map(function(a, i){ return '<a href="#" data-e="' + e.envio + '" data-i="' + i + '">' + a.nome + '</a>'; }).join('') + '</section>'; }).join('') : '<p>Nenhum cadastro enviado ainda. Faça um cadastro e envie: os arquivos aparecem aqui para abrir.</p>');
     document.body.appendChild(t);
     t.querySelector('.mt-x').onclick = function(){ t.remove(); };
