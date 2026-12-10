@@ -1947,6 +1947,21 @@ html[data-tema] body .doc.com-ilus svg.doc-ilus{display:block;width:104px!import
 .rc-gps svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 html[data-tema] body .rc-gps.erro{color:var(--lv-red)}
 .rc-gps button{margin-left:auto;border:0;background:none;padding:4px 0;font:inherit;font-weight:600;color:var(--lv-i1);text-decoration:underline;cursor:pointer}
+/* v7.6: renovação, como recebe (Dinheiro ou Pix, cartões grandes com desenho) + botões maiores no recibo */
+.rx-op{display:flex;flex-direction:column;gap:12px}
+.rx-bt{display:flex;align-items:center;gap:12px;width:100%;min-height:132px;padding:18px 16px 18px 20px;border-radius:20px;border:1.5px solid var(--lv-l2);background:var(--v6-campo,var(--lv-s2));color:var(--lv-i1);font-family:inherit;text-align:left;cursor:pointer;transition:border-color .15s,transform .1s}
+.rx-bt:active{transform:scale(.985)}
+.rx-bt:focus-visible{outline:2px solid var(--lv-i1);outline-offset:2px}
+.rx-bt.on{border-color:var(--lv-i1);box-shadow:inset 0 0 0 1px var(--lv-i1)}
+.rx-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.rx-tx b{font-size:22px;font-weight:700;letter-spacing:.01em;text-transform:uppercase;line-height:1.15}
+.rx-tx span{font-size:14.5px;line-height:1.35;color:var(--lv-i2);overflow-wrap:anywhere}
+html[data-tema] body .rx-bt svg.rx-ilus{width:112px!important;height:82px!important;flex:none;margin:0!important;stroke:none!important}
+html[data-tema] body .rc-itens .pq-doc{padding:14px 0!important;gap:14px}
+html[data-tema] body .rc-itens .pq-doc .mini{width:56px;height:64px}
+html[data-tema] body .rc-itens .pq-doc b{font-size:16px}
+html[data-tema] body .rc-itens .pq-doc .acao{display:inline-flex;align-items:center;justify-content:center;min-width:104px;min-height:48px;padding:0 20px;border-radius:14px;font-size:16px!important;font-weight:700;border:1.5px solid var(--lv-l2)!important;color:var(--lv-i1)!important;background:transparent}
+html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!important;border-color:var(--lv-hi)!important;color:var(--lv-on)!important}
 </style>
 <script>try{var t=localStorage.getItem("campo_tema");if(!t)t="dark";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","light");}</script>
 </head>
@@ -2757,22 +2772,35 @@ html[data-tema] body .rc-gps.erro{color:var(--lv-red)}
       b.addEventListener('click', function(){ identidade = b.dataset.ident; lsSet('campo_ident', identidade); aplicarIdentidade(); if (identidade === 'cin') delete fotos.cpf; telaInicial(); });
     });
   }
-  function balaoPix(cpfV, foneV, nomeV, depois){
-    var forma = lsGet('campo_pix_forma') === 'dinheiro' ? 'dinheiro' : 'pix', tipo = lsGet('campo_pix_tipo') || 'cpf', chave = lsGet('campo_pix_chave'), tit = lsGet('campo_pix_titular'), terceiro = !!tit.trim();
+  // desenhos das opções de recebimento (renovação): cédulas para Dinheiro, celular com Pix
+  function ilusReceber(k){
+    if (k === 'dinheiro') return '<svg class="rx-ilus" viewBox="0 0 120 88" aria-hidden="true">' +
+      '<g transform="rotate(-9 60 44)"><rect x="14" y="20" width="88" height="46" rx="6" fill="#4f8f6a"/><rect x="19" y="25" width="78" height="36" rx="3" fill="none" stroke="#cfe6d6" stroke-width="1.4" stroke-dasharray="2 2"/><circle cx="58" cy="43" r="11" fill="#cfe6d6"/><text x="58" y="47.5" text-anchor="middle" font-size="12" font-weight="700" fill="#2f6b49" font-family="system-ui,sans-serif">R$</text></g>' +
+      '<g transform="rotate(5 64 52)"><rect x="22" y="30" width="88" height="46" rx="6" fill="#6fae86"/><rect x="27" y="35" width="78" height="36" rx="3" fill="none" stroke="#e4f3e9" stroke-width="1.4" stroke-dasharray="2 2"/><circle cx="66" cy="53" r="11" fill="#e4f3e9"/><text x="66" y="57.5" text-anchor="middle" font-size="12" font-weight="700" fill="#2f6b49" font-family="system-ui,sans-serif">R$</text><text x="34" y="46" font-size="9" font-weight="700" fill="#e4f3e9" font-family="system-ui,sans-serif">100</text><text x="98" y="68" text-anchor="end" font-size="9" font-weight="700" fill="#e4f3e9" font-family="system-ui,sans-serif">100</text></g>' +
+      '<circle cx="24" cy="76" r="10" fill="#d4a93a"/><circle cx="24" cy="76" r="6.5" fill="none" stroke="#f3dc8f" stroke-width="1.4"/><circle cx="40" cy="81" r="7" fill="#c9962a"/><circle cx="40" cy="81" r="4.2" fill="none" stroke="#efd27a" stroke-width="1.2"/></svg>';
+    return '<svg class="rx-ilus" viewBox="0 0 120 88" aria-hidden="true">' +
+      '<rect x="38" y="4" width="44" height="80" rx="9" fill="#26282d"/><rect x="42" y="12" width="36" height="64" rx="3" fill="#f4f6f8"/><rect x="54" y="7" width="12" height="2" rx="1" fill="#55585f"/>' +
+      '<g transform="translate(60 34)"><rect x="-10" y="-10" width="20" height="20" rx="5" transform="rotate(45)" fill="#32bcad"/><rect x="-4.5" y="-4.5" width="9" height="9" rx="2" transform="rotate(45)" fill="#f4f6f8"/></g>' +
+      '<rect x="47" y="54" width="26" height="3" rx="1.5" fill="#c3c8cf"/><rect x="50" y="61" width="20" height="3" rx="1.5" fill="#d9dde2"/><rect x="47" y="68" width="26" height="5" rx="2.5" fill="#32bcad"/>' +
+      '<circle cx="92" cy="22" r="11" fill="#32bcad"/><path d="M87 22l3.5 3.5L97.5 18" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M16 50h14M20 58h10M24 66h6" stroke="#32bcad" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg>';
+  }
+  function balaoPix(cpfV, foneV, nomeV, depois, soPix){
+    var forma = soPix ? 'pix' : lsGet('campo_pix_forma') === 'dinheiro' ? 'dinheiro' : 'pix', tipo = lsGet('campo_pix_tipo') || 'cpf', chave = lsGet('campo_pix_chave'), tit = lsGet('campo_pix_titular'), terceiro = !!tit.trim();
     if (!chave) chave = tipo === 'cpf' ? cpfV : tipo === 'celular' ? foneV : '';
     var TIPOS = [['cpf', 'CPF'], ['celular', 'Celular'], ['email', 'E-mail'], ['aleatoria', 'Aleatória']];
     var PH = { cpf: '000.000.000-00', celular: '+55 (97) 99999-9999', email: 'nome@email.com', aleatoria: 'Cole a chave aleatória' };
     var b = document.createElement('div'); b.className = 'pix-bal'; document.body.appendChild(b);
     function ok(){ return forma === 'dinheiro' || chave.trim().length >= 3 && (!terceiro || tit.trim().split(/\s+/).length >= 2); }
     function desenhar(){
-      b.innerHTML = '<div role="dialog" aria-label="Como vai receber"><button type="button" class="pb-x" aria-label="Fechar">×</button><h3>Como o cliente vai receber?</h3><p>A indenização da ação anterior.</p>' +
-        '<div class="ops" style="margin-top:12px"><button type="button" data-f="pix" aria-pressed="' + (forma === 'pix') + '">Pix</button><button type="button" data-f="dinheiro" aria-pressed="' + (forma === 'dinheiro') + '">Dinheiro</button></div>' +
+      b.innerHTML = '<div role="dialog" aria-label="Como vai receber"><button type="button" class="pb-x" aria-label="Fechar">×</button><h3>' + (soPix ? 'Chave Pix do cliente' : 'Como o cliente vai receber?') + '</h3><p>' + (soPix ? 'Para o escritório pagar a indenização da ação anterior.' : 'A indenização da ação anterior.') + '</p>' +
+        (soPix ? '' : '<div class="ops" style="margin-top:12px"><button type="button" data-f="pix" aria-pressed="' + (forma === 'pix') + '">Pix</button><button type="button" data-f="dinheiro" aria-pressed="' + (forma === 'dinheiro') + '">Dinheiro</button></div>') +
         (forma === 'dinheiro' ? '<p style="margin-top:12px">O cliente recebeu o dinheiro agora, em mãos. Ao enviar o cadastro, fica registrado como <b style="display:inline;font-size:inherit;color:var(--ink)">pago</b> no Financeiro.</p>' : '<div class="rot">Tipo da chave</div><div class="ops">' + TIPOS.map(function(t){ return '<button type="button" data-t="' + t[0] + '" aria-pressed="' + (tipo === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
         '<div class="rot">Chave</div><label class="fone"><svg viewBox="0 0 24 24"><use href="#i-cadeado"/></svg><input id="pb-chave" autocomplete="off" autocapitalize="none"' + (tipo === 'cpf' ? ' inputmode="numeric"' : tipo === 'celular' ? ' inputmode="tel"' : tipo === 'email' ? ' inputmode="email"' : '') + ' placeholder="' + PH[tipo] + '" value="' + esc(chave) + '"></label>' +
         '<div class="rot">Quem vai receber?</div><div class="ops"><button type="button" data-q="cli" aria-pressed="' + !terceiro + '">No nome do cliente</button><button type="button" data-q="ter" aria-pressed="' + terceiro + '">Outra pessoa (terceiro)</button></div>' +
         (terceiro ? '<div class="rot">Nome completo de quem vai receber</div><label class="fone"><svg viewBox="0 0 24 24"><use href="#i-pessoa"/></svg><input id="pb-tit" autocomplete="off" autocapitalize="words" placeholder="Nome do titular da conta" value="' + esc(tit) + '"></label>' : '<p style="margin-top:8px">Titular: <b style="display:inline;font-size:inherit;color:var(--ink)">' + esc(nomeV || 'o cliente') + '</b></p>')) +
         '<button type="button" class="salvar" id="pb-ok"' + (ok() ? '' : ' disabled') + '>' + (forma === 'dinheiro' ? 'Confirmar: recebeu em dinheiro' : 'Salvar chave Pix') + '</button></div>';
-      b.querySelector('.pb-x').onclick = function(){ b.remove(); };
+      b.querySelector('.pb-x').onclick = function(){ b.remove(); if (soPix && lsGet('campo_pix_resp') === 'sim' && !lsGet('campo_pix_chave').trim()) lsSet('campo_pix_forma', 'dinheiro'); };
       Array.prototype.forEach.call(b.querySelectorAll('[data-f]'), function(x){ x.onclick = function(){ forma = x.dataset.f; desenhar(); }; });
       Array.prototype.forEach.call(b.querySelectorAll('[data-t]'), function(x){ x.onclick = function(){ var novo = x.dataset.t; if (novo !== tipo){ if (!chave || chave === cpfV || chave === foneV) chave = novo === 'cpf' ? cpfV : novo === 'celular' ? foneV : ''; tipo = novo; } desenhar(); var e = $('pb-chave'); if (e && !chave) e.focus(); }; });
       Array.prototype.forEach.call(b.querySelectorAll('[data-q]'), function(x){ x.onclick = function(){ terceiro = x.dataset.q === 'ter'; if (!terceiro) tit = ''; desenhar(); if (terceiro && $('pb-tit')) $('pb-tit').focus(); }; });
@@ -3084,14 +3112,17 @@ html[data-tema] body .rc-gps.erro{color:var(--lv-red)}
       }
     } else if (p === 'pix'){
       var pr = lsGet('campo_pix_resp'), pt = lsGet('campo_pix_tipo') || 'cpf', pc = lsGet('campo_pix_chave'), ptit = lsGet('campo_pix_titular');
-      corpo = '<b class="pq-t">Esse cliente vai receber a indenização agora?</b><span class="pq-s">É o dinheiro da ação anterior. Por Pix, informe a chave e o escritório paga. Em dinheiro, quer dizer que ele já recebeu agora: fica registrado como pago.</span>' +
-        '<div class="pq-esc"><button type="button" class="' + (pr === 'sim' ? 'sim' : '') + '" data-pix="sim"><svg viewBox="0 0 24 24"><use href="#i-ok"/></svg><div><b>Sim, vai receber agora</b><span>Pix ou dinheiro</span></div></button>' +
-        '<button type="button" class="' + (pr === 'nao' ? 'sim' : '') + '" data-pix="nao"><svg viewBox="0 0 24 24"><use href="#i-sair"/></svg><div><b>Não, ainda não</b><span>Segue sem informar</span></div></button></div>' +
-        (pr === 'sim' && lsGet('campo_pix_forma') === 'dinheiro' ? '<div class="pq-resumo" style="margin-top:14px"><div><small>Recebeu</small><span>Em dinheiro, agora (pago)</span><button type="button" id="pix-alt">Alterar</button></div></div>' : pr === 'sim' && pc.trim() ? '<div class="pq-resumo" style="margin-top:14px"><div><small>Chave Pix</small><span>' + esc(({ cpf: 'CPF', celular: 'Celular', email: 'E-mail', aleatoria: 'Aleatória' })[pt] || 'Chave') + ': ' + esc(pc) + '</span><button type="button" id="pix-alt">Alterar</button></div><div><small>Recebe</small><span>' + (ptit ? esc(ptit) + ' (outra pessoa)' : 'O próprio cliente') + '</span></div></div>' : '');
-      pode = pr === 'nao' || (pr === 'sim' && (lsGet('campo_pix_forma') === 'dinheiro' || pc.trim().length >= 3));
+      var pfx = pr === 'sim' ? (lsGet('campo_pix_forma') === 'dinheiro' ? 'dinheiro' : (pc.trim() ? 'pix' : '')) : '';
+      corpo = '<b class="pq-t">Como o cliente vai receber?</b><span class="pq-s">A indenização da ação anterior. Se não for receber agora, toque em Pular.</span>' +
+        '<div class="rx-op">' +
+          '<button type="button" class="rx-bt' + (pfx === 'dinheiro' ? ' on' : '') + '" id="rx-dinheiro" aria-pressed="' + (pfx === 'dinheiro') + '"><span class="rx-tx"><b>Dinheiro</b><span>Recebe agora, em mãos. Fica pago e o cliente assina o recibo</span></span>' + ilusReceber('dinheiro') + '</button>' +
+          '<button type="button" class="rx-bt' + (pfx === 'pix' ? ' on' : '') + '" id="rx-pix" aria-pressed="' + (pfx === 'pix') + '"><span class="rx-tx"><b>Pix</b><span>' + (pfx === 'pix' ? esc(({ cpf: 'CPF', celular: 'Celular', email: 'E-mail', aleatoria: 'Aleatória' })[pt] || 'Chave') + ': ' + esc(pc) + '<br>' + (ptit ? 'Em nome de ' + esc(ptit) : 'No nome do cliente') : 'Informe a chave e o escritório paga depois') + '</span></span>' + ilusReceber('pix') + '</button>' +
+        '</div>';
+      pular = 'Pular, não vai receber agora'; semBotao = !pfx; botao = 'Continuar';
+      pode = !!pfx;
     } else if (p === 'recibo'){
       var rI = reciboInfo(), gR = reciboGps(), vR = reciboValor(), procR = reciboProc(), assR = fotos.recibo_ass && fotos.recibo_ass[0], ftR = reciboFoto(), ftCad = !!ftR && !(fotos.recibo_foto && fotos.recibo_foto[0]);
-      var itemR = function(k, t, s, ok, img, acao){ return '<button type="button" class="pq-doc" data-rc="' + k + '"><span class="mini">' + (img ? '<img alt=""' + (k === 'ass' ? ' class="ass"' : '') + ' src="' + img + '">' : '<svg class="ic" viewBox="0 0 24 24"><use href="#' + (k === 'ass' ? 'i-pena' : k === 'gps' ? 'i-pin' : 'i-pessoa') + '"/></svg>') + '</span><span class="v"><b>' + t + '</b><small class="' + (ok ? 'ok' : 'falta') + '">' + s + '</small></span><span class="acao">' + acao + '</span></button>'; };
+      var itemR = function(k, t, s, ok, img, acao){ return '<button type="button" class="pq-doc" data-rc="' + k + '"><span class="mini">' + (img ? '<img alt=""' + (k === 'ass' ? ' class="ass"' : '') + ' src="' + img + '">' : '<svg class="ic" viewBox="0 0 24 24"><use href="#' + (k === 'ass' ? 'i-pena' : k === 'gps' ? 'i-pin' : 'i-pessoa') + '"/></svg>') + '</span><span class="v"><b>' + t + '</b><small class="' + (ok ? 'ok' : 'falta') + '">' + s + '</small></span><span class="acao' + (ok ? '' : ' faz') + '">' + acao + '</span></button>'; };
       corpo = '<b class="pq-t">Recibo do dinheiro</b><span class="pq-s">O cliente confere o valor e assina com o dedo. A foto do cadastro e a localização entram sozinhas no recibo.</span>';
       if (rI){
         corpo += '<div class="rc-pronto"><span class="at-ic"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span><b>Recibo assinado</b><p>' + esc(brlR(rI.valor)) + ' · ' + esc(new Date(rI.em).toLocaleString('pt-BR', { timeZone: 'America/Manaus', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '</p>' +
@@ -3165,7 +3196,7 @@ html[data-tema] body .rc-gps.erro{color:var(--lv-red)}
     var seguir = $('pq-seguir');
     function avancar(){ var l2 = passosCad(), j = l2.indexOf(p); irPasso(l2[Math.min(j + 1, l2.length - 1)]); }   // a lista muda (ex.: escolheu dinheiro → entra o recibo)
     if ($('pq-volta')) $('pq-volta').onclick = function(){ irPasso(l[i - 1]); };
-    if ($('pq-pular')) $('pq-pular').onclick = function(){ if (p === 'fone') lsSet('campo_fone', ''); avancar(); };
+    if ($('pq-pular')) $('pq-pular').onclick = function(){ if (p === 'fone') lsSet('campo_fone', ''); if (p === 'pix'){ lsSet('campo_pix_resp', 'nao'); reciboLimpar(); } avancar(); };
     if ($('pq-mais')) $('pq-mais').onclick = function(){ fotografar(docDe(p)); };
     if ($('pq-ver')) $('pq-ver').onclick = function(){ conferir(docDe(p)); };
     if ($('pq-anexar')) $('pq-anexar').onclick = function(){ anexar(docDe(p)); };
@@ -3271,8 +3302,9 @@ html[data-tema] body .rc-gps.erro{color:var(--lv-red)}
         if (!ucPronta()) return; avancar();
       };
     } else if (p === 'pix'){
-      Array.prototype.forEach.call(document.querySelectorAll('[data-pix]'), function(b){ b.onclick = function(){ if (b.dataset.pix === 'nao'){ lsSet('campo_pix_resp', 'nao'); reciboLimpar(); return avancar(); } balaoPix(cpfV, foneV, nomeV, avancar); }; });
-      if ($('pix-alt')) $('pix-alt').onclick = function(){ balaoPix(cpfV, foneV, nomeV, avancar); };
+      if ($('rx-dinheiro')) $('rx-dinheiro').onclick = function(){ if (!ehDinheiro()) reciboLimpar(); lsSet('campo_pix_resp', 'sim'); lsSet('campo_pix_forma', 'dinheiro'); avancar(); };
+      if ($('rx-pix')) $('rx-pix').onclick = function(){ lsSet('campo_pix_forma', 'pix'); balaoPix(cpfV, foneV, nomeV, avancar, true); };
+      
       seguir.onclick = avancar;
     } else if (p === 'recibo'){
       if (!reciboInfo() && !reciboGps() && rcGpsEstado !== 'erro') reciboGpsPegar();
