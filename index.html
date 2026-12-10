@@ -2825,6 +2825,9 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 .dr-dias button{border:0;background:none;color:var(--ink);font:inherit;font-size:13px;height:34px;border-radius:8px;cursor:pointer;font-variant-numeric:tabular-nums}.dr-dias button:hover{background:var(--hover)}
 .dr-dias button.in{background:var(--blue-soft);border-radius:0}.dr-dias button.pt{background:var(--blue);color:#fff;font-weight:700}.dr-dias button.hj:not(.pt){box-shadow:inset 0 0 0 1px var(--line-2)}.dr-dias button[data-fut]{color:var(--ink-3)}
 .dr-pe{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.dr-pe .dr-sel{flex:1;font-size:12.5px;color:var(--ink-3)}.dr-pe .btn{padding:6px 12px;font-size:13px}
+.chip-anexar{margin-left:8px;border:0;border-left:1px solid color-mix(in srgb,currentColor 35%,transparent);background:none;color:inherit;font:inherit;font-weight:700;padding:0 0 0 8px;cursor:pointer}
+.chip-anexar:hover{text-decoration:underline}
+.cc-cad-curto .chip.pend{display:inline-flex;align-items:center}
 .chip.pend,#cad-list .chip.pend,.pc-docs .chip.pend,.cc-cad-curto .chip.pend{background:var(--amber-soft);color:var(--amber)}
 #cad-list .chip.f{background:var(--red-soft);color:var(--red)}
 #app #cad-list .c-act{display:flex;justify-content:flex-end;gap:8px}
@@ -5681,6 +5684,78 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       return d;
     }
 
+    /* ficha do cliente: "+ Anexar" no documento pendente manda o arquivo direto para a pasta do Drive (mesmo caminho do "Completar documentos" do app) */
+    var PEND_NOME = { procuracao: 'PROCURAÇÃO', rg_frente: 'RG', cpf: 'CPF', luz: 'TALÃO DE LUZ', cliente: 'FOTO DO CLIENTE' };
+    var pendInp = document.createElement('input'); pendInp.type = 'file'; pendInp.multiple = true; pendInp.hidden = true; document.body.appendChild(pendInp);
+    var pendAlvo = null, pendOcupado = false;
+    document.addEventListener('click', function(e){
+      var b = e.target.closest && e.target.closest('[data-anexar-pend]'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      if (pendOcupado) return toast('Espere terminar o envio anterior.');
+      if (enviandoNc || ncDlg.open) return toast('Termine ou feche o "Novo cliente" antes.');
+      var r = todasRows().filter(function(x){ return x.id === b.dataset.anexarPend; })[0]; if (!r) return;
+      if (!r.pastaId) return toast('Este cliente ainda não tem pasta no Drive.');
+      pendAlvo = { id: r.id, k: b.dataset.k };
+      pendInp.accept = pendAlvo.k === 'cliente' ? 'image/*' : 'image/*,application/pdf'; pendInp.value = ''; pendInp.click();
+    }, true);
+    pendInp.addEventListener('change', function(){
+      if (!pendAlvo) return;
+      var alvo = pendAlvo, k = alvo.k; pendAlvo = null;
+      var arqs = Array.prototype.filter.call(this.files || [], function(x){ return /^image\//.test(x.type) || (k !== 'cliente' && x.type === 'application/pdf'); });
+      if (!arqs.length) return toast(k === 'cliente' ? 'A foto do cliente tem que ser imagem (JPG ou PNG).' : 'Só fotos (JPG, PNG) ou PDF.');
+      // usa o mesmo recorte do Adicionar com uma lista só deste envio (a do Adicionar fica guardada)
+      var guarda = ncArq, novos = []; ncArq = {}; pendOcupado = true;
+      var voltar = function(){ var l = ncArq[k] || []; ncArq = guarda; ncPintarDocs(); return l; };
+      arqs.reduce(function(pr, arq){
+        return pr.then(function(){
+          if (arq.type === 'application/pdf'){ (ncArq[k] = ncArq[k] || []).push({ pdf: true, file: arq, nome: arq.name }); return; }
+          return ncNovaImagem(k, arq).then(function(it){ (ncArq[k] = ncArq[k] || []).push(it); novos.push(ncArq[k].length - 1); });
+        });
+      }, Promise.resolve())
+        .then(function(){ return new Promise(function(fim){ var fila = novos.slice(), prox = function(){ var n = fila.shift(); if (n != null) ncEditar(k, n, prox); else fim(); }; prox(); }); })
+        .then(function(){ return pendEnviar(alvo.id, k, voltar()); }, function(err){ voltar(); throw err; })
+        .catch(function(err){ toast('Não foi possível anexar: ' + (err && err.message || err)); })
+        .then(function(){ pendOcupado = false; });
+    });
+    async function pendEnviar(id, k, itens){
+      if (!itens.length) return;
+      var r = todasRows().filter(function(x){ return x.id === id; })[0]; if (!r) return;
+      var ren = ehRenovacao(r) && (k === 'luz' || k === 'procuracao'), rot = (DOC_FALTA[k] || k) + (ren ? (k === 'luz' ? ' atualizado' : ' atualizada') : '');
+      var base = PEND_NOME[k] + (ren ? (k === 'luz' ? ' ATUALIZADO' : ' ATUALIZADA') : ''), d = new Date(), dd = function(n){ return ('0' + n).slice(-2); };
+      var quando = ' - ' + dd(d.getDate()) + '.' + dd(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + dd(d.getHours()) + 'h' + dd(d.getMinutes());
+      var arquivos = [], pdfs = itens.filter(function(x){ return x.pdf; }), imgs = itens.filter(function(x){ return !x.pdf; });
+      toast('Enviando ' + rot.toLowerCase() + ' para a pasta de ' + r.nome + '…');
+      if (k === 'cliente') imgs.forEach(function(x, i){ arquivos.push({ nome: base + quando + (i ? ' ' + (i + 1) : '') + '.jpg', mime: 'image/jpeg', blob: x.blob }); });
+      else {
+        pdfs.forEach(function(x, i){ arquivos.push({ nome: base + quando + (pdfs.length > 1 || imgs.length ? ' - anexo ' + (i + 1) : '') + '.pdf', mime: 'application/pdf', blob: x.file }); });
+        if (imgs.length){
+          var JsPDF = await loadJsPDF(), doc = new JsPDF({ unit: 'mm', format: 'a4' }), W = 210, H = 297, M = 8;
+          for (var ii = 0; ii < imgs.length; ii++){
+            var pg = imgs[ii], du = 'data:image/jpeg;base64,' + await ncB64(pg.blob); if (ii) doc.addPage();
+            var kk = Math.min((W - 2 * M) / pg.w, (H - 2 * M) / pg.h), w = pg.w * kk, h = pg.h * kk;
+            doc.addImage(du, 'JPEG', (W - w) / 2, (H - h) / 2, w, h);
+          }
+          arquivos.push({ nome: base + quando + '.pdf', mime: 'application/pdf', blob: doc.output('blob') });
+        }
+      }
+      var url = await urlDoScript();
+      var tk = await SB.rpc('painel_token_envio', { p_prosp: r.responsavelId || null }); if (tk.error) throw dbErr(tk.error);
+      var envio = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      for (var ai = 0; ai < arquivos.length; ai++){
+        var a = arquivos[ai];
+        try { await ncPost(url, { acao: 'arquivo', token: tk.data, envio: envio, completar: r.id, cliente: r.nome, nome: a.nome, mime: a.mime, b64: await ncB64(a.blob) }); }
+        catch(e1){ if (/pasta do cliente/i.test(e1.message || '') && !r.responsavelId) throw new Error('cliente sem prospectador: ainda não liberado para anexar por aqui'); throw e1; }
+      }
+      try { await ncPost(url, { acao: 'completar', token: tk.data, envio: envio, completar: r.id, docs: [k] }); } catch(e2){}
+      // marca o documento como chegado (etiqueta fica verde)
+      var r2 = todasRows().filter(function(x){ return x.id === id; })[0] || r;
+      var cd = (Array.isArray(r2.campoDocs) ? r2.campoDocs : []).filter(function(x){ return x !== k; }).concat([k]);
+      var fd = (Array.isArray(r2.faltaDocs) ? r2.faltaDocs : []).filter(function(x){ return x !== k; });
+      await patchRow(id, { campoDocs: cd, faltaDocs: fd, docsAnexadosPainel: (r2.docsAnexadosPainel || []).concat([{ k: k, em: new Date().toISOString(), por: (state.me && (state.me.nome || state.me.email)) || '' }]), atualizadoEm: new Date().toISOString() });
+      toast(rot + ' anexado na pasta de ' + r.nome + '.');
+      cardAtualizar();
+    }
+
     f.addEventListener('submit', async function(e){
       e.preventDefault();
       if (enviandoNc) return;
@@ -5930,7 +6005,8 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     desenha(false);
   }
   // conferência em etiquetas: verde = ok, vermelho = falta, cinza com "?" = ninguém conferiu; dados que faltam para a petição em vermelho
-  function chipsCad(r){
+  function chipsCad(r, anexar){
+    var btA = function(k){ return anexar && r.pastaId ? '<button type="button" class="chip-anexar" data-anexar-pend="' + esc(r.id) + '" data-k="' + k + '" title="Escolher o arquivo e mandar para a pasta do cliente no Drive">+ Anexar</button>' : ''; };
     // conferência: só os documentos que foram colocados na pasta (enviados pelo app ou pelo Adicionar, ou marcados como completos pelo escritório)
     var cin = r.identidade === 'cin', ROT = { procuracao: 'Procuração', rg_frente: cin ? 'CIN' : 'RG', rg_verso: cin ? 'CIN' : 'RG', cpf: 'CPF', luz: ehRenovacao(r) ? 'Talão atualizado' : 'Talão', cliente: 'Foto', arogo: 'A rogo', outro: 'Outros', pessoais: 'Doc. pessoais', documentos: 'Documentos', inicial: 'Petição inicial' };
     var ORDEM = ['procuracao', 'pessoais', 'documentos', 'rg_frente', 'cpf', 'luz', 'cliente', 'arogo', 'inicial', 'outro'], tem = {};
@@ -5940,10 +6016,11 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var l = ORDEM.filter(function(k){ return tem[k]; });
     if (ehRenovacao(r) && !String(r.processo || '').trim()){
       // renovação: procuração e talão atualizados, cada um verde (chegou) ou amarelo (cobrar)
-      var rv = [['procuracao', 'Procuração atualizada', 'Pendente procuração atualizada'], ['luz', 'Talão atualizado', 'Pendente talão de luz']].map(function(c){ return tem[c[0]] ? '<span class="chip ok">' + c[1] + '</span>' : '<span class="chip pend" title="Renovação: cobrar do cliente">' + c[2] + '</span>'; }).join('');
+      var rv = [['procuracao', 'Procuração atualizada', 'Pendente procuração atualizada'], ['luz', 'Talão atualizado', 'Pendente talão de luz']].map(function(c){ return tem[c[0]] ? '<span class="chip ok">' + c[1] + '</span>' : '<span class="chip pend" title="Renovação: cobrar do cliente">' + c[2] + btA(c[0]) + '</span>'; }).join('');
       return rv;   // renovação: só procuração e talão (RG/CPF já estão na ação anterior)
     }
-    return l.length ? l.map(function(k){ return '<span class="chip ok">' + ROT[k] + '</span>'; }).join('') : '<span class="chip">Pasta sem documentos</span>';
+    var pend = anexar ? faltaDocs(r).filter(function(k){ return !tem[k]; }).map(function(k){ return '<span class="chip pend">Pendente ' + esc(String(DOC_FALTA[k] || k).toLowerCase()) + btA(k) + '</span>'; }).join('') : '';
+    return (l.length ? l.map(function(k){ return '<span class="chip ok">' + ROT[k] + '</span>'; }).join('') : pend ? '' : '<span class="chip">Pasta sem documentos</span>') + pend;
   }
   function cadLote(){
     var n = Object.keys(cadSel).length, b = $('cad-lote'); if (!b) return;
@@ -6480,7 +6557,8 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     }).join('');
   }
   function abrirCardCliente(chave){
-    var p = clVisiveis[chave] || cliPessoas().filter(function(x){ return x._chave === chave; })[0];
+    // sempre os dados atuais (clVisiveis pode estar velho quando a lista de Clientes não foi redesenhada)
+    var p = cliPessoas().filter(function(x){ return x._chave === chave; })[0] || clVisiveis[chave];
     if (!p) return;
     var dlgC = $('dlg-cli');
     var via = clienteVia(p);
@@ -6525,7 +6603,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         var pet = c.peticaoUrl && c.peticaoChave === chavePeticao(c) ? '<a href="' + esc(c.peticaoUrl) + '" target="_blank" rel="noopener">Petição ✓</a>' : '<span class="falta">Petição: falta ' + esc(faltaPeticao(c)[0] || 'gerar') + '</span>';
         return '<div class="cc-sec cc-cad cc-cad-curto">' +
           '<div class="ccc-h"><span class="ccc-et">' + esc(et[1]) + '</span><span class="ccc-bts"><button type="button" class="linkbtn" data-descartar="' + esc(c.id) + '">Descartar</button>' + cadBotao(c) + '</span></div>' +
-          '<div class="chips">' + chipsCad(c) + '</div>' +
+          '<div class="chips">' + chipsCad(c, true) + '</div>' +
           '<div class="ccc-l"><span>Período: <b class="' + (c.periodo ? '' : 'falta') + '">' + esc(c.periodo || 'falta') + '</b></span><span>UC: <b class="' + (c.uc ? '' : 'falta') + '">' + esc(c.uc || 'falta') + '</b></span>' + pet + '</div>' +
         '</div>'; })() +
       jornadaAud(p) +
