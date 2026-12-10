@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="teste-versao" content="20261210155117">
+<meta name="teste-versao" content="20261210161940">
 <script>
 /* MODO TESTE do app de campo (campo-teste.html): nada sai do celular.
    Gerado por teste/montar-teste.py a partir do campo.html. Responde no lugar do servidor (Supabase, Google, ZapSign),
@@ -2040,6 +2040,20 @@ html:not([data-tema="dark"]) body .vista::before{display:none!important}
 html:not([data-tema="dark"]) body[data-aba="painel"] .ola b{color:var(--lv-i1)!important}
 html:not([data-tema="dark"]) body[data-aba="painel"] .ola span{color:var(--lv-i2)!important}
 html:not([data-tema="dark"]) body .hero{box-shadow:none!important;border:1px solid var(--lv-l1)!important}
+
+/* v7.2 (10/12): procuração com duas opções grandes (digital / física) */
+.pr-op{display:flex;flex-direction:column;gap:12px}
+.pr-bt{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;min-height:132px;padding:20px;border-radius:20px;border:1.5px solid var(--lv-l2);background:var(--v6-campo,var(--lv-s2));color:var(--lv-i1);font-family:inherit;text-align:left;cursor:pointer;transition:border-color .15s,transform .1s}
+.pr-bt:active{transform:scale(.985)}
+.pr-bt:focus-visible{outline:2px solid var(--lv-i1);outline-offset:2px}
+.pr-bt svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:4px}
+.pr-bt b{font-size:22px;font-weight:700;letter-spacing:.01em;text-transform:uppercase;line-height:1.15}
+.pr-bt span{font-size:14.5px;line-height:1.35;color:var(--lv-i2)}
+#pr-digital{background:var(--lv-hi);border-color:var(--lv-hi);color:var(--lv-on)}
+#pr-digital span{color:color-mix(in srgb,var(--lv-on) 72%,transparent)}
+#pr-digital:disabled{background:var(--v6-campo,var(--lv-s2));border-color:var(--lv-l2);color:var(--lv-i3);cursor:not-allowed}
+#pr-digital:disabled span{color:var(--lv-i3)}
+html[data-tema] body.pq-foco .barra[hidden]{display:none!important}
 </style>
 <script>try{var t=localStorage.getItem("campo_tema");if(!t)t="dark";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","light");}</script>
 </head>
@@ -3084,7 +3098,7 @@ html:not([data-tema="dark"]) body .hero{box-shadow:none!important;border:1px sol
     if (p !== 'cpf' && cpfCerto(cpfD0) && cpfConf.v !== cpfD0 && navigator.onLine !== false) checarCpf(cpfD0).then(function(){ if (aba === 'novo' && !completando && cpfConf.v === cpfD0 && !document.querySelector('.pix-bal, .ver, .rec, .cam, .tela')) telaInicial(); });
     var cpfV = lsGet('campo_cpf'), nomeV = lsGet('campo_nome'), foneV = mascaraTel(lsGet('campo_fone')) === '+55 ' ? '' : mascaraTel(lsGet('campo_fone'));
     var tituloDoc = {
-      procuracao: navigator.onLine !== false && token ? ['Assinatura da procuração' + (renov ? ' atualizada' : ''), 'O cliente assina aqui no app, com selfie e foto do documento. Sem internet, tire a foto da procuração em papel.'] : ['Tire a foto da procuração' + (renov ? ' atualizada' : ''), 'Assinada pelo cliente. Se tiver mais de uma folha, tire uma de cada vez.'],
+      procuracao: ['Procuração' + (renov ? ' atualizada' : ''), 'Escolha como o cliente vai assinar.'],
       luz: ['Tire a foto do talão de luz atualizado', 'Na foto tem que aparecer o gráfico de consumo e o número da UC.'],
       ident: [renov ? 'O cliente tem identidade atualizada?' : 'Tire a foto da identidade', renov ? 'Se tiver, tire a foto. Se não tiver, toque em "Não tem, pular".' : 'Escolha RG + CPF ou CIN e tire frente e verso.'],
       cliente: ['Tire a foto do cliente', 'Rosto de frente, na casa dele.']
@@ -3094,7 +3108,7 @@ html:not([data-tema="dark"]) body .hero{box-shadow:none!important;border:1px sol
         '<button type="button" class="pq-fechar" id="pq-fechar" aria-label="Sair ou cancelar o cadastro"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
       '<div class="pq-trilha" aria-hidden="true">' + l.map(function(x, k){ return '<i' + (k < i ? ' class="f"' : k === i ? ' class="a"' : '') + '></i>'; }).join('') + '</div>' +
       '<span class="pq-etapa">Etapa ' + (i + 1) + ' de ' + l.length + ' · <b>' + esc(NOME_PASSO[p] || '') + '</b></span>';
-    var corpo = '', botao = 'Continuar', icone = 'i-ok', pode = true, pular = '', tirar = false, zsModo = '';
+    var corpo = '', botao = 'Continuar', icone = 'i-ok', pode = true, pular = '', tirar = false, zsModo = '', semBotao = false;
     if (p === 'cpf'){
       corpo = (quem && quem.gestor ? '<div class="rot" style="margin-top:0">Cadastro para</div><label class="fone atribuir" style="margin:0 0 18px"><svg viewBox="0 0 24 24"><use href="#i-pessoa"/></svg><select id="atribuir">' + prospsGestor().map(function(q){ return '<option value="' + esc(q.id) + '"' + (q.id === atribuidoA() ? ' selected' : '') + '>' + esc(q.nome) + (q.id === quem.prospId ? ' (eu)' : '') + '</option>'; }).join('') + '</select></label>' : '') +
         '<b class="pq-t">Qual é o CPF do cliente?</b><span class="pq-s">Pelo CPF o app vê se é cliente novo ou renovação.</span>' +
@@ -3113,24 +3127,16 @@ html:not([data-tema="dark"]) body .hero{box-shadow:none!important;border:1px sol
       var ev = endAtual(), ucV = lsGet('campo_uc'), ucDep = lsGet('campo_uc_depois') === '1', mud = lsGet('campo_end_mudou'), perg = renov && !!cpfConf.end;
       var ucHtml = '<div class="rot">Unidade consumidora (UC)</div><div class="pq-num pq-uc"><label class="fone' + (ucOk(ucV) || ucDep ? '' : ' falta') + '" id="l-uc"><svg viewBox="0 0 24 24"><use href="#i-luz"/></svg><input id="e-uc" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="607722002-38" value="' + esc(ucV) + '"' + (ucDep ? ' disabled' : '') + '></label><button type="button" id="e-ucdep" aria-pressed="' + ucDep + '">Não sei agora</button></div>' +
         '<p class="pq-dica">' + (ucDep ? 'O escritório pega a UC na foto do talão de luz.' : 'Está no talão de luz, no canto de cima: 9 ou 10 números, traço e mais 2.') + '</p>';
-      var endResumo = '<div class="pq-resumo pq-end-ant"><div><small>Endereço</small><span>' + esc(endJuntar(ev.log, ev.num, ev.bai) || cpfConf.end) + '</span>' + (mud ? '<button type="button" id="e-mudou">Alterar</button>' : '') + '</div></div>';
-      if (perg && !mud){
-        corpo = '<b class="pq-t">O cliente mudou de endereço?</b><span class="pq-s">Este é o endereço da ação anterior. Pergunte ao cliente se ele continua morando aqui.</span>' + endResumo +
-          '<div class="pq-esc"><button type="button" data-mud="nao"><svg viewBox="0 0 24 24"><use href="#i-casa"/></svg><div><b>Não, continua no mesmo</b><span>Segue com o endereço acima</span></div></button>' +
-          '<button type="button" data-mud="sim"><svg viewBox="0 0 24 24"><use href="#i-pin"/></svg><div><b>Sim, mudou</b><span>Digitar o endereço novo</span></div></button></div>';
-        pode = false;
-      } else if (perg && mud === 'nao'){
-        corpo = '<b class="pq-t">Endereço e unidade consumidora</b><span class="pq-s">O cliente continua no mesmo endereço. Confira a UC no talão de luz.</span>' + endResumo + '<div class="pq-end">' + ucHtml + '</div>';
-        pode = ucOk(ucV) || ucDep;
-      } else {
-        corpo = '<b class="pq-t">' + (perg ? 'Qual é o endereço novo?' : 'Qual é o endereço do cliente?') + '</b><span class="pq-s">' + (perg ? 'O cliente mudou de endereço. Logradouro, número e bairro são obrigatórios.' : 'Onde o cliente mora. Logradouro, número e bairro são obrigatórios.') + '</span>' +
+      var endAnt = perg ? endSeparar(cpfConf.end) : null, difere = perg && endJuntar(ev.log, ev.num, ev.bai) !== endJuntar(endAnt.log, endAnt.num, endAnt.bai);
+      {
+        corpo = '<b class="pq-t">' + (perg ? 'Confira o endereço do cliente' : 'Qual é o endereço do cliente?') + '</b><span class="pq-s">' + (perg ? 'Veio da ação anterior. Se o cliente mudou, é só corrigir os campos.' : 'Onde o cliente mora. Logradouro, número e bairro são obrigatórios.') + '</span>' +
         '<div class="pq-end">' +
           '<div class="rot">Logradouro</div><label class="fone' + (endCampoOk('log', ev.log) ? '' : ' falta') + '" id="l-elog"><svg viewBox="0 0 24 24"><use href="#i-casa"/></svg><input id="e-log" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Rua, avenida, travessa, comunidade" value="' + esc(ev.log) + '"></label>' +
           '<div class="rot">Número</div><div class="pq-num"><label class="fone' + (endCampoOk('num', ev.num) ? '' : ' falta') + '" id="l-enum"><svg viewBox="0 0 24 24"><use href="#i-hash"/></svg><input id="e-num" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="123" value="' + esc(ev.num) + '"></label><button type="button" id="e-sn" aria-pressed="' + (endNum(ev.num) === 'S/N') + '">Sem número</button></div>' +
           '<div class="rot">Bairro</div><label class="fone' + (endCampoOk('bai', ev.bai) ? '' : ' falta') + '" id="l-ebai"><svg viewBox="0 0 24 24"><use href="#i-pin"/></svg><input id="e-bai" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Bairro ou comunidade" value="' + esc(ev.bai) + '"></label>' +
           '<div class="pq-cid" aria-label="Cidade e CEP fixos"><svg viewBox="0 0 24 24"><use href="#i-cadeado"/></svg><span>Alvarães/AM · CEP 69475-000</span><em>fixo</em></div>' +
           ucHtml +
-        '</div>' + (perg ? '<button type="button" class="pq-anexar" id="e-naomudou">Não mudou: usar o endereço anterior</button>' : '');
+        '</div>' + (difere ? '<button type="button" class="pq-anexar" id="e-naomudou">Voltar ao endereço anterior</button>' : '');
         pode = endCompleto(ev) && (ucOk(ucV) || ucDep);
       }
     } else if (p === 'pix'){
@@ -3192,17 +3198,25 @@ html:not([data-tema="dark"]) body .hero{box-shadow:none!important;border:1px sol
           pular = 'Tirar depois';
         } else {
           var zsPode = p === 'procuracao' && navigator.onLine !== false && !!token;
+          if (p === 'procuracao'){
+            // duas opções grandes: digital (ZapSign, precisa de internet) ou física (foto do papel)
+            corpo += '<div class="pr-op">' +
+              '<button type="button" class="pr-bt" id="pr-digital"' + (zsPode ? '' : ' disabled') + '><svg viewBox="0 0 24 24"><use href="#i-pena"/></svg><b>Procuração digital</b><span>' + (zsPode ? 'O cliente assina aqui no celular, com selfie e foto do documento' : 'Precisa de internet. Sem sinal agora: use a física') + '</span></button>' +
+              '<button type="button" class="pr-bt" id="pr-fisica"><svg viewBox="0 0 24 24"><use href="#i-cam"/></svg><b>Procuração física</b><span>Papel assinado à mão: tire a foto de cada folha</span></button></div>' +
+              '<button type="button" class="pq-anexar zs-link" id="pq-anexar"><svg class="ic" viewBox="0 0 24 24"><use href="#i-clipe"/></svg>Anexar da galeria ou PDF</button>';
+            semBotao = true; pular = 'Tirar depois';
+          } else {
           corpo += papel(p) + (zsPode ? '<button type="button" class="pq-anexar" id="zs-papel"><svg class="ic" viewBox="0 0 24 24"><use href="#i-cam"/></svg>Tirar foto da procuração em papel</button>' : '') +
             '<button type="button" class="pq-anexar' + (zsPode ? ' zs-link' : '') + '" id="pq-anexar"><svg class="ic" viewBox="0 0 24 24"><use href="#i-clipe"/></svg>Anexar da galeria ou PDF</button>';
-          if (zsPode){ botao = 'Assinar no celular'; icone = 'i-pena'; zsModo = 'assinar'; }
-          else { botao = 'Tirar foto'; icone = 'i-cam'; tirar = true; }
+          botao = 'Tirar foto'; icone = 'i-cam'; tirar = true;
           pular = renov && p === 'cliente' ? 'Pular' : 'Tirar depois';
+          }
         }
       }
     }
     document.body.classList.add('pq-foco');
     $('vista').innerHTML = '<div class="pq-azul">' + cab + '<div id="pq-hd"></div></div><div class="pq">' + corpo + (pular ? '<button type="button" class="pq-pula" id="pq-pular">' + pular + '</button>' : '') + '</div>' +
-      '<div class="barra"><button class="enviar" id="pq-seguir"' + (pode ? '' : ' disabled') + '><svg viewBox="0 0 24 24"><use href="#' + icone + '"/></svg>' + botao + '</button></div>';
+      '<div class="barra"' + (semBotao ? ' hidden' : '') + '><button class="enviar" id="pq-seguir"' + (pode ? '' : ' disabled') + '><svg viewBox="0 0 24 24"><use href="#' + icone + '"/></svg>' + botao + '</button></div>';
     var hd = $('pq-hd'); Array.prototype.forEach.call(document.querySelectorAll('.pq > .pq-t, .pq > .pq-s'), function(x){ hd.appendChild(x); });
     if ($('pq-fechar')) $('pq-fechar').onclick = function(){ sairCadastro(); };
     var seguir = $('pq-seguir');
@@ -3213,6 +3227,8 @@ html:not([data-tema="dark"]) body .hero{box-shadow:none!important;border:1px sol
     if ($('pq-ver')) $('pq-ver').onclick = function(){ conferir(docDe(p)); };
     if ($('pq-anexar')) $('pq-anexar').onclick = function(){ anexar(docDe(p)); };
     if ($('zs-papel')) $('zs-papel').onclick = function(){ zsLimpar(); fotografar(docDe('procuracao')); };
+    if ($('pr-fisica')) $('pr-fisica').onclick = function(){ zsLimpar(); fotografar(docDe('procuracao')); };
+    if ($('pr-digital')) $('pr-digital').onclick = function(){ zsCriar(); };
     if ($('zs-abrir')) $('zs-abrir').onclick = function(){ zsAbrir(zsPend().url); };
     Array.prototype.forEach.call(document.querySelectorAll('[data-doc]'), function(b){ b.onclick = function(){ var d = docDe(b.dataset.doc); if (d.k === 'rg_frente') return rgFotos().length ? conferirRG() : escolher(d); if (fotos[d.k] && fotos[d.k].length) return conferir(d); escolher(d); }; });
     if ($('atribuir')) $('atribuir').onchange = function(){ lsSet('campo_atribuir', this.value); };
@@ -3275,7 +3291,7 @@ html:not([data-tema="dark"]) body .hero{box-shadow:none!important;border:1px sol
         telaInicial();
       }; });
       if ($('e-mudou')) $('e-mudou').onclick = function(){ lsSet('campo_end_mudou', ''); telaInicial(); };
-      if ($('e-naomudou')) $('e-naomudou').onclick = function(){ lsSet('campo_end_mudou', 'nao'); endGuardar(endSeparar(cpfConf.end)); if (cpfConf.uc) lsSet('campo_uc', ucFormatar(cpfConf.uc)); telaInicial(); };
+      if ($('e-naomudou')) $('e-naomudou').onclick = function(){ endGuardar(endSeparar(cpfConf.end)); telaInicial(); };
       if (eU){
         eU.addEventListener('input', function(){ this.value = ucFormatar(this.value); lsSet('campo_uc', this.value); $('l-uc').classList.toggle('falta', !ucOk(this.value)); seguir.disabled = !podeEnd(); });
         $('e-ucdep').onclick = function(){ var on = lsGet('campo_uc_depois') !== '1'; lsSet('campo_uc_depois', on ? '1' : ''); if (on) lsSet('campo_uc', ''); telaInicial(); if (!on && $('e-uc')) $('e-uc').focus(); };
@@ -3286,6 +3302,9 @@ html:not([data-tema="dark"]) body .hero{box-shadow:none!important;border:1px sol
           var e = endLer(); endGuardar(e);
           $('l-elog').classList.toggle('falta', !endCampoOk('log', e.log)); $('l-enum').classList.toggle('falta', !endCampoOk('num', e.num)); $('l-ebai').classList.toggle('falta', !endCampoOk('bai', e.bai));
           eS.setAttribute('aria-pressed', endNum(e.num) === 'S/N'); seguir.disabled = !podeEnd();
+          if (renovAgora() && cpfConf.end){ var a0 = endSeparar(cpfConf.end), dif = endJuntar(endLimpo(e.log), endNum(endLimpo(e.num)), endLimpo(e.bai)) !== endJuntar(a0.log, a0.num, a0.bai), bv = $('e-naomudou');
+            if (dif && !bv){ bv = document.createElement('button'); bv.type = 'button'; bv.className = 'pq-anexar'; bv.id = 'e-naomudou'; bv.textContent = 'Voltar ao endereço anterior'; bv.onclick = function(){ endGuardar(endSeparar(cpfConf.end)); telaInicial(); }; document.querySelector('.pq-end').insertAdjacentElement('afterend', bv); }
+            else if (!dif && bv) bv.remove(); }
         };
         [eL, eN, eB].forEach(function(x){ x.addEventListener('input', endPintar); x.addEventListener('blur', function(){ this.value = this === eN ? endNum(endLimpo(this.value)) : endLimpo(this.value); endPintar(); }); });
         eS.onclick = function(){ eN.value = endNum(eN.value) === 'S/N' ? '' : 'S/N'; endPintar(); if (!eN.value) eN.focus(); else if (!endCampoOk('bai', eB.value)) eB.focus(); };
@@ -4147,7 +4166,7 @@ html:not([data-tema="dark"]) body .hero{box-shadow:none!important;border:1px sol
       cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); fotoMini = cv.toDataURL('image/jpeg', 0.72);
     }).catch(function(){}); });
     p     .then(function(){
-       var envio = { id: id, token: token, atribuirA: !comp && quem && quem.gestor ? atribuidoA() : '', criado: new Date().toISOString(), completar: comp ? comp.id : '', foto: fotoMini, contato: comp ? '' : lsGet('campo_fone'), cpf: comp ? '' : lsGet('campo_cpf').trim(), rg: comp ? '' : lsGet('campo_rg').trim(), endereco: comp ? '' : lsGet('campo_endereco').trim(), cliente: comp ? comp.nome : lsGet('campo_nome').replace(/\s+/g, ' ').trim().toUpperCase(), renovacao: !comp && renovAgora(), uc: comp ? '' : (ucOk(lsGet('campo_uc')) ? lsGet('campo_uc') : ''), endMudou: comp ? '' : lsGet('campo_end_mudou'), pix: !comp && renovAgora() && lsGet('campo_pix_resp') === 'sim' && (lsGet('campo_pix_forma') === 'dinheiro' || lsGet('campo_pix_chave').trim()) ? { forma: lsGet('campo_pix_forma') === 'dinheiro' ? 'dinheiro' : 'pix', chave: lsGet('campo_pix_chave').trim(), tipo: lsGet('campo_pix_tipo') || 'cpf', titular: lsGet('campo_pix_titular').trim(), valor: ehDinheiro() && reciboInfo() ? reciboInfo().valor : null, recibo: ehDinheiro() && reciboInfo() ? reciboInfo().codigo : '' } : null, local: local, identidade: comp ? '' : identidade, faltam: falta.map(function(d){ return d.k; }),
+       var envio = { id: id, token: token, atribuirA: !comp && quem && quem.gestor ? atribuidoA() : '', criado: new Date().toISOString(), completar: comp ? comp.id : '', foto: fotoMini, contato: comp ? '' : lsGet('campo_fone'), cpf: comp ? '' : lsGet('campo_cpf').trim(), rg: comp ? '' : lsGet('campo_rg').trim(), endereco: comp ? '' : lsGet('campo_endereco').trim(), cliente: comp ? comp.nome : lsGet('campo_nome').replace(/\s+/g, ' ').trim().toUpperCase(), renovacao: !comp && renovAgora(), uc: comp ? '' : (ucOk(lsGet('campo_uc')) ? lsGet('campo_uc') : ''), endMudou: comp || !renovAgora() || !cpfConf.end ? '' : (function(){ var a = endSeparar(cpfConf.end), e = endAtual(); return endJuntar(e.log, e.num, e.bai) === endJuntar(a.log, a.num, a.bai) ? 'nao' : 'sim'; })(), pix: !comp && renovAgora() && lsGet('campo_pix_resp') === 'sim' && (lsGet('campo_pix_forma') === 'dinheiro' || lsGet('campo_pix_chave').trim()) ? { forma: lsGet('campo_pix_forma') === 'dinheiro' ? 'dinheiro' : 'pix', chave: lsGet('campo_pix_chave').trim(), tipo: lsGet('campo_pix_tipo') || 'cpf', titular: lsGet('campo_pix_titular').trim(), valor: ehDinheiro() && reciboInfo() ? reciboInfo().valor : null, recibo: ehDinheiro() && reciboInfo() ? reciboInfo().codigo : '' } : null, local: local, identidade: comp ? '' : identidade, faltam: falta.map(function(d){ return d.k; }),
          docs: DOCS.filter(function(d){ return fotos[d.k]; }).map(function(d){ return d.k; }), arquivos: [] };
        return Promise.all(arquivos.map(function(a){ return paraBytes(a.blob).then(function(b){ return { nome: a.nome, mime: a.mime, buf: b, tam: b.byteLength, ok: false }; }, function(){ return { nome: a.nome, mime: a.mime, blob: a.blob, tam: a.blob.size, ok: false }; }); }))
          .then(function(l){ envio.arquivos = l; return filaPor(envio); }).then(function(){ return histPor({ id: envio.id, token: token, cliente: envio.cliente + (comp ? ' · documentos' : ''), clienteId: comp ? comp.id : '', criado: envio.criado, enviado: null }); }).then(function(){ return envio; });
