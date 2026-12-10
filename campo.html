@@ -1938,6 +1938,15 @@ html[data-tema] body svg use{stroke-linecap:round;stroke-linejoin:round}
 html[data-tema] body .fone > svg,html[data-tema] body .pq-anexar svg,html[data-tema] body .pq-cid svg{stroke-width:1.75!important;stroke-linecap:round;stroke-linejoin:round}
 .pr-ic{display:grid;place-items:center;width:52px;height:52px;margin-bottom:8px;border-radius:14px;background:color-mix(in srgb,currentColor 10%,transparent)}
 html[data-tema] body .pr-bt .pr-ic svg{width:28px!important;height:28px!important;margin:0!important;stroke-width:1.75!important}
+
+/* v7.6 (10/12): desenho do RG, CPF e CIN nos cartões da identidade */
+html[data-tema] body .doc.com-ilus svg.doc-ilus{display:block;width:104px!important;height:70px!important;margin:4px auto 6px!important;fill:initial;stroke:initial;filter:drop-shadow(0 2px 4px rgba(0,0,0,.12))}
+
+/* v7.7 (10/12): recibo com a foto do cadastro e localização automática */
+.rc-gps{display:flex;align-items:center;gap:8px;margin:12px 2px 0;font-size:13px;color:var(--lv-i3)}
+.rc-gps svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+html[data-tema] body .rc-gps.erro{color:var(--lv-red)}
+.rc-gps button{margin-left:auto;border:0;background:none;padding:4px 0;font:inherit;font-weight:600;color:var(--lv-i1);text-decoration:underline;cursor:pointer}
 </style>
 <script>try{var t=localStorage.getItem("campo_tema");if(!t)t="dark";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","light");}</script>
 </head>
@@ -2607,7 +2616,8 @@ html[data-tema] body .pr-bt .pr-ic svg{width:28px!important;height:28px!importan
           '<span class="apagar" data-apagar="' + d.k + '" aria-label="Apagar">×</span><div class="marca"><svg viewBox="0 0 24 24"><use href="#i-ok"/></svg>' + (function(i){ return fotos.rg_frente && fotos.rg_verso ? i + ' · frente e verso' : fotos.rg_frente ? i + ' · falta o verso' : i + ' · falta a frente'; })(identidade === 'cin' ? 'CIN' : 'RG') + '</div></button>';
         if (f && f.length) return '<button class="doc feito" data-k="' + d.k + '"><div class="thumbs">' + f.slice(0, 3).map(miniatura).join('') + '</div>' +
           '<span class="apagar" data-apagar="' + d.k + '" aria-label="Apagar">×</span><div class="marca"><svg viewBox="0 0 24 24"><use href="#i-ok"/></svg>' + esc(d.t) + (f.length > 1 ? ' · ' + f.length : '') + ' · ver' + '</div></button>';
-        return '<button class="doc' + (docObrig(d) ? ' req' : '') + '" data-k="' + d.k + '">' + (d.req ? '<span class="estrela"' + (docObrig(d) ? '' : ' style="display:none!important"') + '></span>' : '') + '<svg><use href="#' + d.ic + '"/></svg><span class="t">' + esc(d.t) + '</span><span class="s">' + esc(d.s) + '</span></button>';
+        var ilus = ilusDoc(d.k);
+    return '<button class="doc' + (docObrig(d) ? ' req' : '') + (ilus ? ' com-ilus' : '') + '" data-k="' + d.k + '">' + (d.req ? '<span class="estrela"' + (docObrig(d) ? '' : ' style="display:none!important"') + '></span>' : '') + (ilus || '<svg><use href="#' + d.ic + '"/></svg>') + '<span class="t">' + esc(d.t) + '</span><span class="s">' + esc(d.s) + '</span></button>';
       }).join('') + '</div>' +
 
       '<div class="barra"><button class="enviar" id="enviar"' + (n ? '' : ' disabled') + '><svg viewBox="0 0 24 24"><use href="#i-env"/></svg>Enviar cadastro</button></div>';
@@ -2702,13 +2712,35 @@ html[data-tema] body .pr-bt .pr-ic svg{width:28px!important;height:28px!importan
   function passoDe(p){ var r = renovAgora(); return r && /^(nome|fone|endereco)$/.test(p) ? 'dados' : !r && p === 'dados' ? 'nome' : p; }
   function passoAtual(){ var p = passoDe(lsGet('campo_passo')), l = passosCad(); return l.indexOf(p) >= 0 ? p : 'cpf'; }
   function irPasso(p){ p = passoDe(p); lsSet('campo_passo', p); window.scrollTo(0, 0); telaInicial(); }
+  // desenho do documento (RG verde, CPF azul, CIN nova), no mesmo estilo do talão: frente na frente, verso atrás
+  function ilusDoc(k){
+    var cin = identidade === 'cin';
+    var pessoa = function(x, y, w, h, f){ return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="1.5" fill="' + f + '"/><circle cx="' + (x + w / 2) + '" cy="' + (y + h * .38) + '" r="' + (w * .2) + '" fill="#fff" opacity=".9"/><path d="M' + (x + w * .18) + ' ' + (y + h) + 'c0-' + (h * .3) + ' ' + (w * .64) + '-' + (h * .3) + ' ' + (w * .64) + ' 0z" fill="#fff" opacity=".9"/>'; };
+    var lin = function(x, y, w, c){ return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="2.4" rx="1.2" fill="' + c + '"/>'; };
+    if (k === 'rg_frente' && !cin) return '<svg class="doc-ilus" viewBox="0 0 96 64" aria-hidden="true">' +
+      '<g transform="rotate(-6 60 30)"><rect x="34" y="6" width="58" height="38" rx="4" fill="#cfe3c9" stroke="#9fbf97" stroke-width=".8"/>' + lin(40, 13, 30, '#7fa676') + lin(40, 19, 44, '#a9c8a1') + lin(40, 25, 38, '#a9c8a1') +
+        '<rect x="74" y="27" width="12" height="13" rx="2" fill="#fff" stroke="#9fbf97" stroke-width=".8"/><path d="M77 37c0-4 6-4 6 0M78.5 35c0-2 3-2 3 0" fill="none" stroke="#7fa676" stroke-width=".8"/></g>' +
+      '<rect x="4" y="18" width="60" height="40" rx="4" fill="#dcebd7" stroke="#9fbf97" stroke-width=".8"/><rect x="4" y="18" width="60" height="7" rx="4" fill="#8fb886"/><rect x="4" y="22" width="60" height="3" fill="#8fb886"/>' +
+      pessoa(9, 29, 17, 22, '#9fb8a0') + lin(30, 30, 28, '#7fa676') + lin(30, 36, 22, '#a9c8a1') + lin(30, 42, 26, '#a9c8a1') + lin(30, 48, 18, '#a9c8a1') + '</svg>';
+    if (k === 'rg_frente' && cin) return '<svg class="doc-ilus" viewBox="0 0 96 64" aria-hidden="true">' +
+      '<g transform="rotate(-6 60 30)"><rect x="34" y="6" width="58" height="38" rx="4" fill="#eef3f8" stroke="#b9c7d6" stroke-width=".8"/>' + lin(40, 12, 26, '#9fb1c6') + lin(40, 18, 20, '#c3d0de') +
+        '<g fill="#3f4a5a"><rect x="70" y="12" width="5" height="5"/><rect x="81" y="12" width="5" height="5"/><rect x="70" y="23" width="5" height="5"/><rect x="77" y="17" width="3" height="3"/><rect x="81" y="23" width="3" height="5"/><rect x="76" y="24" width="3" height="3"/></g>' + lin(40, 34, 46, '#c3d0de') + '</g>' +
+      '<rect x="4" y="18" width="60" height="40" rx="4" fill="#f6f9fc" stroke="#b9c7d6" stroke-width=".8"/><rect x="4" y="18" width="60" height="6" rx="4" fill="#1f5fae"/><rect x="4" y="21" width="60" height="3" fill="#1f5fae"/><rect x="4" y="54" width="60" height="4" rx="2" fill="#2f9e5b" opacity=".85"/>' +
+      pessoa(9, 28, 16, 21, '#a9b8c9') + lin(29, 29, 28, '#6b7f96') + lin(29, 35, 22, '#c3d0de') + lin(29, 41, 26, '#c3d0de') + lin(29, 47, 16, '#c3d0de') + '</svg>';
+    if (k === 'cpf') return '<svg class="doc-ilus" viewBox="0 0 96 64" aria-hidden="true">' +
+      '<rect x="14" y="10" width="68" height="44" rx="4" fill="#2d63b3"/><rect x="14" y="10" width="68" height="9" rx="4" fill="#244f91"/><rect x="14" y="15" width="68" height="4" fill="#244f91"/>' +
+      '<circle cx="24" cy="30" r="5" fill="none" stroke="#e8eef8" stroke-width="1.2"/>' + lin(33, 26, 30, '#e8eef8') + lin(33, 32, 40, '#9fb7dd') +
+      '<rect x="22" y="40" width="52" height="7" rx="2" fill="#fff"/>' + lin(26, 42.3, 36, '#2d63b3') + '</svg>';
+    return '';
+  }
   function cartaoDoc(d){
     var f = d.k === 'rg_frente' ? rgFotos() : fotos[d.k];
     if (d.k === 'rg_frente' && f.length) return '<button class="doc feito" data-k="' + d.k + '"><div class="thumbs">' + f.map(miniatura).join('') + '</div>' +
       '<span class="apagar" data-apagar="' + d.k + '" aria-label="Apagar">×</span><div class="marca"><svg viewBox="0 0 24 24"><use href="#i-ok"/></svg>' + (function(i){ return fotos.rg_frente && fotos.rg_verso ? i + ' · frente e verso' : fotos.rg_frente ? i + ' · falta o verso' : i + ' · falta a frente'; })(identidade === 'cin' ? 'CIN' : 'RG') + '</div></button>';
     if (f && f.length) return '<button class="doc feito" data-k="' + d.k + '"><div class="thumbs">' + f.slice(0, 3).map(miniatura).join('') + '</div>' +
       '<span class="apagar" data-apagar="' + d.k + '" aria-label="Apagar">×</span><div class="marca"><svg viewBox="0 0 24 24"><use href="#i-ok"/></svg>' + esc(d.t) + (f.length > 1 ? ' · ' + f.length : '') + ' · ver' + '</div></button>';
-    return '<button class="doc' + (docObrig(d) ? ' req' : '') + '" data-k="' + d.k + '">' + (d.req ? '<span class="estrela"' + (docObrig(d) ? '' : ' style="display:none!important"') + '></span>' : '') + '<svg><use href="#' + d.ic + '"/></svg><span class="t">' + esc(d.t) + '</span><span class="s">' + esc(d.s) + '</span></button>';
+    var ilus = ilusDoc(d.k);
+    return '<button class="doc' + (docObrig(d) ? ' req' : '') + (ilus ? ' com-ilus' : '') + '" data-k="' + d.k + '">' + (d.req ? '<span class="estrela"' + (docObrig(d) ? '' : ' style="display:none!important"') + '></span>' : '') + (ilus || '<svg><use href="#' + d.ic + '"/></svg>') + '<span class="t">' + esc(d.t) + '</span><span class="s">' + esc(d.s) + '</span></button>';
   }
   function ligarDocs(){
     Array.prototype.forEach.call(document.querySelectorAll('.doc'), function(b){
@@ -2758,22 +2790,26 @@ html[data-tema] body .pr-bt .pr-ic svg{width:28px!important;height:28px!importan
   var DOC_RECIBO_FOTO = { k: 'recibo_foto', t: 'Foto do cliente no recibo', s: '', ic: 'i-pessoa', fala: 'Tire uma foto do rosto do cliente, de frente, na hora em que recebe o dinheiro.' };
   function ehDinheiro(){ return renovAgora() && lsGet('campo_pix_resp') === 'sim' && lsGet('campo_pix_forma') === 'dinheiro'; }
   function reciboInfo(){ var r = null; try { r = JSON.parse(lsGet('campo_recibo') || 'null'); } catch(e){} return r && fotos.recibo && fotos.recibo.length ? r : null; }
+  function reciboFoto(){ return (fotos.recibo_foto && fotos.recibo_foto[0]) || (fotos.cliente && fotos.cliente[0]) || null; }   // reaproveita a foto do cliente tirada no cadastro
   function reciboLimpar(){ delete fotos.recibo; delete fotos.recibo_ass; delete fotos.recibo_foto; lsSet('campo_recibo', ''); lsSet('campo_recibo_valor', ''); lsSet('campo_recibo_gps', ''); }
   // localização do recibo: obrigatória, pega na hora (GPS funciona sem internet); vale por 15 min
   var rcGpsEstado = '', rcGpsErro = '';
   function reciboGps(){ var g = null; try { g = JSON.parse(lsGet('campo_recibo_gps') || 'null'); } catch(e){} return g && g.lat != null && Date.now() - g.em < 15 * 60000 ? g : null; }
-  function reciboGpsPegar(){
+  var rcGpsEspera = [];
+  function reciboGpsPegar(depois){
+    if (depois) rcGpsEspera.push(depois);
+    var avisar = function(){ var l = rcGpsEspera; rcGpsEspera = []; l.forEach(function(f){ f(); }); };
     if (rcGpsEstado === 'buscando') return;
     var redesenhar = function(){ if (aba === 'novo' && passoAtual() === 'recibo' && !document.querySelector('.ass-tela, .cam, .ver, .tela, .pix-bal, .rec')) telaInicial(); };
-    if (!navigator.geolocation){ rcGpsEstado = 'erro'; rcGpsErro = 'Este aparelho não informa a localização'; return; }
+    if (!navigator.geolocation){ rcGpsEstado = 'erro'; rcGpsErro = 'Este aparelho não informa a localização'; avisar(); return; }
     rcGpsEstado = 'buscando';
     navigator.geolocation.getCurrentPosition(function(p){
       rcGpsEstado = ''; rcGpsErro = '';
       lsSet('campo_recibo_gps', JSON.stringify({ lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6), prec: Math.round(p.coords.accuracy), em: Date.now() }));
-      redesenhar();
+      redesenhar(); avisar();
     }, function(e){
       rcGpsEstado = 'erro'; rcGpsErro = e && e.code === 1 ? 'Localização bloqueada: permita nas configurações do celular' : 'Não achou o sinal do GPS: vá para perto da janela ou para fora';
-      redesenhar();
+      redesenhar(); avisar();
     }, { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 });
   }
   function brlR(v){ return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/ /g, ' '); }
@@ -2825,9 +2861,13 @@ html[data-tema] body .pr-bt .pr-ic svg{width:28px!important;height:28px!importan
   function sha256Hex(buf){ return crypto.subtle.digest('SHA-256', buf).then(function(h){ return Array.prototype.map.call(new Uint8Array(h), function(b){ return ('0' + b.toString(16)).slice(-2); }).join(''); }); }
   function dataUrlDe(bl){ return new Promise(function(ok, er){ var fr = new FileReader(); fr.onload = function(){ ok(fr.result); }; fr.onerror = er; fr.readAsDataURL(bl); }); }
   function gerarRecibo(){
-    var ass = fotos.recibo_ass && fotos.recibo_ass[0], ft = fotos.recibo_foto && fotos.recibo_foto[0], valor = reciboValor();
+    var ass = fotos.recibo_ass && fotos.recibo_ass[0], ft = reciboFoto(), valor = reciboValor();
     if (!ass || !ft || !(valor > 0)) return;
-    if (!reciboGps()){ reciboGpsPegar(); return alert('Falta a localização. Espere o GPS marcar o local e toque em Gerar recibo de novo.'); }
+    if (!reciboGps()){   // a localização é pega sozinha: espera o GPS e segue
+      var esp = tela('<b>Marcando a localização…</b><p>O recibo leva o local onde o dinheiro foi entregue.</p>');
+      rcGpsEstado = rcGpsEstado === 'erro' ? '' : rcGpsEstado;
+      return reciboGpsPegar(function(){ esp.remove(); if (reciboGps()) return gerarRecibo(); alert(rcGpsErro + '. Sem a localização não dá para gerar o recibo.'); telaInicial(); });
+    }
     var aviso = tela('<b>Gerando o recibo…</b><p>Juntando a assinatura, a foto e o registro</p>');
     var agora = new Date(), nome = lsGet('campo_nome').replace(/\s+/g, ' ').trim(), cpf = lsGet('campo_cpf').trim(), proc = reciboProc(), por = (quem && quem.nome) || 'prospectador do escritório', loc = reciboGps();
     var tz = { timeZone: 'America/Manaus' };
@@ -3050,9 +3090,9 @@ html[data-tema] body .pr-bt .pr-ic svg{width:28px!important;height:28px!importan
         (pr === 'sim' && lsGet('campo_pix_forma') === 'dinheiro' ? '<div class="pq-resumo" style="margin-top:14px"><div><small>Recebeu</small><span>Em dinheiro, agora (pago)</span><button type="button" id="pix-alt">Alterar</button></div></div>' : pr === 'sim' && pc.trim() ? '<div class="pq-resumo" style="margin-top:14px"><div><small>Chave Pix</small><span>' + esc(({ cpf: 'CPF', celular: 'Celular', email: 'E-mail', aleatoria: 'Aleatória' })[pt] || 'Chave') + ': ' + esc(pc) + '</span><button type="button" id="pix-alt">Alterar</button></div><div><small>Recebe</small><span>' + (ptit ? esc(ptit) + ' (outra pessoa)' : 'O próprio cliente') + '</span></div></div>' : '');
       pode = pr === 'nao' || (pr === 'sim' && (lsGet('campo_pix_forma') === 'dinheiro' || pc.trim().length >= 3));
     } else if (p === 'recibo'){
-      var rI = reciboInfo(), gR = reciboGps(), vR = reciboValor(), procR = reciboProc(), assR = fotos.recibo_ass && fotos.recibo_ass[0], ftR = fotos.recibo_foto && fotos.recibo_foto[0];
+      var rI = reciboInfo(), gR = reciboGps(), vR = reciboValor(), procR = reciboProc(), assR = fotos.recibo_ass && fotos.recibo_ass[0], ftR = reciboFoto(), ftCad = !!ftR && !(fotos.recibo_foto && fotos.recibo_foto[0]);
       var itemR = function(k, t, s, ok, img, acao){ return '<button type="button" class="pq-doc" data-rc="' + k + '"><span class="mini">' + (img ? '<img alt=""' + (k === 'ass' ? ' class="ass"' : '') + ' src="' + img + '">' : '<svg class="ic" viewBox="0 0 24 24"><use href="#' + (k === 'ass' ? 'i-pena' : k === 'gps' ? 'i-pin' : 'i-pessoa') + '"/></svg>') + '</span><span class="v"><b>' + t + '</b><small class="' + (ok ? 'ok' : 'falta') + '">' + s + '</small></span><span class="acao">' + acao + '</span></button>'; };
-      corpo = '<b class="pq-t">Recibo do dinheiro</b><span class="pq-s">O cliente confere o valor, assina com o dedo e tira a foto. O recibo vai para a pasta dele no Drive.</span>';
+      corpo = '<b class="pq-t">Recibo do dinheiro</b><span class="pq-s">O cliente confere o valor e assina com o dedo. A foto do cadastro e a localização entram sozinhas no recibo.</span>';
       if (rI){
         corpo += '<div class="rc-pronto"><span class="at-ic"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span><b>Recibo assinado</b><p>' + esc(brlR(rI.valor)) + ' · ' + esc(new Date(rI.em).toLocaleString('pt-BR', { timeZone: 'America/Manaus', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '</p>' +
           '<div class="rc-mini">' + (ftR ? '<img alt="Foto do cliente" src="' + ftR.url + '">' : '') + (assR ? '<img alt="Assinatura" class="ass" src="' + assR.url + '">' : '') + '</div>' +
@@ -3062,9 +3102,9 @@ html[data-tema] body .pr-bt .pr-ic svg{width:28px!important;height:28px!importan
           (reciboValorServ() ? '' : '<label class="fone rc-v" id="l-rcv"><span>Valor entregue</span><input id="rc-valor" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00" value="' + (vR > 0 ? esc(brlR(vR)) : '') + '"></label>') +
           '<p>Eu, <b>' + esc(nomeV) + '</b>, CPF ' + esc(cpfV) + ', declaro que recebi hoje, em dinheiro, <b id="rc-ext">' + (vR > 0 ? esc(brlR(vR) + ' (' + porExtenso(vR) + ')') : 'o valor acima') + '</b>, referente à minha parte da indenização ' + (procR ? 'do processo nº <span class="nw">' + esc(procR) + '</span>' : 'da ação anterior') + '.</p></div>' +
           '<div class="pq-conf rc-itens">' + itemR('ass', 'Assinatura do cliente', assR ? 'Feita' : 'Com o dedo, na tela', !!assR, assR && assR.url, assR ? 'Refazer' : 'Assinar') +
-            itemR('foto', 'Foto do cliente', ftR ? 'Pronta' : 'Rosto de frente, agora', !!ftR, ftR && ftR.url, ftR ? 'Refazer' : 'Tirar') +
-            itemR('gps', 'Localização', gR ? gR.lat + ', ' + gR.lng + ' · ±' + gR.prec + ' m' : rcGpsEstado === 'erro' ? esc(rcGpsErro) : 'Marcando pelo GPS…', !!gR, '', gR ? 'Atualizar' : rcGpsEstado === 'erro' ? 'Tentar' : '') + '</div>';
-        botao = 'Gerar recibo'; icone = 'i-pena'; pode = !!assR && !!ftR && vR > 0 && !!gR;
+            itemR('foto', 'Foto do cliente', ftR ? (ftCad ? 'A mesma do cadastro' : 'Pronta') : 'Rosto de frente, agora', !!ftR, ftR && ftR.url, ftR ? 'Trocar' : 'Tirar') + '</div>' +
+          '<p class="rc-gps' + (rcGpsEstado === 'erro' && !gR ? ' erro' : '') + '"><svg viewBox="0 0 24 24"><use href="#i-pin"/></svg>' + (gR ? 'A localização entra no recibo sozinha' : rcGpsEstado === 'erro' ? esc(rcGpsErro) + ' <button type="button" id="rc-gps">Tentar de novo</button>' : 'Pegando a localização para o recibo…') + '</p>';
+        botao = 'Gerar recibo'; icone = 'i-pena'; pode = !!assR && !!ftR && vR > 0;
       }
     } else if (p === 'fim'){
       var eaF = endAtual(), endF = endJuntar(eaF.log, eaF.num, eaF.bai);
@@ -3240,9 +3280,10 @@ html[data-tema] body .pr-bt .pr-ic svg{width:28px!important;height:28px!importan
       if (rcv) rcv.addEventListener('input', function(){
         var n = (Number(this.value.replace(/\D/g, '')) || 0) / 100; this.value = n ? brlR(n) : ''; lsSet('campo_recibo_valor', this.value);
         $('rc-vtxt').textContent = n ? brlR(n) : 'R$ —'; $('rc-ext').textContent = n ? brlR(n) + ' (' + porExtenso(n) + ')' : 'o valor acima';
-        seguir.disabled = !(n > 0 && fotos.recibo_ass && fotos.recibo_foto && reciboGps());
+        seguir.disabled = !(n > 0 && fotos.recibo_ass && reciboFoto());
       });
-      Array.prototype.forEach.call(document.querySelectorAll('[data-rc]'), function(b){ b.onclick = function(){ if (b.dataset.rc === 'ass') abrirAssinatura(); else if (b.dataset.rc === 'gps'){ rcGpsEstado = ''; reciboGpsPegar(); telaInicial(); } else fotografar(DOC_RECIBO_FOTO); }; });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-rc]'), function(b){ b.onclick = function(){ if (b.dataset.rc === 'ass') abrirAssinatura(); else fotografar(DOC_RECIBO_FOTO); }; });
+      if ($('rc-gps')) $('rc-gps').onclick = function(){ rcGpsEstado = ''; reciboGpsPegar(); telaInicial(); };
       if ($('rc-refazer')) $('rc-refazer').onclick = function(){ if (!confirm('Refazer o recibo? A assinatura e a foto atuais serão apagadas.')) return; reciboLimpar(); guardarRascunho(); telaInicial(); };
       seguir.onclick = reciboInfo() ? avancar : gerarRecibo;
     } else if (p === 'fim'){
