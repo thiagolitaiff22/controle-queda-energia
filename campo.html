@@ -1765,6 +1765,14 @@ html[data-tema] body .atualiza b{display:block;font-size:22px;font-weight:600;le
 html[data-tema] body .atualiza p{margin:8px 0 20px;font-size:15px;line-height:1.45;color:var(--lv-i2)}
 html[data-tema] body .atualiza .at-baixar{display:flex;align-items:center;justify-content:center;height:52px;border-radius:999px;background:var(--lv-hi);color:var(--lv-on);font-size:16px;font-weight:600;text-decoration:none}
 html[data-tema] body .atualiza .at-depois{display:block;width:100%;height:48px;margin-top:4px;border:0;background:none;color:var(--lv-i2);font:inherit;font-size:15px;font-weight:500}
+
+/* procuração no ZapSign: esperando o cliente assinar */
+html[data-tema] body .zs-esp{padding:24px 20px 20px;border-radius:20px;background:var(--v6-campo,var(--lv-s2));text-align:left}
+html[data-tema] body .zs-esp b{display:block;margin-top:16px;font-size:18px;font-weight:600;color:var(--lv-i1)}
+html[data-tema] body .zs-esp p{margin:6px 0 16px;font-size:14.5px;line-height:1.45;color:var(--lv-i2)}
+html[data-tema] body .zs-pulso{display:block;width:12px;height:12px;border-radius:50%;background:var(--lv-hi);box-shadow:0 0 0 6px color-mix(in srgb,var(--lv-hi) 14%,transparent)}
+html[data-tema] body .zs-sec{height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--lv-l2);background:var(--v6-folha,var(--lv-s1));color:var(--lv-i1);font:inherit;font-size:15px;font-weight:500}
+html[data-tema] body .pq-anexar.zs-link{height:44px!important;margin-top:4px;border:0!important;background:none!important;color:var(--lv-i2)!important;font-weight:500!important}
 </style>
 <script>try{var t=localStorage.getItem("campo_tema");if(!t)t="dark";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","light");}</script>
 </head>
@@ -1867,7 +1875,7 @@ html[data-tema] body .atualiza .at-depois{display:block;width:100%;height:48px;m
     if (!ks.length) return tx('readwrite', function(s){ s.delete(RASC()); }).catch(function(){});
     var f = {}, ps = [];
     ks.forEach(function(k){ f[k] = fotos[k].map(function(x){
-      var o = { w: x.w, h: x.h, pdf: !!x.pdf, nome: x.nome, tipo: x.blob && x.blob.type };
+      var o = { w: x.w, h: x.h, pdf: !!x.pdf, zapsign: !!x.zapsign, nome: x.nome, tipo: x.blob && x.blob.type };
       ps.push(paraBytes(x.blob).then(function(b){ o.buf = b; }, function(){ o.blob = x.blob; }));
       return o;
     }); });
@@ -1876,7 +1884,7 @@ html[data-tema] body .atualiza .at-depois{display:block;width:100%;height:48px;m
   function abrirRascunho(){
     return tx('readonly', function(s){ return s.get(RASC()); }).then(function(r){
       if (!r || !r.fotos) return;
-      Object.keys(r.fotos).forEach(function(k){ fotos[k] = r.fotos[k].map(function(x){ var bl = deBytes(x, x.pdf ? 'application/pdf' : 'image/jpeg'); return x.pdf ? { pdf: true, blob: bl, nome: x.nome } : { blob: bl, w: x.w, h: x.h, url: URL.createObjectURL(bl) }; }); });
+      Object.keys(r.fotos).forEach(function(k){ fotos[k] = r.fotos[k].map(function(x){ var bl = deBytes(x, x.pdf ? 'application/pdf' : 'image/jpeg'); return x.pdf ? { pdf: true, zapsign: !!x.zapsign, blob: bl, nome: x.nome } : { blob: bl, w: x.w, h: x.h, url: URL.createObjectURL(bl) }; }); });
       if (r.local) local = r.local;
     }).catch(function(){});
   }
@@ -2564,6 +2572,54 @@ html[data-tema] body .atualiza .at-depois{display:block;width:100%;height:48px;m
     }
     desenhar();
   }
+  /* ---------- procuração assinada no ZapSign (só com internet; a chave da API fica no servidor) ---------- */
+  function zsPend(){
+    var z = null; try { z = JSON.parse(lsGet('campo_zs') || 'null'); } catch(e){}
+    return z && z.doc && z.cpf === lsGet('campo_cpf').replace(/\D/g, '') && !(fotos.procuracao && fotos.procuracao.length) ? z : null;
+  }
+  function zsLimpar(){ lsSet('campo_zs', ''); }
+  function zsChamar(corpo){
+    corpo.token = token;
+    return fetch(CFG.url + '/functions/v1/zapsign', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
+      .then(function(r){ return r.json().then(function(d){ if (!r.ok || d.erro) throw new Error(d.erro || ('erro ' + r.status)); return d; }); });
+  }
+  function zsAbrir(url, janela){
+    if (!url){ if (janela) janela.close(); return; }
+    if (janela){ janela.location.href = url; return; }
+    if (APP){ var a = document.createElement('a'); a.href = url; document.body.appendChild(a); a.click(); a.remove(); }
+    else window.open(url, '_blank');
+  }
+  function zsCriar(){
+    if (navigator.onLine === false) return alert('Sem internet agora. Tire a foto da procuração em papel.');
+    // no navegador a janela precisa abrir no toque (senão é bloqueada); no aplicativo o link abre no navegador do celular
+    var janela = APP ? null : window.open('about:blank', '_blank');
+    var aviso = tela('<b>Preparando a procuração…</b><p>Montando o documento no ZapSign com os dados do cliente</p>');
+    zsChamar({ acao: 'criar', cpf: lsGet('campo_cpf'), nome: lsGet('campo_nome'), endereco: lsGet('campo_endereco'), fone: telCerto(lsGet('campo_fone')) ? lsGet('campo_fone') : '' })
+      .then(function(d){
+        aviso.remove();
+        lsSet('campo_zs', JSON.stringify({ doc: d.doc, url: d.url, cpf: lsGet('campo_cpf').replace(/\D/g, ''), em: Date.now() }));
+        telaInicial(); zsAbrir(d.url, janela);
+      })
+      .catch(function(e){ aviso.remove(); if (janela) janela.close(); alert('Não deu para abrir a assinatura: ' + e.message + '\n\nTire a foto da procuração em papel.'); });
+  }
+  var zsOcupado = false;
+  function zsConferir(manual){
+    var z = zsPend(); if (!z || zsOcupado || navigator.onLine === false) return;
+    zsOcupado = true;
+    var aviso = manual ? tela('<b>Conferindo a assinatura…</b>') : null;
+    zsChamar({ acao: 'status', doc: z.doc }).then(function(d){
+      zsOcupado = false; if (aviso) aviso.remove();
+      if (d.status === 'assinado' && d.pdf){
+        var bin = atob(d.pdf), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        fotos.procuracao = [{ pdf: true, zapsign: true, blob: new Blob([u], { type: 'application/pdf' }), nome: d.nome || 'PROCURAÇÃO ASSINADA ZAPSIGN.pdf' }];
+        zsLimpar(); guardarRascunho();
+        if (aba === 'novo' && passoAtual() === 'procuracao') telaInicial();
+        return;
+      }
+      if (manual) alert(d.status === 'recusado' ? 'O cliente recusou a assinatura. Use a procuração em papel.' : 'O cliente ainda não terminou de assinar. Abra a assinatura de novo se precisar.');
+    }).catch(function(e){ zsOcupado = false; if (aviso) aviso.remove(); if (manual) alert('Não deu para conferir agora: ' + e.message); });
+  }
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && aba === 'novo') zsConferir(false); });
   function vistaNovo(){
     if (completando) return vistaGrade();
     guardarRascunho();
@@ -2573,7 +2629,7 @@ html[data-tema] body .atualiza .at-depois{display:block;width:100%;height:48px;m
     if (p !== 'cpf' && cpfCerto(cpfD0) && cpfConf.v !== cpfD0 && navigator.onLine !== false) checarCpf(cpfD0).then(function(){ if (aba === 'novo' && !completando && cpfConf.v === cpfD0 && !document.querySelector('.pix-bal, .ver, .rec, .cam, .tela')) telaInicial(); });
     var cpfV = lsGet('campo_cpf'), nomeV = lsGet('campo_nome'), foneV = mascaraTel(lsGet('campo_fone')) === '+55 ' ? '' : mascaraTel(lsGet('campo_fone'));
     var tituloDoc = {
-      procuracao: ['Tire a foto da procuração' + (renov ? ' atualizada' : ''), 'Assinada pelo cliente. Se tiver mais de uma folha, tire uma de cada vez.'],
+      procuracao: navigator.onLine !== false && token ? ['Assinatura da procuração' + (renov ? ' atualizada' : ''), 'O cliente assina aqui no celular, com selfie e foto do documento. Sem internet, tire a foto da procuração em papel.'] : ['Tire a foto da procuração' + (renov ? ' atualizada' : ''), 'Assinada pelo cliente. Se tiver mais de uma folha, tire uma de cada vez.'],
       luz: ['Tire a foto do talão de luz atualizado', 'Na foto tem que aparecer o gráfico de consumo e o número da UC.'],
       ident: [renov ? 'O cliente tem identidade atualizada?' : 'Tire a foto da identidade', renov ? 'Se tiver, tire a foto. Se não tiver, toque em "Não tem, pular".' : 'Escolha RG + CPF ou CIN e tire frente e verso.'],
       cliente: ['Tire a foto do cliente', 'Rosto de frente, na casa dele.']
@@ -2583,7 +2639,7 @@ html[data-tema] body .atualiza .at-depois{display:block;width:100%;height:48px;m
         '<button type="button" class="pq-fechar" id="pq-fechar" aria-label="Sair do cadastro (fica salvo)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
       '<div class="pq-trilha" aria-hidden="true">' + l.map(function(x, k){ return '<i' + (k < i ? ' class="f"' : k === i ? ' class="a"' : '') + '></i>'; }).join('') + '</div>' +
       '<span class="pq-etapa">Etapa ' + (i + 1) + ' de ' + l.length + ' · <b>' + esc(NOME_PASSO[p] || '') + '</b></span>';
-    var corpo = '', botao = 'Continuar', icone = 'i-ok', pode = true, pular = '', tirar = false;
+    var corpo = '', botao = 'Continuar', icone = 'i-ok', pode = true, pular = '', tirar = false, zsModo = '';
     if (p === 'cpf'){
       corpo = (quem && quem.gestor ? '<div class="rot" style="margin-top:0">Cadastro para</div><label class="fone atribuir" style="margin:0 0 18px"><svg viewBox="0 0 24 24"><use href="#i-pessoa"/></svg><select id="atribuir">' + prospsGestor().map(function(q){ return '<option value="' + esc(q.id) + '"' + (q.id === atribuidoA() ? ' selected' : '') + '>' + esc(q.nome) + (q.id === quem.prospId ? ' (eu)' : '') + '</option>'; }).join('') + '</select></label>' : '') +
         '<b class="pq-t">Qual é o CPF do cliente?</b><span class="pq-s">Pelo CPF o app vê se é cliente novo ou renovação.</span>' +
@@ -2639,11 +2695,21 @@ html[data-tema] body .atualiza .at-depois{display:block;width:100%;height:48px;m
         var dP = docDe(p), fP = fotos[p] || [];
         if (fP.length){
           corpo += '<div class="pq-foto"><div class="pq-fotos' + (fP.length > 1 ? ' varias' : '') + '">' + fP.slice(0, 4).map(miniatura).join('') + '</div>' +
-            '<div class="pq-foto-l"><span class="pq-ok-t"><svg class="ic" viewBox="0 0 24 24"><use href="#i-ok"/></svg>' + (fP.length > 1 ? fP.length + ' folhas prontas' : 'Foto pronta') + '</span>' +
+            '<div class="pq-foto-l"><span class="pq-ok-t"><svg class="ic" viewBox="0 0 24 24"><use href="#i-ok"/></svg>' + (fP[0].zapsign ? 'Assinada no ZapSign' : fP.length > 1 ? fP.length + ' folhas prontas' : 'Foto pronta') + '</span>' +
             '<span class="pq-foto-a"><button type="button" id="pq-ver">Ver foto</button>' + (dP.multi ? '<button type="button" id="pq-mais">Outra folha</button>' : '') + '</span></div></div>';
+        } else if (p === 'procuracao' && zsPend()){
+          var zp = zsPend();
+          corpo += '<div class="zs-esp"><span class="zs-pulso" aria-hidden="true"></span><b>Esperando o cliente assinar</b><p>A assinatura abriu no navegador. Quando o cliente terminar, volte para o app: a procuração assinada entra sozinha.</p>' +
+            '<button type="button" class="zs-sec" id="zs-abrir">Abrir a assinatura de novo</button></div>' +
+            '<button type="button" class="pq-anexar" id="zs-papel"><svg class="ic" viewBox="0 0 24 24"><use href="#i-cam"/></svg>Usar procuração em papel</button>';
+          botao = 'Conferir assinatura'; icone = 'i-ok'; zsModo = 'conferir';
+          pular = 'Tirar depois';
         } else {
-          corpo += papel(p) + '<button type="button" class="pq-anexar" id="pq-anexar"><svg class="ic" viewBox="0 0 24 24"><use href="#i-clipe"/></svg>Anexar da galeria ou PDF</button>';
-          botao = 'Tirar foto'; icone = 'i-cam'; tirar = true;
+          var zsPode = p === 'procuracao' && navigator.onLine !== false && !!token;
+          corpo += papel(p) + (zsPode ? '<button type="button" class="pq-anexar" id="zs-papel"><svg class="ic" viewBox="0 0 24 24"><use href="#i-cam"/></svg>Tirar foto da procuração em papel</button>' : '') +
+            '<button type="button" class="pq-anexar' + (zsPode ? ' zs-link' : '') + '" id="pq-anexar"><svg class="ic" viewBox="0 0 24 24"><use href="#i-clipe"/></svg>Anexar da galeria ou PDF</button>';
+          if (zsPode){ botao = 'Assinar no celular'; icone = 'i-pena'; zsModo = 'assinar'; }
+          else { botao = 'Tirar foto'; icone = 'i-cam'; tirar = true; }
           pular = renov && p === 'cliente' ? 'Pular' : 'Tirar depois';
         }
       }
@@ -2660,6 +2726,8 @@ html[data-tema] body .atualiza .at-depois{display:block;width:100%;height:48px;m
     if ($('pq-mais')) $('pq-mais').onclick = function(){ fotografar(docDe(p)); };
     if ($('pq-ver')) $('pq-ver').onclick = function(){ conferir(docDe(p)); };
     if ($('pq-anexar')) $('pq-anexar').onclick = function(){ anexar(docDe(p)); };
+    if ($('zs-papel')) $('zs-papel').onclick = function(){ zsLimpar(); fotografar(docDe('procuracao')); };
+    if ($('zs-abrir')) $('zs-abrir').onclick = function(){ zsAbrir(zsPend().url); };
     Array.prototype.forEach.call(document.querySelectorAll('[data-doc]'), function(b){ b.onclick = function(){ var d = docDe(b.dataset.doc); if (d.k === 'rg_frente') return rgFotos().length ? conferirRG() : escolher(d); if (fotos[d.k] && fotos[d.k].length) return conferir(d); escolher(d); }; });
     if ($('atribuir')) $('atribuir').onchange = function(){ lsSet('campo_atribuir', this.value); };
     Array.prototype.forEach.call(document.querySelectorAll('[data-ir]'), function(b){ b.onclick = function(){ irPasso(b.dataset.ir); }; });
@@ -2730,7 +2798,7 @@ html[data-tema] body .atualiza .at-depois{display:block;width:100%;height:48px;m
     } else if (p === 'fim'){
       seguir.onclick = enviar;
     } else {
-      seguir.onclick = tirar ? function(){ fotografar(docDe(p)); } : avancar;
+      seguir.onclick = zsModo === 'assinar' ? zsCriar : zsModo === 'conferir' ? function(){ zsConferir(true); } : tirar ? function(){ fotografar(docDe(p)); } : avancar;
     }
     mostrarFila();
   }
