@@ -1962,6 +1962,35 @@ html[data-tema] body .rc-itens .pq-doc .mini{width:56px;height:64px}
 html[data-tema] body .rc-itens .pq-doc b{font-size:16px}
 html[data-tema] body .rc-itens .pq-doc .acao{display:inline-flex;align-items:center;justify-content:center;min-width:104px;min-height:48px;padding:0 20px;border-radius:14px;font-size:16px!important;font-weight:700;border:1.5px solid var(--lv-l2)!important;color:var(--lv-i1)!important;background:transparent}
 html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!important;border-color:var(--lv-hi)!important;color:var(--lv-on)!important}
+
+/* v7.7: recibo, ver o recibo e digital para quem não sabe assinar */
+html[data-tema] body .rc-acoes{display:flex;flex-direction:column;gap:10px;width:100%}
+html[data-tema] body .rc-ver{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:14px;background:var(--lv-hi);color:var(--lv-on);font:inherit;font-size:16px;font-weight:700}
+html[data-tema] body .rc-ver svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+html[data-tema] body .rc-acoes .zs-sec{width:100%;height:48px}
+html[data-tema] body .rc-modo{display:block;width:100%;margin-top:14px;text-align:center}
+html[data-tema] body .rc-rogo{margin:4px 0 4px}
+html[data-tema] body .rc-vista{background:var(--lv-bg)}
+html[data-tema] body .rv-rola{flex:1;overflow:auto;padding:12px 12px 28px}
+html[data-tema] body .rv-folha{max-width:640px;margin:0 auto;padding:28px 22px;border-radius:12px;background:#fff;color:#111;font-size:14px;line-height:1.6;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+html[data-tema] body .rv-folha h2{margin:0;text-align:center;font-size:20px;font-weight:700;letter-spacing:.02em;color:#111}
+html[data-tema] body .rv-sub{display:block;text-align:center;color:#666;font-size:12.5px}
+html[data-tema] body .rv-valor{display:block;margin:14px 0 12px;text-align:center;font-size:28px;font-weight:700;color:#111;font-variant-numeric:tabular-nums}
+html[data-tema] body .rv-folha p{margin:0 0 10px;color:#111}
+html[data-tema] body .rv-ass{display:flex;align-items:flex-end;gap:12px;margin:16px 0}
+html[data-tema] body .rv-ass figure{margin:0;flex:none;width:84px}
+html[data-tema] body .rv-ass figure.rv-dig{width:64px}
+html[data-tema] body .rv-ass figure img{display:block;width:100%;border-radius:6px;object-fit:cover}
+html[data-tema] body .rv-ass figcaption{margin-top:4px;font-size:10.5px;line-height:1.3;color:#666}
+html[data-tema] body .rv-linha{flex:1;min-width:0;display:flex;flex-direction:column}
+html[data-tema] body .rv-linha img{display:block;max-width:100%;max-height:70px;object-fit:contain;object-position:left bottom;border-bottom:1px solid #444;padding-bottom:2px}
+html[data-tema] body .rv-linha span{margin-top:4px;font-size:12.5px;font-weight:600;color:#111;overflow-wrap:anywhere}
+html[data-tema] body .rv-linha em{font-style:normal;font-size:12px;color:#555;overflow-wrap:anywhere}
+html[data-tema] body .rv-reg{margin-top:8px;padding:14px;border-radius:8px;background:#f4f4f5;font-size:12.5px;line-height:1.45;color:#111}
+html[data-tema] body .rv-reg > b{display:block;margin-bottom:6px;font-size:13.5px}
+html[data-tema] body .rv-reg div{margin-bottom:4px}
+html[data-tema] body .rv-reg div span{display:block;font-weight:600}
+html[data-tema] body .rv-reg code{display:block;margin-top:8px;font-size:10.5px;color:#555;overflow-wrap:anywhere}
 </style>
 <script>try{var t=localStorage.getItem("campo_tema");if(!t)t="dark";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","light");}</script>
 </head>
@@ -2028,7 +2057,7 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
     });
   }
   // formato do enquadramento: cartão (RG/CPF, deitado), folha (A4, em pé) ou rosto (oval)
-  var MOLDURA = { procuracao: 'folha', rg_frente: 'cartao', rg_verso: 'cartao', luz: 'folha', cpf: 'cartao', arogo: 'cartao', outro: 'folha', cliente: 'livre', recibo_foto: 'livre' };
+  var MOLDURA = { procuracao: 'folha', rg_frente: 'cartao', rg_verso: 'cartao', luz: 'folha', cpf: 'cartao', arogo: 'cartao', outro: 'folha', cliente: 'livre', recibo_foto: 'livre', recibo_dig: 'livre' };
   // talão: a IA lê o endereço e a UC desta foto
   var DICA_LUZ = 'Talão inteiro: tem que aparecer o gráfico de consumo e o número da UC no canto de cima';
   var DICA = { cartao: 'Coloque o documento dentro do quadro e segure firme', folha: 'Coloque a folha inteira dentro do quadro e segure firme', livre: 'Rosto do cliente dentro do círculo' };
@@ -2816,10 +2845,16 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
   }
   /* ---------- recibo do dinheiro (renovação): assinatura com o dedo + foto do cliente, PDF com registro de autenticidade (funciona sem internet) ---------- */
   var DOC_RECIBO_FOTO = { k: 'recibo_foto', t: 'Foto do cliente no recibo', s: '', ic: 'i-pessoa', fala: 'Tire uma foto do rosto do cliente, de frente, na hora em que recebe o dinheiro.' };
+  var DOC_RECIBO_DIG = { k: 'recibo_dig', t: 'Digital do cliente', s: '', ic: 'i-dedo', fala: 'Passe tinta no polegar direito do cliente, aperte na folha e tire a foto da digital, de perto.' };
+  // cliente que não sabe assinar (analfabeto): impressão digital (foto) + alguém assina a rogo, com o nome digitado
+  function reciboDigital(){ return lsGet('campo_recibo_modo') === 'digital'; }
+  function reciboRogo(){ return lsGet('campo_recibo_rogo').replace(/\s+/g, ' ').trim(); }
+  function rogoOk(n){ return n.split(' ').filter(function(x){ return x.length >= 2; }).length >= 2; }
+  function reciboPodeGerar(){ var a = fotos.recibo_ass && fotos.recibo_ass[0]; return !!a && !!reciboFoto() && reciboValor() > 0 && (!reciboDigital() || (!!(fotos.recibo_dig && fotos.recibo_dig[0]) && rogoOk(reciboRogo()))); }
   function ehDinheiro(){ return renovAgora() && lsGet('campo_pix_resp') === 'sim' && lsGet('campo_pix_forma') === 'dinheiro'; }
   function reciboInfo(){ var r = null; try { r = JSON.parse(lsGet('campo_recibo') || 'null'); } catch(e){} return r && fotos.recibo && fotos.recibo.length ? r : null; }
   function reciboFoto(){ return (fotos.recibo_foto && fotos.recibo_foto[0]) || (fotos.cliente && fotos.cliente[0]) || null; }   // reaproveita a foto do cliente tirada no cadastro
-  function reciboLimpar(){ delete fotos.recibo; delete fotos.recibo_ass; delete fotos.recibo_foto; lsSet('campo_recibo', ''); lsSet('campo_recibo_valor', ''); lsSet('campo_recibo_gps', ''); }
+  function reciboLimpar(){ delete fotos.recibo; delete fotos.recibo_ass; delete fotos.recibo_foto; delete fotos.recibo_dig; lsSet('campo_recibo', ''); lsSet('campo_recibo_valor', ''); lsSet('campo_recibo_gps', ''); lsSet('campo_recibo_modo', ''); lsSet('campo_recibo_rogo', ''); }
   // localização do recibo: obrigatória, pega na hora (GPS funciona sem internet); vale por 15 min
   var rcGpsEstado = '', rcGpsErro = '';
   function reciboGps(){ var g = null; try { g = JSON.parse(lsGet('campo_recibo_gps') || 'null'); } catch(e){} return g && g.lat != null && Date.now() - g.em < 15 * 60000 ? g : null; }
@@ -2863,9 +2898,10 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
     return t.join(' e ') || 'zero real';
   }
   function abrirAssinatura(){
-    var t = document.createElement('div'); t.className = 'ass-tela'; t.setAttribute('role', 'dialog'); t.setAttribute('aria-label', 'Assinatura do cliente');
-    t.innerHTML = '<div class="zs-cab"><span class="pq-vago"></span><span class="pq-nav">Assinatura do cliente</span><button type="button" class="pq-fechar" id="ass-x" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
-      '<div class="ass-corpo"><p>' + esc(lsGet('campo_nome') || 'O cliente') + ' assina com o dedo, dentro do quadro.</p><div class="ass-quadro"><canvas></canvas><span class="ass-linha"></span><span class="ass-dica">Assine aqui</span></div>' +
+    var rogo = reciboDigital(), titA = rogo ? 'Assinatura a rogo' : 'Assinatura do cliente';
+    var t = document.createElement('div'); t.className = 'ass-tela'; t.setAttribute('role', 'dialog'); t.setAttribute('aria-label', titA);
+    t.innerHTML = '<div class="zs-cab"><span class="pq-vago"></span><span class="pq-nav">' + titA + '</span><button type="button" class="pq-fechar" id="ass-x" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="ass-corpo"><p>' + (rogo ? esc(reciboRogo() || 'Quem assina a rogo') + ' assina pelo cliente, com o dedo, dentro do quadro.' : esc(lsGet('campo_nome') || 'O cliente') + ' assina com o dedo, dentro do quadro.') + '</p><div class="ass-quadro"><canvas></canvas><span class="ass-linha"></span><span class="ass-dica">Assine aqui</span></div>' +
       '<div class="ass-botoes"><button type="button" class="ass-limpar" id="ass-limpar">Limpar</button><button type="button" class="ass-ok" id="ass-ok" disabled>Pronto</button></div></div>';
     document.body.appendChild(t);
     var q = t.querySelector('.ass-quadro'), cv = t.querySelector('canvas'), dica = t.querySelector('.ass-dica'), cx = null, riscou = false, ult = null, caixa = null, px = window.devicePixelRatio || 1;
@@ -2889,8 +2925,8 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
   function sha256Hex(buf){ return crypto.subtle.digest('SHA-256', buf).then(function(h){ return Array.prototype.map.call(new Uint8Array(h), function(b){ return ('0' + b.toString(16)).slice(-2); }).join(''); }); }
   function dataUrlDe(bl){ return new Promise(function(ok, er){ var fr = new FileReader(); fr.onload = function(){ ok(fr.result); }; fr.onerror = er; fr.readAsDataURL(bl); }); }
   function gerarRecibo(){
-    var ass = fotos.recibo_ass && fotos.recibo_ass[0], ft = reciboFoto(), valor = reciboValor();
-    if (!ass || !ft || !(valor > 0)) return;
+    var ass = fotos.recibo_ass && fotos.recibo_ass[0], ft = reciboFoto(), valor = reciboValor(), dig = reciboDigital() ? fotos.recibo_dig[0] : null, rogo = dig ? nomeBonito(reciboRogo()) : '';
+    if (!reciboPodeGerar()) return;
     if (!reciboGps()){   // a localização é pega sozinha: espera o GPS e segue
       var esp = tela('<b>Marcando a localização…</b><p>O recibo leva o local onde o dinheiro foi entregue.</p>');
       rcGpsEstado = rcGpsEstado === 'erro' ? '' : rcGpsEstado;
@@ -2903,11 +2939,12 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
     var dataExt = agora.toLocaleDateString('pt-BR', { timeZone: 'America/Manaus', day: 'numeric', month: 'long', year: 'numeric' });
     var aparelho = (navigator.userAgent.match(/Android [\d.]+|iPhone OS [\d_]+|Windows NT [\d.]+|Mac OS X [\d_]+|Linux/) || ['aparelho'])[0].replace(/_/g, '.') + ' · app Luz de Volta v' + APP_VERSAO;
     var valorTxt = brlR(valor);
-    var texto = 'Eu, ' + nome.toUpperCase() + ', CPF nº ' + cpf + ', declaro que recebi nesta data, em dinheiro, a quantia de ' + valorTxt + ' (' + porExtenso(valor) + '), referente à minha parte da indenização ' + (proc ? 'do processo nº ' + proc : 'da minha ação anterior') + ', patrocinada pelo escritório do Dr. Thiago Rodrigues Litaiff, OAB/AM 19.876, CNPJ nº 59.641.497/0001-70. O valor me foi entregue em mãos por ' + por + ', e dou quitação da quantia recebida.';
-    Promise.all([paraBytes(ass.blob), paraBytes(ft.blob), dataUrlDe(ass.blob), dataUrlDe(ft.blob), carregar(ft.blob)]).then(function(x){
-      var dados = new TextEncoder().encode(JSON.stringify({ cpf: cpf.replace(/\D/g, ''), nome: nome, valor: valor, processo: proc, em: agora.toISOString(), local: loc || null, por: por, prosp: (quem && quem.prospId) || '' }));
-      var a = new Uint8Array(x[0]), f = new Uint8Array(x[1]), tudo = new Uint8Array(dados.length + a.length + f.length);
-      tudo.set(dados, 0); tudo.set(a, dados.length); tudo.set(f, dados.length + a.length);
+    var texto = 'Eu, ' + nome.toUpperCase() + ', CPF nº ' + cpf + ', declaro que recebi nesta data, em dinheiro, a quantia de ' + valorTxt + ' (' + porExtenso(valor) + '), referente à minha parte da indenização ' + (proc ? 'do processo nº ' + proc : 'da minha ação anterior') + ', patrocinada pelo escritório do Dr. Thiago Rodrigues Litaiff, OAB/AM 19.876, CNPJ nº 59.641.497/0001-70. O valor me foi entregue em mãos por ' + por + ', e dou quitação da quantia recebida.' + (dig ? ' Por não saber assinar, deixo minha impressão digital e peço que assine a meu rogo ' + rogo.toUpperCase() + '.' : '');
+    var extra = dig ? Promise.all([paraBytes(dig.blob), dataUrlDe(dig.blob), carregar(dig.blob)]) : Promise.resolve(null);
+    Promise.all([paraBytes(ass.blob), paraBytes(ft.blob), dataUrlDe(ass.blob), dataUrlDe(ft.blob), carregar(ft.blob), extra]).then(function(x){
+      var dados = new TextEncoder().encode(JSON.stringify({ cpf: cpf.replace(/\D/g, ''), nome: nome, valor: valor, processo: proc, em: agora.toISOString(), local: loc || null, por: por, prosp: (quem && quem.prospId) || '', modo: dig ? 'digital' : 'assinatura', rogo: rogo }));
+      var a = new Uint8Array(x[0]), f = new Uint8Array(x[1]), d = x[5] ? new Uint8Array(x[5][0]) : new Uint8Array(0), tudo = new Uint8Array(dados.length + a.length + f.length + d.length);
+      tudo.set(dados, 0); tudo.set(a, dados.length); tudo.set(f, dados.length + a.length); tudo.set(d, dados.length + a.length + f.length);
       return sha256Hex(tudo).then(function(hash){
         var cod = hash.slice(0, 16).toUpperCase().match(/.{4}/g).join('-');
         var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' }), W = 210, M = 20, y = 30;
@@ -2918,17 +2955,25 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
         var linhas = doc.splitTextToSize(texto, W - 2 * M); doc.text(linhas, M, y, { lineHeightFactor: 1.6 }); y += linhas.length * 12 * 1.6 * 0.3528 + 4;
         doc.text('Alvarães/AM, ' + dataExt + '.', M, y); y += 12;
         // foto do cliente (esquerda) e assinatura (direita)
-        var im = x[4], fw = 46, fh = fw * im.naturalHeight / im.naturalWidth; if (fh > 62){ fh = 62; fw = fh * im.naturalWidth / im.naturalHeight; }
+        var im = x[4], fw = dig ? 40 : 46, fh = fw * im.naturalHeight / im.naturalWidth; if (fh > 62){ fh = 62; fw = fh * im.naturalWidth / im.naturalHeight; }
         doc.addImage(x[3], 'JPEG', M, y, fw, fh);
-        var ax = M + fw + 10, aw = W - M - ax, ah = aw * ass.h / ass.w; if (ah > fh - 14){ ah = fh - 14; aw = ah * ass.w / ass.h; }
+        var ax = M + fw + 10;
+        if (dig){   // impressão digital do cliente ao lado da foto
+          var di = x[5][2], dw = 30, dh = dw * di.naturalHeight / di.naturalWidth; if (dh > fh){ dh = fh; dw = dh * di.naturalWidth / di.naturalHeight; }
+          doc.addImage(x[5][1], 'JPEG', ax, y, dw, dh); doc.setFontSize(8); doc.setTextColor(90); doc.text('Digital do cliente', ax, y + fh + 4); doc.setTextColor(0);
+          ax += Math.max(dw, 30) + 8;
+        }
+        var aw = W - M - ax, ah = aw * ass.h / ass.w; if (ah > fh - 14){ ah = fh - 14; aw = ah * ass.w / ass.h; }
         doc.addImage(x[2], 'JPEG', ax, y + fh - 14 - ah, aw, ah);
         doc.setDrawColor(60); doc.setLineWidth(0.3); doc.line(ax, y + fh - 12, W - M, y + fh - 12);
-        doc.setFontSize(10); doc.text(nome.toUpperCase(), ax, y + fh - 7); doc.setTextColor(90); doc.text('CPF ' + cpf, ax, y + fh - 2);
-        doc.setFontSize(8); doc.text('Foto do cliente no momento do recebimento', M, y + fh + 4); doc.setTextColor(0);
+        if (dig){ doc.setFontSize(9); doc.text('A rogo de ' + nome.toUpperCase(), ax, y + fh - 7); doc.setTextColor(90); doc.text('Assinado por ' + rogo.toUpperCase(), ax, y + fh - 2); }
+        else { doc.setFontSize(10); doc.text(nome.toUpperCase(), ax, y + fh - 7); doc.setTextColor(90); doc.text('CPF ' + cpf, ax, y + fh - 2); }
+        doc.setFontSize(8); doc.text(dig ? 'Foto do cliente' : 'Foto do cliente no momento do recebimento', M, y + fh + 4); doc.setTextColor(0);
         y += fh + 14;
         // registro de autenticidade
-        var reg = [['Assinatura', 'com o dedo, na tela do celular, na presença de ' + por], ['Data e hora', dataBR + ' às ' + horaBR + ' (horário de Manaus)'], ['Localização', loc.lat + ', ' + loc.lng + ' (precisão de ' + loc.prec + ' m, GPS)'], ['Aparelho', aparelho], ['Código', cod]];
-        var nota = doc.splitTextToSize('O código e o SHA-256 são calculados a partir dos dados deste recibo, da assinatura e da foto: qualquer alteração muda o código. O código também fica registrado no sistema do escritório.', W - 2 * M - 12);
+        var reg = [['Assinatura', dig ? 'digital do cliente (foto) e assinatura a rogo de ' + rogo + ', com o dedo, na tela' : 'com o dedo, na tela do celular, na presença de ' + por], ['Data e hora', dataBR + ' às ' + horaBR + ' (horário de Manaus)'], ['Localização', loc.lat + ', ' + loc.lng + ' (precisão de ' + loc.prec + ' m, GPS)'], ['Aparelho', aparelho], ['Código', cod]];
+        if (dig) reg.splice(1, 0, ['Entregue por', por]);
+        var nota = doc.splitTextToSize('O código e o SHA-256 são calculados a partir dos dados deste recibo, da assinatura e da foto' + (dig ? ' e da digital' : '') + ': qualquer alteração muda o código. O código também fica registrado no sistema do escritório.', W - 2 * M - 12);
         var alt = 15 + reg.length * 6 + 4 + nota.length * 3.2 + 4;
         doc.setFillColor(244, 244, 245); doc.roundedRect(M, y, W - 2 * M, alt, 3, 3, 'F');
         doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text('Registro de autenticidade', M + 6, y + 8);
@@ -2938,10 +2983,25 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
         var hy = y + 15 + reg.length * 6; doc.setFontSize(7); doc.setTextColor(90); doc.text('SHA-256: ' + hash, M + 6, hy); doc.text(nota, M + 6, hy + 4); doc.setTextColor(0);
         var nomeArq = 'RECIBO EM DINHEIRO - ' + dataBR.replace(/\//g, '-') + '.pdf';
         fotos.recibo = [{ pdf: true, blob: doc.output('blob'), nome: nomeArq }];
-        lsSet('campo_recibo', JSON.stringify({ codigo: cod, hash: hash, em: agora.toISOString(), valor: valor, nome: nomeArq, lat: loc.lat, lng: loc.lng, prec: loc.prec }));
+        lsSet('campo_recibo', JSON.stringify({ codigo: cod, hash: hash, em: agora.toISOString(), valor: valor, nome: nomeArq, lat: loc.lat, lng: loc.lng, prec: loc.prec, modo: dig ? 'digital' : 'assinatura', rogo: rogo, texto: texto, local: 'Alvarães/AM, ' + dataExt + '.', reg: reg, cliente: nome.toUpperCase(), cpf: cpf }));
         aviso.remove(); guardarRascunho(); telaInicial();
       });
     }).catch(function(e){ aviso.remove(); alert('Não deu para gerar o recibo: ' + ((e && e.message) || e)); });
+  }
+  // ver o recibo pronto (funciona sem internet): a mesma folha do PDF, desenhada na tela
+  function verRecibo(){
+    var r = reciboInfo(); if (!r) return;
+    var ft = reciboFoto(), ass = fotos.recibo_ass && fotos.recibo_ass[0], dg = fotos.recibo_dig && fotos.recibo_dig[0], dig = r.modo === 'digital';
+    var t = document.createElement('div'); t.className = 'ass-tela rc-vista'; t.setAttribute('role', 'dialog'); t.setAttribute('aria-label', 'Recibo');
+    t.innerHTML = '<div class="zs-cab"><span class="pq-vago"></span><span class="pq-nav">Recibo</span><button type="button" class="pq-fechar" id="rv-x" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="rv-rola"><article class="rv-folha"><h2>RECIBO</h2><small class="rv-sub">Indenização entregue em dinheiro</small><b class="rv-valor">' + esc(brlR(r.valor)) + '</b>' +
+        '<p>' + esc(r.texto || '') + '</p><p>' + esc(r.local || '') + '</p>' +
+        '<div class="rv-ass">' + (ft ? '<figure><img alt="Foto do cliente" src="' + ft.url + '"><figcaption>Foto do cliente</figcaption></figure>' : '') + (dig && dg ? '<figure class="rv-dig"><img alt="Digital do cliente" src="' + dg.url + '"><figcaption>Digital do cliente</figcaption></figure>' : '') +
+          '<div class="rv-linha">' + (ass ? '<img alt="Assinatura" src="' + ass.url + '">' : '') + '<span>' + (dig ? 'A rogo de ' + esc(r.cliente || '') + '</span><em>Assinado por ' + esc((r.rogo || '').toUpperCase()) + '</em>' : esc(r.cliente || '') + '</span><em>CPF ' + esc(r.cpf || '') + '</em>') + '</div></div>' +
+        '<div class="rv-reg"><b>Registro de autenticidade</b>' + (r.reg || []).map(function(x){ return '<div><span>' + esc(x[0]) + '</span>' + esc(x[1]) + '</div>'; }).join('') + '<code>SHA-256: ' + esc(r.hash || '') + '</code></div>' +
+      '</article></div>';
+    document.body.appendChild(t);
+    $('rv-x').onclick = function(){ t.remove(); };
   }
   /* ---------- procuração assinada no ZapSign (só com internet; a chave da API fica no servidor) ---------- */
   function zsPend(){
@@ -2950,7 +3010,7 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
   }
   function zsLimpar(){ lsSet('campo_zs', ''); }
   /* ---------- cancelar o cadastro em andamento ---------- */
-  var CAD_KEYS = ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf', 'campo_end_log', 'campo_end_num', 'campo_end_bai', 'campo_recibo', 'campo_recibo_valor', 'campo_recibo_gps', 'campo_uc', 'campo_uc_depois', 'campo_end_mudou'];
+  var CAD_KEYS = ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf', 'campo_end_log', 'campo_end_num', 'campo_end_bai', 'campo_recibo', 'campo_recibo_valor', 'campo_recibo_gps', 'campo_uc', 'campo_uc_depois', 'campo_end_mudou', 'campo_recibo_modo', 'campo_recibo_rogo'];
   function temCadastro(){ return !completando && !!(lsGet('campo_cpf').replace(/\D/g, '') || lsGet('campo_nome').trim() || Object.keys(fotos).length); }
   function cadResumo(){
     var l = passosCad(), p = passoAtual(), nome = lsGet('campo_nome').trim();
@@ -3122,20 +3182,26 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
       pode = !!pfx;
     } else if (p === 'recibo'){
       var rI = reciboInfo(), gR = reciboGps(), vR = reciboValor(), procR = reciboProc(), assR = fotos.recibo_ass && fotos.recibo_ass[0], ftR = reciboFoto(), ftCad = !!ftR && !(fotos.recibo_foto && fotos.recibo_foto[0]);
-      var itemR = function(k, t, s, ok, img, acao){ return '<button type="button" class="pq-doc" data-rc="' + k + '"><span class="mini">' + (img ? '<img alt=""' + (k === 'ass' ? ' class="ass"' : '') + ' src="' + img + '">' : '<svg class="ic" viewBox="0 0 24 24"><use href="#' + (k === 'ass' ? 'i-pena' : k === 'gps' ? 'i-pin' : 'i-pessoa') + '"/></svg>') + '</span><span class="v"><b>' + t + '</b><small class="' + (ok ? 'ok' : 'falta') + '">' + s + '</small></span><span class="acao' + (ok ? '' : ' faz') + '">' + acao + '</span></button>'; };
-      corpo = '<b class="pq-t">Recibo do dinheiro</b><span class="pq-s">O cliente confere o valor e assina com o dedo. A foto do cadastro e a localização entram sozinhas no recibo.</span>';
+      var digR = reciboDigital(), dgR = fotos.recibo_dig && fotos.recibo_dig[0], rogoR = reciboRogo();
+      var itemR = function(k, t, s, ok, img, acao){ return '<button type="button" class="pq-doc" data-rc="' + k + '"><span class="mini">' + (img ? '<img alt=""' + (k === 'ass' ? ' class="ass"' : '') + ' src="' + img + '">' : '<svg class="ic" viewBox="0 0 24 24"><use href="#' + (k === 'ass' ? 'i-pena' : k === 'dig' ? 'i-dedo' : 'i-pessoa') + '"/></svg>') + '</span><span class="v"><b>' + t + '</b><small class="' + (ok ? 'ok' : 'falta') + '">' + s + '</small></span><span class="acao' + (ok ? '' : ' faz') + '">' + acao + '</span></button>'; };
+      corpo = '<b class="pq-t">Recibo do dinheiro</b><span class="pq-s">' + (digR ? 'O cliente não sabe assinar: deixa a digital e outra pessoa assina a rogo. A foto do cadastro e a localização entram sozinhas no recibo.' : 'O cliente confere o valor e assina com o dedo. A foto do cadastro e a localização entram sozinhas no recibo.') + '</span>';
       if (rI){
         corpo += '<div class="rc-pronto"><span class="at-ic"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span><b>Recibo assinado</b><p>' + esc(brlR(rI.valor)) + ' · ' + esc(new Date(rI.em).toLocaleString('pt-BR', { timeZone: 'America/Manaus', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '</p>' +
-          '<div class="rc-mini">' + (ftR ? '<img alt="Foto do cliente" src="' + ftR.url + '">' : '') + (assR ? '<img alt="Assinatura" class="ass" src="' + assR.url + '">' : '') + '</div>' +
-          (rI.lat != null ? '<span class="rc-cod">Local <b class="rc-loc">' + rI.lat + ', ' + rI.lng + '</b></span>' : '') + '<span class="rc-cod">Código de conferência <b>' + esc(rI.codigo) + '</b></span><button type="button" class="zs-sec" id="rc-refazer">Refazer o recibo</button></div>';
+          '<div class="rc-mini">' + (ftR ? '<img alt="Foto do cliente" src="' + ftR.url + '">' : '') + (rI.modo === 'digital' && dgR ? '<img alt="Digital do cliente" src="' + dgR.url + '">' : '') + (assR ? '<img alt="Assinatura" class="ass" src="' + assR.url + '">' : '') + '</div>' +
+          (rI.modo === 'digital' ? '<span class="rc-cod">Assinado a rogo por <b class="rc-loc">' + esc(rI.rogo || '') + '</b></span>' : '') +
+          (rI.lat != null ? '<span class="rc-cod">Local <b class="rc-loc">' + rI.lat + ', ' + rI.lng + '</b></span>' : '') + '<span class="rc-cod">Código de conferência <b>' + esc(rI.codigo) + '</b></span><div class="rc-acoes"><button type="button" class="rc-ver" id="rc-ver"><svg viewBox="0 0 24 24"><use href="#i-doc"/></svg>Ver recibo</button><button type="button" class="zs-sec" id="rc-refazer">Refazer o recibo</button></div></div>';
       } else {
         corpo += '<div class="rc-folha"><small>Recibo</small><b class="rc-valor" id="rc-vtxt">' + (vR > 0 ? esc(brlR(vR)) : 'R$ —') + '</b>' +
           (reciboValorServ() ? '' : '<label class="fone rc-v" id="l-rcv"><span>Valor entregue</span><input id="rc-valor" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00" value="' + (vR > 0 ? esc(brlR(vR)) : '') + '"></label>') +
-          '<p>Eu, <b>' + esc(nomeV) + '</b>, CPF ' + esc(cpfV) + ', declaro que recebi hoje, em dinheiro, <b id="rc-ext">' + (vR > 0 ? esc(brlR(vR) + ' (' + porExtenso(vR) + ')') : 'o valor acima') + '</b>, referente à minha parte da indenização ' + (procR ? 'do processo nº <span class="nw">' + esc(procR) + '</span>' : 'da ação anterior') + ', patrocinada pelo escritório do Dr. Thiago Rodrigues Litaiff, OAB/AM 19.876, CNPJ nº 59.641.497/0001-70.</p></div>' +
-          '<div class="pq-conf rc-itens">' + itemR('ass', 'Assinatura do cliente', assR ? 'Feita' : 'Com o dedo, na tela', !!assR, assR && assR.url, assR ? 'Refazer' : 'Assinar') +
+          '<p>Eu, <b>' + esc(nomeV) + '</b>, CPF ' + esc(cpfV) + ', declaro que recebi hoje, em dinheiro, <b id="rc-ext">' + (vR > 0 ? esc(brlR(vR) + ' (' + porExtenso(vR) + ')') : 'o valor acima') + '</b>, referente à minha parte da indenização ' + (procR ? 'do processo nº <span class="nw">' + esc(procR) + '</span>' : 'da ação anterior') + ', patrocinada pelo escritório do Dr. Thiago Rodrigues Litaiff, OAB/AM 19.876, CNPJ nº 59.641.497/0001-70.' + (digR ? ' Por não saber assinar, deixo minha impressão digital e peço que assine a meu rogo <b id="rc-rogo-txt">' + (rogoR ? esc(rogoR) : '(nome de quem assina)') + '</b>.' : '') + '</p></div>' +
+          (digR ? '<div class="pq-conf rc-itens">' + itemR('dig', 'Digital do cliente', dgR ? 'Pronta' : 'Foto do polegar com tinta na folha', !!dgR, dgR && dgR.url, dgR ? 'Trocar' : 'Tirar') + '</div>' +
+            '<label class="fone rc-rogo' + (rogoOk(rogoR) ? '' : ' falta') + '" id="l-rogo"><span>Quem assina a rogo</span><input id="rc-rogo" autocomplete="off" autocapitalize="words" placeholder="Nome completo" value="' + esc(rogoR) + '"></label>' +
+            '<div class="pq-conf rc-itens">' + itemR('ass', 'Assinatura a rogo', assR ? 'Feita' : 'Quem assina pelo cliente, com o dedo', !!assR, assR && assR.url, assR ? 'Refazer' : 'Assinar')
+          : '<div class="pq-conf rc-itens">' + itemR('ass', 'Assinatura do cliente', assR ? 'Feita' : 'Com o dedo, na tela', !!assR, assR && assR.url, assR ? 'Refazer' : 'Assinar')) +
             itemR('foto', 'Foto do cliente', ftR ? (ftCad ? 'A mesma do cadastro' : 'Pronta') : 'Rosto de frente, agora', !!ftR, ftR && ftR.url, ftR ? 'Trocar' : 'Tirar') + '</div>' +
+          '<button type="button" class="pq-anexar rc-modo" id="rc-modo">' + (digR ? 'O cliente sabe assinar? Voltar para a assinatura' : 'O cliente não sabe assinar? Usar a digital') + '</button>' +
           '<p class="rc-gps' + (rcGpsEstado === 'erro' && !gR ? ' erro' : '') + '"><svg viewBox="0 0 24 24"><use href="#i-pin"/></svg>' + (gR ? 'A localização entra no recibo sozinha' : rcGpsEstado === 'erro' ? esc(rcGpsErro) + ' <button type="button" id="rc-gps">Tentar de novo</button>' : 'Pegando a localização para o recibo…') + '</p>';
-        botao = 'Gerar recibo'; icone = 'i-pena'; pode = !!assR && !!ftR && vR > 0;
+        botao = 'Gerar recibo'; icone = 'i-pena'; pode = reciboPodeGerar();
       }
     } else if (p === 'fim'){
       var eaF = endAtual(), endF = endJuntar(eaF.log, eaF.num, eaF.bai);
@@ -3312,9 +3378,13 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
       if (rcv) rcv.addEventListener('input', function(){
         var n = (Number(this.value.replace(/\D/g, '')) || 0) / 100; this.value = n ? brlR(n) : ''; lsSet('campo_recibo_valor', this.value);
         $('rc-vtxt').textContent = n ? brlR(n) : 'R$ —'; $('rc-ext').textContent = n ? brlR(n) + ' (' + porExtenso(n) + ')' : 'o valor acima';
-        seguir.disabled = !(n > 0 && fotos.recibo_ass && reciboFoto());
+        seguir.disabled = !reciboPodeGerar();
       });
-      Array.prototype.forEach.call(document.querySelectorAll('[data-rc]'), function(b){ b.onclick = function(){ if (b.dataset.rc === 'ass') abrirAssinatura(); else fotografar(DOC_RECIBO_FOTO); }; });
+      var rcr = $('rc-rogo');
+      if (rcr) rcr.addEventListener('input', function(){ lsSet('campo_recibo_rogo', this.value); var n = reciboRogo(); $('l-rogo').classList.toggle('falta', !rogoOk(n)); $('rc-rogo-txt').textContent = n || '(nome de quem assina)'; seguir.disabled = !reciboPodeGerar(); });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-rc]'), function(b){ b.onclick = function(){ if (b.dataset.rc === 'ass'){ if (reciboDigital() && !rogoOk(reciboRogo())){ alert('Digite primeiro o nome completo de quem assina a rogo.'); return $('rc-rogo').focus(); } abrirAssinatura(); } else fotografar(b.dataset.rc === 'dig' ? DOC_RECIBO_DIG : DOC_RECIBO_FOTO); }; });
+      if ($('rc-modo')) $('rc-modo').onclick = function(){ var dig = !reciboDigital(); delete fotos.recibo_ass; delete fotos.recibo_dig; delete fotos.recibo; lsSet('campo_recibo', ''); lsSet('campo_recibo_modo', dig ? 'digital' : ''); guardarRascunho(); telaInicial(); };
+      if ($('rc-ver')) $('rc-ver').onclick = verRecibo;
       if ($('rc-gps')) $('rc-gps').onclick = function(){ rcGpsEstado = ''; reciboGpsPegar(); telaInicial(); };
       if ($('rc-refazer')) $('rc-refazer').onclick = function(){ if (!confirm('Refazer o recibo? A assinatura e a foto atuais serão apagadas.')) return; reciboLimpar(); guardarRascunho(); telaInicial(); };
       seguir.onclick = reciboInfo() ? avancar : gerarRecibo;
@@ -3757,7 +3827,7 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
     alert('Não deu para usar esta foto. Tire de novo.');
     telaInicial();
   }
-  function usarFoto(d, im, op){ return d.k === 'cliente' || d.k === 'recibo_foto' ? guardarFoto(d, im) : recortar(d, im, op); }
+  function usarFoto(d, im, op){ return d.k === 'cliente' || d.k === 'recibo_foto' || d.k === 'recibo_dig' ? guardarFoto(d, im) : recortar(d, im, op); }
 
   /* ---------- recorte estilo scanner ---------- */
   // acha o papel na foto: a maior região clara que não é o fundo inteiro; devolve os 4 cantos (ou null)
@@ -3979,8 +4049,8 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
     return { src: girar90(src), q: [p[3], p[0], p[1], p[2]] };
   }
   function guardarFoto(d, im, orig){
-    if (d.k === 'recibo_foto'){ delete fotos.recibo; lsSet('campo_recibo', ''); }   // foto nova: o recibo precisa ser gerado de novo
-    var modo = d.k === 'cliente' || d.k === 'recibo_foto' ? false : orig && orig.semFiltro ? 'original' : (MOLDURA[d.k] === 'cartao' ? 'cartao' : 'folha');
+    if (d.k === 'recibo_foto' || d.k === 'recibo_dig'){ delete fotos.recibo; lsSet('campo_recibo', ''); }   // foto nova: o recibo precisa ser gerado de novo
+    var modo = d.k === 'cliente' || d.k === 'recibo_foto' || d.k === 'recibo_dig' ? false : orig && orig.semFiltro ? 'original' : (MOLDURA[d.k] === 'cartao' ? 'cartao' : 'folha');
     return tratar(im, modo).then(function(r){
       r.url = URL.createObjectURL(r.blob);
       if (orig && orig.src){ r.orig = { src: orig.src, q: orig.q }; r.reto = im; r.semFiltro = !!orig.semFiltro; }   // só na memória: permite "Ajustar recorte"
