@@ -18,6 +18,7 @@ var SUPABASE_URL = 'https://etmknidodbmtpvbzgvhp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_0tH0slL5lOQ06uZadSb28A__DYpJs0r'; // chave pública do site
 var PASTA_CLIENTES = '1IqUpcNe7FCEdmVnfsLj0KP9k7K3Ck2dG'; // AMBAR ENERGIA › CLIENTES
 var PASTA_FOTO = 'FOTO DO CLIENTE';   // subpasta da foto dentro da pasta de cada cliente
+var PASTA_RECIBOS = '1qs1Fxv_pG26DhHwW94lKTtmQ0UN4CwC9';   // RECIBOS (drive compartilhado): todos os recibos em dinheiro vão só para cá
 var PENDENTES = 'PENDENTES DE PROTOCOLO', PROTOCOLADOS = 'PROTOCOLADOS', ARQUIVADOS = 'ARQUIVADOS';
 var MODELO = 'claude-sonnet-5-5';
 var MODELO_GPT = 'gpt-4o';   // ChatGPT: lê fotos e PDFs
@@ -124,6 +125,12 @@ function pastaDoCliente(p){
 function arquivo(p, quem){
   var pasta = p.completar ? pastaDoCliente(p) : pastaDoEnvio(p.envio, quem, nomeDigitado(p));
   var nome = String(p.nome || 'arquivo').replace(/[\\/:*?"<>|]/g, '').slice(0, 120);
+  // recibo do dinheiro (renovação): vai SÓ para a pasta RECIBOS, com o nome do cliente na frente
+  if (/^RECIBO EM DINHEIRO/i.test(nome)){
+    var rec = DriveApp.getFolderById(PASTA_RECIBOS), nomeRec = (pasta.getName() + ' - ' + nome).replace(/[\\/:*?"<>|]/g, '').slice(0, 180);
+    if (!rec.getFilesByName(nomeRec).hasNext()) rec.createFile(Utilities.newBlob(Utilities.base64Decode(p.b64), p.mime || 'application/pdf', nomeRec));
+    return { ok: true };
+  }
   // foto do cliente fica na subpasta FOTO DO CLIENTE; PDFs na pasta do cliente; outras imagens em Imagens escaneadas
   var sub = /^FOTO DO CLIENTE/i.test(nome) ? subpasta(pasta, PASTA_FOTO) : /\.pdf$/i.test(nome) ? pasta : subpasta(pasta, 'Imagens escaneadas');
   var ja = sub.getFilesByName(nome);
