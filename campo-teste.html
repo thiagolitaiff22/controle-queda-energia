@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="teste-versao" content="20261210173634">
+<meta name="teste-versao" content="20261210175210">
 <script>
 /* MODO TESTE do app de campo (campo-teste.html): nada sai do celular.
    Gerado por teste/montar-teste.py a partir do campo.html. Responde no lugar do servidor (Supabase, Google, ZapSign),
@@ -17,6 +17,18 @@
   Storage.prototype.removeItem = function(k){ return sr.call(this, P + k); };
   var io = IDBFactory.prototype.open; IDBFactory.prototype.open = function(n, v){ return v == null ? io.call(this, 'teste-' + n) : io.call(this, 'teste-' + n, v); };
   if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.resolve(); };
+  // localização: tenta a de verdade; se o navegador bloquear ou não achar, o teste segue com uma localização simulada (Alvarães)
+  if (navigator.geolocation){
+    var gReal = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+    navigator.geolocation.getCurrentPosition = function(ok, erro, op){
+      gReal(ok, function(e){
+        var t = document.createElement('div'); t.textContent = 'Teste: o navegador não liberou a localização. Usando uma localização simulada em Alvarães.';
+        t.style.cssText = 'position:fixed;left:12px;right:12px;bottom:96px;z-index:99999;padding:12px 14px;border-radius:12px;background:#111;color:#fff;font:500 14px/1.35 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35)';
+        document.body.appendChild(t); setTimeout(function(){ t.remove(); }, 5000);
+        ok({ coords: { latitude: -3.218600, longitude: -64.804800, accuracy: 25 }, timestamp: Date.now() });
+      }, Object.assign({}, op || {}, { timeout: Math.min((op && op.timeout) || 8000, 8000) }));
+    };
+  }
   // já entra logado como prospectador de teste
   if (!localStorage.getItem('campo_token')) localStorage.setItem('campo_token', 'teste-teste-teste-teste-teste-0001');
   function hoje(d){ var x = new Date(Date.now() + (d || 0) * 864e5); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
@@ -84,7 +96,7 @@
     var t = document.createElement('div'); t.className = 'mt-folha';
     t.innerHTML = '<div><b>Iriam para o Drive</b><button type="button" class="mt-x" aria-label="Fechar">×</button></div>' +
       (enviados.length ? enviados.slice().reverse().map(function(e){ return '<section><small>' + (e.cliente || 'Cadastro') + (e.fechado ? ' · cadastro concluído' : ' · enviando') + '</small>' + (e.endereco ? '<small>Endereço: ' + e.endereco + (e.mudou === 'sim' ? ' (mudou)' : e.mudou === 'nao' ? ' (o mesmo)' : '') + '</small>' : '') + '<small>UC: ' + (e.uc || 'pegar no talão') + '</small>' +
-        e.arquivos.map(function(a, i){ return '<a href="#" data-e="' + e.envio + '" data-i="' + i + '">' + a.nome + '</a>'; }).join('') + '</section>'; }).join('') : '<p>Nenhum cadastro enviado ainda. Faça um cadastro e envie: os arquivos aparecem aqui para abrir.</p>');
+        e.arquivos.map(function(a, i){ return '<a href="#" data-e="' + e.envio + '" data-i="' + i + '">' + (/^RECIBO EM DINHEIRO/i.test(a.nome) ? 'Pasta RECIBOS › ' + (e.cliente || 'CLIENTE') + ' - ' + a.nome : a.nome) + '</a>'; }).join('') + '</section>'; }).join('') : '<p>Nenhum cadastro enviado ainda. Faça um cadastro e envie: os arquivos aparecem aqui para abrir.</p>');
     document.body.appendChild(t);
     t.querySelector('.mt-x').onclick = function(){ t.remove(); };
     Array.prototype.forEach.call(t.querySelectorAll('a[data-e]'), function(a){ a.onclick = function(ev){
@@ -2157,7 +2169,7 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
     { k: 'cpf', arq: 'CPF', t: 'CPF', s: 'cartão ou documento com o CPF', ic: 'i-id', req: true, fala: 'Tire a foto do CPF do cliente.' },
     { k: 'luz', arq: 'Conta de luz', t: 'Talão de luz', s: 'com o gráfico e a UC', ic: 'i-luz', req: true, fala: 'Tire a foto do talão de luz. Na foto tem que aparecer o gráfico de consumo e o número da unidade consumidora, no canto de cima.' },
     { k: 'cliente', arq: 'Foto do cliente', t: 'Foto do cliente', s: 'rosto, na casa dele', ic: 'i-pessoa', req: true, fala: 'Tire uma foto do rosto do cliente, de frente.' },
-    { k: 'arogo', arq: 'Documentos de quem assina a rogo', t: 'A rogo', s: 'RG e CPF de quem assina pelo cliente', ic: 'i-dedo', fala: 'Tire a foto do RG e do CPF da pessoa que assina pelo cliente.', multi: true },
+    { k: 'arogo', oculto: true, arq: 'Documentos de quem assina a rogo', t: 'A rogo', s: 'RG e CPF de quem assina pelo cliente', ic: 'i-dedo', fala: 'Tire a foto do RG e do CPF da pessoa que assina pelo cliente.', multi: true },
     { k: 'outro', arq: 'Outro documento', t: 'Outros', s: 'outros documentos', ic: 'i-mais', fala: 'Foto de outro documento.', multi: true }
   ];
   // documento de identidade do cliente: RG + CPF (padrão) ou CIN, a Carteira de Identidade Nacional, que já traz o CPF (sem foto do CPF à parte)
@@ -2862,7 +2874,7 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
   }
   function resCpf(cls, rot, tit, txt){ return '<div class="pq-res ' + cls + '"><span class="pq-res-r"><i></i>' + esc(rot) + '</span><b>' + esc(tit) + '</b><p>' + esc(txt) + '</p></div>'; }
   function passosCad(){
-    var p = renovAgora() ? ['cpf', 'dados', 'procuracao', 'luz', 'ident', 'cliente'] : ['cpf', 'nome', 'fone', 'endereco', 'procuracao', 'luz', 'ident', 'cliente'];   // renovação: nome, telefone e endereço numa tela só
+    var p = renovAgora() ? ['cpf', 'dados', 'procuracao', 'luz', 'cliente'] : ['cpf', 'nome', 'fone', 'endereco', 'procuracao', 'luz', 'ident', 'cliente'];   // renovação: nome, telefone e endereço numa tela só; sem identidade (RG/CPF já estão no processo anterior)
     if (renovAgora()) p.push('pix');   // renovação: pergunta se vai receber a indenização da ação anterior agora
     if (ehDinheiro()) p.push('recibo');   // recebeu em dinheiro: recibo assinado com o dedo + foto
     return p.concat(['fim']);
@@ -3284,7 +3296,7 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
       var eaF = endAtual(), endF = endJuntar(eaF.log, eaF.num, eaF.bai);
       var linF = function(k, v, ir){ return '<div class="pq-lin"><span class="k">' + k + '</span><span class="v">' + v + '</span><button type="button" data-ir="' + ir + '">Alterar</button></div>'; };
       var recF = lsGet('campo_pix_resp') === 'sim' && lsGet('campo_pix_forma') === 'dinheiro' ? 'Recebeu em dinheiro (pago)' : lsGet('campo_pix_resp') === 'sim' ? 'Pix ' + esc(lsGet('campo_pix_chave')) + (lsGet('campo_pix_titular') ? '<br>em nome de ' + esc(lsGet('campo_pix_titular')) : '') : 'Não vai receber agora';
-      var docsF = ['procuracao', 'luz', 'rg_frente'].concat(identidade === 'cin' ? [] : ['cpf']).concat(['cliente', 'arogo', 'outro']);
+      var docsF = ['procuracao', 'luz', 'rg_frente'].concat(identidade === 'cin' ? [] : ['cpf']).concat(['cliente', 'outro']).filter(function(k){ return !renov || (k !== 'rg_frente' && k !== 'cpf') || fotos[k]; });
       corpo = '<b class="pq-t">Confira e envie</b><span class="pq-s">Toque em Alterar para corrigir. Nos documentos, toque para ver a foto.</span>' +
         '<div class="pq-sec">Cliente<em class="pq-selo' + (renov ? '' : ' novo') + '">' + (renov ? 'Renovação' : 'Cliente novo') + '</em></div>' +
         '<div class="pq-conf">' + linF('CPF', esc(cpfV), 'cpf') + linF('Nome', esc(nomeV), 'nome') + linF('Telefone', '<span class="nw">' + esc(foneV || 'Não tem') + '</span>', 'fone') +

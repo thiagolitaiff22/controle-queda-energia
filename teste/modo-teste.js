@@ -12,6 +12,18 @@
   Storage.prototype.removeItem = function(k){ return sr.call(this, P + k); };
   var io = IDBFactory.prototype.open; IDBFactory.prototype.open = function(n, v){ return v == null ? io.call(this, 'teste-' + n) : io.call(this, 'teste-' + n, v); };
   if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.resolve(); };
+  // localização: tenta a de verdade; se o navegador bloquear ou não achar, o teste segue com uma localização simulada (Alvarães)
+  if (navigator.geolocation){
+    var gReal = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+    navigator.geolocation.getCurrentPosition = function(ok, erro, op){
+      gReal(ok, function(e){
+        var t = document.createElement('div'); t.textContent = 'Teste: o navegador não liberou a localização. Usando uma localização simulada em Alvarães.';
+        t.style.cssText = 'position:fixed;left:12px;right:12px;bottom:96px;z-index:99999;padding:12px 14px;border-radius:12px;background:#111;color:#fff;font:500 14px/1.35 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35)';
+        document.body.appendChild(t); setTimeout(function(){ t.remove(); }, 5000);
+        ok({ coords: { latitude: -3.218600, longitude: -64.804800, accuracy: 25 }, timestamp: Date.now() });
+      }, Object.assign({}, op || {}, { timeout: Math.min((op && op.timeout) || 8000, 8000) }));
+    };
+  }
   // já entra logado como prospectador de teste
   if (!localStorage.getItem('campo_token')) localStorage.setItem('campo_token', 'teste-teste-teste-teste-teste-0001');
   function hoje(d){ var x = new Date(Date.now() + (d || 0) * 864e5); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
@@ -79,7 +91,7 @@
     var t = document.createElement('div'); t.className = 'mt-folha';
     t.innerHTML = '<div><b>Iriam para o Drive</b><button type="button" class="mt-x" aria-label="Fechar">×</button></div>' +
       (enviados.length ? enviados.slice().reverse().map(function(e){ return '<section><small>' + (e.cliente || 'Cadastro') + (e.fechado ? ' · cadastro concluído' : ' · enviando') + '</small>' + (e.endereco ? '<small>Endereço: ' + e.endereco + (e.mudou === 'sim' ? ' (mudou)' : e.mudou === 'nao' ? ' (o mesmo)' : '') + '</small>' : '') + '<small>UC: ' + (e.uc || 'pegar no talão') + '</small>' +
-        e.arquivos.map(function(a, i){ return '<a href="#" data-e="' + e.envio + '" data-i="' + i + '">' + a.nome + '</a>'; }).join('') + '</section>'; }).join('') : '<p>Nenhum cadastro enviado ainda. Faça um cadastro e envie: os arquivos aparecem aqui para abrir.</p>');
+        e.arquivos.map(function(a, i){ return '<a href="#" data-e="' + e.envio + '" data-i="' + i + '">' + (/^RECIBO EM DINHEIRO/i.test(a.nome) ? 'Pasta RECIBOS › ' + (e.cliente || 'CLIENTE') + ' - ' + a.nome : a.nome) + '</a>'; }).join('') + '</section>'; }).join('') : '<p>Nenhum cadastro enviado ainda. Faça um cadastro e envie: os arquivos aparecem aqui para abrir.</p>');
     document.body.appendChild(t);
     t.querySelector('.mt-x').onclick = function(){ t.remove(); };
     Array.prototype.forEach.call(t.querySelectorAll('a[data-e]'), function(a){ a.onclick = function(ev){
