@@ -1276,6 +1276,53 @@ html[data-tema="dark"] .pix-bal > div{background:var(--card)}
 .pix-bal .fone input{font-size:18px}
 .pix-bal .salvar{position:sticky;bottom:0;box-shadow:0 -12px 16px var(--card);display:flex;align-items:center;justify-content:center;width:100%;height:56px;margin-top:18px;border:0;border-radius:18px;background:var(--ink);color:var(--bg);font:inherit;font-size:18px;font-weight:800}
 .pix-bal .salvar:disabled{opacity:.4}
+
+/* painel: Renovações (procuração e talão de luz atualizados) */
+.rv{margin:4px 0 18px}
+.rv-cab{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 10px}
+.rv-cab b{font-size:17px;font-weight:700;color:var(--ink)}
+.rv-cab span{font-size:12.5px;color:var(--ink2)}
+.rv-res{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line2);border-radius:12px;background:#ffffff;overflow:hidden;margin:0 0 10px}
+html[data-tema="dark"] .rv-res{background:var(--card)}
+.rv-res button{border:0;border-left:1px solid var(--line);background:none;color:var(--ink2);font:inherit;padding:10px 6px 9px;text-align:center;box-shadow:inset 0 -2px 0 transparent}
+.rv-res button:first-child{border-left:0}
+.rv-res b{display:block;font-size:21px;line-height:1.1;font-weight:700;color:var(--ink)}
+.rv-res span{display:block;font-size:12px;font-weight:600;margin-top:2px}
+.rv-res .pe b{color:#b45309}
+html[data-tema="dark"] .rv-res .pe b{color:#fbbf24}
+.rv-res .co b{color:var(--ok)}
+.rv-res button[aria-pressed="true"]{background:var(--soft,#f4f4f5);color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
+.rv-busca{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border:1px solid var(--line2);border-radius:12px;background:#ffffff;margin:0 0 10px}
+html[data-tema="dark"] .rv-busca{background:var(--card)}
+.rv-busca svg{width:17px;height:17px;stroke:var(--ink2);fill:none;stroke-width:2;flex:none}
+.rv-busca input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:15px;outline:none}
+.rv-l{display:grid;gap:8px}
+.rv-c{border:1px solid var(--line);border-radius:12px;background:#ffffff;padding:12px}
+html[data-tema="dark"] .rv-c{background:var(--card)}
+.rv-c .t{display:flex;align-items:flex-start;gap:10px}
+.rv-c .t div{flex:1;min-width:0}
+.rv-c .t b{display:block;font-size:15px;font-weight:600;color:var(--ink);line-height:1.25;overflow-wrap:anywhere}
+.rv-c .t small{display:block;font-size:12px;color:var(--ink2);margin-top:2px}
+.rv-c .t em{flex:none;font-style:normal;font-size:12px;font-weight:700;padding-top:2px;color:#b45309}
+html[data-tema="dark"] .rv-c .t em{color:#fbbf24}
+.rv-c .t em.ok{color:var(--ok)}
+html[data-tema="dark"] .rv-c .t em.ok{color:var(--ok)}
+.rv-d{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.rv-d > *{display:flex;align-items:center;gap:9px;min-height:52px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);font:inherit;text-align:left;color:var(--ink);background:none}
+.rv-d .ic{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px}
+.rv-d .ic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rv-d .tx{min-width:0;line-height:1.2}
+.rv-d .tx b{display:block;font-size:13px;font-weight:600}
+.rv-d .tx span{display:block;font-size:11.5px;font-weight:600;margin-top:2px}
+.rv-d .sim{background:var(--okbg);border-color:transparent}
+.rv-d .sim .ic{background:rgba(16,185,129,.16);color:var(--ok)}
+.rv-d .sim .tx span{color:var(--ok)}
+.rv-d .nao{border-color:rgba(245,158,11,.55);background:rgba(245,158,11,.07);cursor:pointer}
+.rv-d .nao .ic{background:rgba(245,158,11,.16);color:#b45309}
+.rv-d .nao .tx span{color:#b45309}
+html[data-tema="dark"] .rv-d .nao .ic,html[data-tema="dark"] .rv-d .nao .tx span{color:#fbbf24}
+.rv-mais{display:block;width:100%;margin-top:8px;height:40px;border:1px solid var(--line2);border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:13.5px;font-weight:600}
+.rv-vazio{padding:18px 12px;text-align:center;font-size:13.5px;color:var(--ink2);border:1px dashed var(--line2);border-radius:12px}
 /* ==========================================================================
    v5 · papel e luz (10/12/2026)
    fundo neutro e quente (o papel do talão), tinta escura, âmbar de lâmpada só no que importa
@@ -2011,9 +2058,9 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
   // completando: cliente já cadastrado que o prospectador está completando ({ id, nome, faltaDocs })
   var completando = null;
   try { completando = JSON.parse(lsGet('campo_completando') || 'null'); } catch(e){}
-  function iniciarComplemento(c){
+  function iniciarComplemento(c, so){
     if (Object.keys(fotos).length && !completando) return alert('Há um cadastro novo em andamento com fotos. Envie ou apague esse cadastro antes de completar os documentos de outro cliente.');
-    completando = { id: c.id, nome: c.nome, faltaDocs: faltas(c) };
+    completando = { id: c.id, nome: c.nome, faltaDocs: so && so.length ? so : faltas(c) };
     lsSet('campo_completando', JSON.stringify(completando));
     irPara('novo');
   }
@@ -2889,7 +2936,7 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
     buscandoPainel = true;
     return fetch(CFG.url + '/rest/v1/rpc/campo_painel', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: token }) })
       .then(function(r){ return r.json(); })
-      .then(function(d){ if (d && d.clientes){ painel = maiusculas(d); lsSet('campo_painel', JSON.stringify(d)); return limparApagados().then(function(){ if (aba !== 'novo' && $('vista')) telaInicial(); }); } })
+      .then(function(d){ if (d && d.clientes){ painel = maiusculas(d); lsSet('campo_painel', JSON.stringify(d)); return limparApagados().then(function(){ if (aba !== 'novo' && $('vista') && !(document.activeElement && document.activeElement.id === 'rv-q')) telaInicial(); }); } })
       .catch(function(){}).then(function(){ buscandoPainel = false; });
   }
 
@@ -2959,6 +3006,7 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
         '<div class="lin"><span><b>' + (cont.marcada || 0) + '</b> com audiência marcada</span><span><b>' + ganharam + '</b> ganharam</span></div></div>' +
       '<div id="aviso-fila"></div>' +
       (comFalta.length ? '<button type="button" class="aviso-docs" data-ir="faltam"><span class="n">' + comFalta.length + '</span><span><b>' + (comFalta.length === 1 ? 'cliente com documento faltando' : 'clientes com documentos faltando') + '</b><small>Toque para ver quais e completar</small></span></button>' : '') +
+      '<div id="rv"></div>' +
       '<div class="kpis">' +
         kpi('Clientes indicados', cl.length, 'var(--ink)', 'todos', 'todo') +
         kpi('Em preparação', cont.preparo || 0, 'var(--line2)', 'preparo') +
@@ -2983,11 +3031,60 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
       var c = e.target.closest('[data-cli]'); if (c) fichaCli(c.dataset.cli);
     };
     $('sair').onclick = sair;
+    desenharRenov(cl);
     filaTodos().catch(function(){ return []; }).then(function(l){
       var n = l.filter(function(x){ return x.token === token; }).length, el = $('aviso-fila'); if (!el || !n) return;
       el.innerHTML = '<div class="aviso-fila"><div><b>' + n + (n === 1 ? ' cadastro esperando' : ' cadastros esperando') + ' internet</b><span>Guardados neste celular. Sobem sozinhos; veja o andamento em Clientes.</span></div><button type="button" id="mandar-ja">Enviar agora</button></div>';
       $('mandar-ja').onclick = function(){ ultimoErro = function(e){ ultimoErro = null; alert('Não foi possível enviar ' + (e.cliente || 'o cadastro') + ': ' + e.erro + '.\n\nO aplicativo continua tentando sozinho.'); }; proximo(true); };
     });
+  }
+
+  /* Renovações do prospectador: procuração e talão de luz atualizados (verde = chegou, amarelo = falta; toque para anexar) */
+  var rvFiltro = 'pend', rvTodos = false, rvBusca = '';
+  function semAcento(t){ return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  function rvDocs(c){ var d = c.renovDocs || {}; return [{ k: 'procuracao', t: 'Procuração', ic: 'i-pena', ok: !!d.procuracao }, { k: 'luz', t: 'Talão de luz', ic: 'i-luz', ok: !!d.luz }]; }
+  function rvPend(c){ return rvDocs(c).filter(function(d){ return !d.ok; }).length; }
+  function desenharRenov(cl){
+    var el = $('rv'); if (!el) return;
+    var rs = cl.filter(function(c){ return c.renovacao && !c.protocolado; });
+    if (!rs.length){ el.innerHTML = ''; return; }
+    var nPend = rs.filter(rvPend).length;
+    el.innerHTML = '<div class="rv"><div class="rv-cab"><b>Renovações</b><span>procuração e talão atualizados</span></div>' +
+      '<div class="rv-res" role="group" aria-label="Mostrar"><button type="button" class="pe" data-rf="pend" aria-pressed="' + (rvFiltro === 'pend') + '"><b>' + nPend + '</b><span>Pendentes</span></button>' +
+        '<button type="button" class="co" data-rf="ok" aria-pressed="' + (rvFiltro === 'ok') + '"><b>' + (rs.length - nPend) + '</b><span>Completas</span></button>' +
+        '<button type="button" data-rf="todas" aria-pressed="' + (rvFiltro === 'todas') + '"><b>' + rs.length + '</b><span>Todas</span></button></div>' +
+      '<label class="rv-busca"><svg><use href="#i-busca"/></svg><input id="rv-q" type="search" placeholder="Pesquisar cliente" autocomplete="off" value="' + esc(rvBusca) + '"></label>' +
+      '<div id="rv-l"></div></div>';
+    // o campo de busca é criado uma vez; a cada letra só a lista muda (não quebra acento nem perde o foco)
+    function lista(){
+      var q = semAcento(rvBusca).trim();
+      var l = q ? rs.filter(function(c){ return semAcento(c.nome).indexOf(q) >= 0; })   // pesquisando, procura em todas
+        : rs.filter(function(c){ return rvFiltro === 'todas' || (rvFiltro === 'pend' ? rvPend(c) > 0 : rvPend(c) === 0); });
+      l = l.slice().sort(function(a, b){ return rvPend(b) - rvPend(a) || String(b.cadastro || '').localeCompare(String(a.cadastro || '')) || String(a.nome).localeCompare(String(b.nome)); });
+      var mostra = rvTodos || q ? l : l.slice(0, 15);
+      $('rv-l').innerHTML = (mostra.length ? '<div class="rv-l">' + mostra.map(function(c){
+        var ds = rvDocs(c), n = rvPend(c);
+        return '<div class="rv-c" data-rv="' + esc(c.id) + '"><div class="t"><div><b>' + esc(nomeBonito(c.nome)) + '</b><small>' + (c.cadastro ? 'Cadastrada em ' + dataBR(c.cadastro) : 'Renovação') + '</small></div>' +
+          '<em class="' + (n ? '' : 'ok') + '">' + (n ? (n === 1 ? '1 pendente' : n + ' pendentes') : 'Completa') + '</em></div>' +
+          '<div class="rv-d">' + ds.map(function(d){
+            var corpo = '<span class="ic"><svg viewBox="0 0 24 24"><use href="#' + (d.ok ? 'i-ok' : d.ic) + '"/></svg></span><span class="tx"><b>' + d.t + '</b><span>' + (d.ok ? 'Recebida' : 'Falta · anexar') + '</span></span>';
+            return d.ok ? '<div class="sim">' + corpo + '</div>' : '<button type="button" class="nao" data-rv-anexar="' + esc(c.id) + '" data-k="' + d.k + '">' + corpo + '</button>';
+          }).join('') + '</div></div>';
+      }).join('') + '</div>' : '<div class="rv-vazio">' + (q ? 'Nenhuma renovação com esse nome.' : rvFiltro === 'pend' ? 'Nenhuma renovação com documento faltando.' : 'Nenhuma renovação aqui.') + '</div>') +
+        (mostra.length < l.length ? '<button type="button" class="rv-mais" id="rv-mais">Ver mais ' + (l.length - mostra.length) + '</button>' : '');
+    }
+    lista();
+    var t = 0, inp = $('rv-q');
+    inp.addEventListener('input', function(e){ if (e.isComposing) return; clearTimeout(t); var v = this.value; t = setTimeout(function(){ rvBusca = v; rvTodos = false; lista(); }, 150); });
+    inp.addEventListener('compositionend', function(){ rvBusca = this.value; lista(); });
+    inp.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); this.blur(); } });
+    el.onclick = function(e){
+      e.stopPropagation();
+      var f = e.target.closest('[data-rf]'); if (f){ rvFiltro = f.dataset.rf; rvTodos = false; Array.prototype.forEach.call(el.querySelectorAll('[data-rf]'), function(x){ x.setAttribute('aria-pressed', String(x === f)); }); return lista(); }
+      if (e.target.closest('#rv-mais')){ rvTodos = true; return lista(); }
+      var a = e.target.closest('[data-rv-anexar]'); if (a){ var c = rs.filter(function(x){ return x.id === a.dataset.rvAnexar; })[0]; if (c) iniciarComplemento(c, [a.dataset.k]); return; }
+      var r = e.target.closest('[data-rv]'); if (r && !e.target.closest('.rv-d')) fichaCli(r.dataset.rv);
+    };
   }
 
   /* ---------- aba Clientes ---------- */
@@ -3633,7 +3730,7 @@ html[data-tema] body .zs-feito p{margin:0;color:var(--lv-i2);font-size:15px}
      .then(function(envio){
        fotos = {}; local = null;
        if (envio.pix){ var pf = pixFila(); pf.push({ id: envio.id, cpf: envio.cpf, forma: envio.pix.forma, chave: envio.pix.chave, tipo: envio.pix.tipo, titular: envio.pix.titular }); lsSet('campo_pix_fila', JSON.stringify(pf)); }
-       if (comp){ completando = null; lsSet('campo_completando', ''); if (painel) painel.clientes.forEach(function(c){ if (c.id === comp.id) c.faltaDocs = comp.faltaDocs.filter(function(k){ return envio.docs.indexOf(k) < 0; }); }); }
+       if (comp){ completando = null; lsSet('campo_completando', ''); if (painel) painel.clientes.forEach(function(c){ if (c.id === comp.id){ c.faltaDocs = (Array.isArray(c.faltaDocs) ? c.faltaDocs : comp.faltaDocs).filter(function(k){ return envio.docs.indexOf(k) < 0; }); if (c.renovDocs) envio.docs.forEach(function(k){ if (k in c.renovDocs) c.renovDocs[k] = true; }); } }); lsSet('campo_painel', JSON.stringify(painel)); }
        else { ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf', 'campo_end_log', 'campo_end_num', 'campo_end_bai'].forEach(function(k){ lsSet(k, ''); }); identidade = 'rg'; aplicarIdentidade(); }
        t.remove(); aba = comp ? 'painel' : 'novo'; telaInicial(); window.scrollTo(0, 0);
        var ok = tela('<svg viewBox="0 0 24 24" style="stroke:var(--ok)"><use href="#i-ok"/></svg><b>' + (comp ? 'Documentos guardados' : 'Cadastro guardado') + '</b><p>' + esc(envio.cliente || '') + '<br>' + (comp ? 'Vão para a pasta do cliente sozinhos quando tiver internet.' : 'Está sendo enviado agora: acompanhe na barra azul embaixo. Pode cadastrar o próximo cliente.') + '</p><button id="t-ok">' + (comp ? 'Entendi' : 'Cadastrar o próximo') + '</button>');
