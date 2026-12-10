@@ -2,6 +2,8 @@
    Gerado por teste/montar-teste.py a partir do campo.html. Responde no lugar do servidor (Supabase, Google, ZapSign),
    guarda tudo separado do app de verdade (prefixo "teste:") e mostra os arquivos que iriam para o Drive. */
 (function(){
+  // aberto no computador: mostra dentro de uma moldura de celular
+  if (window.top === window.self && window.innerWidth > 700 && !/moldura=1/.test(location.search)){ location.replace('teste-celular.html'); }   // segue montando o modo teste até sair da página (nada chega ao servidor)
   var P = 'teste:';
   // armazenamento separado do app de verdade (mesmo site)
   var sg = Storage.prototype.getItem, ss = Storage.prototype.setItem, sr = Storage.prototype.removeItem;
