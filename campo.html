@@ -1829,6 +1829,74 @@ html[data-tema] body .ass-botoes button{height:56px;border-radius:18px;font:inhe
 html[data-tema] body .ass-limpar{border:1px solid var(--lv-l2,rgba(127,127,127,.3));background:none;color:var(--lv-i1)}
 html[data-tema] body .ass-ok{border:0;background:var(--lv-hi);color:var(--lv-on)}
 html[data-tema] body .ass-ok:disabled{opacity:.4}
+
+/* v7 (10/12): cancelar cadastro + painel com rosquinha e lista de clientes */
+html[data-tema] body{--dn-preparo:#d4d4d8;--dn-protocolado:#a1a1aa;--dn-marcada:#71717a;--dn-sentenca:#3f3f46;--dn-ganharam:#16a34a;--dn-nao:#f0b4b4;--dn-fundo:#f4f4f5}
+html[data-tema="dark"] body{--dn-preparo:#3f3f46;--dn-protocolado:#71717a;--dn-marcada:#a1a1aa;--dn-sentenca:#e4e4e7;--dn-ganharam:#4ade80;--dn-nao:#8f3f3f;--dn-fundo:#1f1f22}
+.dn-preparo{--c:var(--dn-preparo)}.dn-protocolado{--c:var(--dn-protocolado)}.dn-marcada{--c:var(--dn-marcada)}.dn-sentenca{--c:var(--dn-sentenca)}.dn-ganharam{--c:var(--dn-ganharam)}.dn-nao{--c:var(--dn-nao)}
+html[data-tema] body .dn-hero{padding:20px!important}
+.dn-caixa{display:flex;align-items:center;gap:16px;margin-top:14px}
+.dn{position:relative;flex:none;width:116px;height:116px}
+.dn svg{display:block;width:116px;height:116px}
+.dn circle{fill:none;stroke-width:16;stroke:var(--c)}
+.dn circle.dn-fundo{stroke:var(--dn-fundo)}
+.dn-c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+html[data-tema] body .dn-c b{font-size:34px;font-weight:500;line-height:1;letter-spacing:-.02em;color:var(--lv-i1)!important;font-variant-numeric:tabular-nums}
+html[data-tema] body .dn-c span{font-size:12.5px;color:var(--lv-i2)!important;margin-top:4px}
+.dn-leg{flex:1;min-width:0;display:flex;flex-direction:column}
+.dn-leg button{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:0;border:0;background:none;font:inherit;color:var(--lv-i1);text-align:left;cursor:pointer}
+.dn-leg button + button{border-top:1px solid var(--lv-l1)}
+.dn-leg i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.dn-leg span{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-tema] body .dn-leg b{font-size:15px;font-weight:600;color:var(--lv-i1)!important;font-variant-numeric:tabular-nums}
+@media (max-width:350px){.dn-caixa{gap:12px}.dn,.dn svg{width:100px;height:100px}html[data-tema] body .dn-c b{font-size:28px}}
+.pc-rot{scroll-margin-top:16px}
+.pc-lista{background:var(--lv-s1);border:1px solid var(--lv-l1);border-radius:20px;overflow:hidden}
+.pc{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 14px 12px 16px;cursor:pointer}
+.pc + .pc{border-top:1px solid var(--lv-l1)}
+.pc > i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.pc-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pc-nm b{font-size:15px;font-weight:600;color:var(--lv-i1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-nm span{font-size:12.5px;color:var(--lv-i3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-tema] body .pc-nm .pc-falta{color:var(--lv-red);font-weight:500}
+.pc-anexar{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--lv-hi);color:var(--lv-on);font-family:inherit;font-weight:600;font-size:14px;line-height:1;cursor:pointer}
+.pc-anexar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pc-seta{flex:none;width:18px;height:18px;fill:none;stroke:var(--lv-i3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pc-todos{display:block;width:100%;margin-top:8px;height:44px;border:0;background:none;font-family:inherit;font-weight:600;font-size:14.5px;color:var(--lv-i1);cursor:pointer}
+.cc-card{display:flex;flex-direction:column;gap:12px;margin:0 0 14px;padding:16px;border-radius:20px;background:var(--lv-s1);border:1px solid var(--lv-l2)}
+.cc-card-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cc-card-t small{font-size:12.5px;font-weight:600;color:var(--lv-i2)}
+.cc-card-t b{font-size:17px;font-weight:600;color:var(--lv-i1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc-card-t span{font-size:13px;color:var(--lv-i3)}
+.cc-card-a{display:flex;gap:8px}
+.cc-card-a .cc-bt{margin:0;height:44px;font-size:15px}
+.cc-card-a .cc-pri{flex:1.4}.cc-card-a .cc-sec{flex:1}
+.cc-bt{display:flex;align-items:center;justify-content:center;width:100%;height:52px;margin-top:8px;padding:0 16px;border-radius:14px;font-family:inherit;font-weight:600;font-size:16px;line-height:1;cursor:pointer;border:1px solid transparent}
+.cc-pri{background:var(--lv-hi);color:var(--lv-on)}
+.cc-sec{background:none;color:var(--lv-i1);border-color:var(--lv-l2)}
+.cc-perigo{background:none;color:var(--lv-red);border-color:color-mix(in srgb,var(--lv-red) 40%,transparent)}
+.cc-perigo-cheio{background:#dc2626;color:#fff}
+.cc-bt:focus-visible,.pc-anexar:focus-visible,.dn-leg button:focus-visible{outline:2px solid var(--lv-i1);outline-offset:2px}
+.cc-nota{margin:6px 2px 10px;font-size:13px;color:var(--lv-i3)}
+.cc-txt{margin:8px 0 12px;font-size:15px;line-height:1.45;color:var(--lv-i2)}
+.cc-txt b{color:var(--lv-i1)}
+html[data-tema] body .cc-folha h3{font-size:19px;font-weight:600;color:var(--lv-i1)}
+.cc-folha{z-index:40}
+.cc-aviso{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;padding:12px 18px;border-radius:999px;background:var(--lv-i1);color:var(--lv-bg);font-size:14.5px;font-weight:600;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);transition:opacity .3s,transform .3s}
+.cc-aviso.sai{opacity:0;transform:translate(-50%,8px)}
+
+/* v7.1 (10/12, pedido do usuário): modo claro sem o preto no topo e no painel */
+html:not([data-tema="dark"]) body .topo{background:var(--lv-bg)!important}
+html:not([data-tema="dark"]) body .topo .quem b{color:var(--lv-i1)!important}
+html:not([data-tema="dark"]) body .topo .quem span{color:var(--lv-i2)!important}
+html:not([data-tema="dark"]) body .topo .logo,html:not([data-tema="dark"]) body .topo .logo img{background:#111214!important}
+html:not([data-tema="dark"]) body .sinc{color:var(--lv-i2)!important}
+html:not([data-tema="dark"]) body .sinc i{box-shadow:0 0 0 3px color-mix(in srgb,var(--lv-ok) 18%,transparent)!important}
+html:not([data-tema="dark"]) body .tema{background:var(--lv-s1)!important;border:1px solid var(--lv-l1)!important;color:var(--lv-i1)!important}
+html:not([data-tema="dark"]) body .vista::before{display:none!important}
+html:not([data-tema="dark"]) body[data-aba="painel"] .ola b{color:var(--lv-i1)!important}
+html:not([data-tema="dark"]) body[data-aba="painel"] .ola span{color:var(--lv-i2)!important}
+html:not([data-tema="dark"]) body .hero{box-shadow:none!important;border:1px solid var(--lv-l1)!important}
 </style>
 <script>try{var t=localStorage.getItem("campo_tema");if(!t)t="dark";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","light");}</script>
 </head>
@@ -2053,7 +2121,7 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
   var completando = null;
   try { completando = JSON.parse(lsGet('campo_completando') || 'null'); } catch(e){}
   function iniciarComplemento(c){
-    if (Object.keys(fotos).length && !completando) return alert('Há um cadastro novo em andamento com fotos. Envie ou apague esse cadastro antes de completar os documentos de outro cliente.');
+    if (Object.keys(fotos).length && !completando) return alert('Há um cadastro novo em andamento com fotos. Envie ou cancele esse cadastro (no Painel) antes de completar os documentos de outro cliente.');
     completando = { id: c.id, nome: c.nome, faltaDocs: faltas(c) };
     lsSet('campo_completando', JSON.stringify(completando));
     irPara('novo');
@@ -2759,6 +2827,50 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
     return z && z.doc && z.cpf === lsGet('campo_cpf').replace(/\D/g, '') && !(fotos.procuracao && fotos.procuracao.length) ? z : null;
   }
   function zsLimpar(){ lsSet('campo_zs', ''); }
+  /* ---------- cancelar o cadastro em andamento ---------- */
+  var CAD_KEYS = ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf', 'campo_end_log', 'campo_end_num', 'campo_end_bai', 'campo_recibo', 'campo_recibo_valor', 'campo_recibo_gps', 'campo_uc', 'campo_uc_depois', 'campo_end_mudou'];
+  function temCadastro(){ return !completando && !!(lsGet('campo_cpf').replace(/\D/g, '') || lsGet('campo_nome').trim() || Object.keys(fotos).length); }
+  function cadResumo(){
+    var l = passosCad(), p = passoAtual(), nome = lsGet('campo_nome').trim();
+    return { nome: nome ? nomeBonito(nome) : (lsGet('campo_cpf') || 'Cliente sem nome'), etapa: 'Etapa ' + (l.indexOf(p) + 1) + ' de ' + l.length + ' · ' + (NOME_PASSO[p] || ''), renov: lsGet('campo_renov') === 'sim' };
+  }
+  function apagarCadastro(){
+    fotos = {}; local = null; guardarRascunho(); zsLimpar(); reciboLimpar();
+    CAD_KEYS.forEach(function(k){ lsSet(k, ''); });
+    cpfConf = { v: '', dup: false }; identidade = 'rg'; aplicarIdentidade();
+  }
+  function avisoRapido(txt){
+    var a = document.createElement('div'); a.className = 'cc-aviso'; a.setAttribute('role', 'status'); a.textContent = txt;
+    document.body.appendChild(a); setTimeout(function(){ a.classList.add('sai'); }, 2600); setTimeout(function(){ a.remove(); }, 3000);
+  }
+  // × do cadastro e cartão do painel: sair (fica salvo) ou cancelar (apaga tudo deste celular)
+  function sairCadastro(direto){
+    if (!temCadastro()) return irPara('painel');
+    var r = cadResumo(), f = document.createElement('div'); f.className = 'folha cc-folha';
+    var opcoes = function(){
+      f.innerHTML = '<div><div class="puxa"></div><h3>Sair do cadastro</h3><div class="sub">' + esc(r.nome) + ' · ' + esc(r.etapa) + '</div>' +
+        '<button type="button" class="cc-bt cc-pri" data-cc="depois">Sair e continuar depois</button><p class="cc-nota">Tudo fica guardado neste celular. Para voltar, toque em Cadastrar.</p>' +
+        '<button type="button" class="cc-bt cc-perigo" data-cc="cancelar">Cancelar este cadastro</button>' +
+        '<button type="button" class="cc-bt cc-sec" data-cc="fica">Voltar ao cadastro</button></div>';
+    };
+    var confirma = function(){
+      f.innerHTML = '<div><div class="puxa"></div><h3>Cancelar o cadastro?</h3>' +
+        '<p class="cc-txt">O que foi feito de <b>' + esc(r.nome) + '</b> sai deste celular: dados, fotos' + (fotos.recibo ? ', assinatura e recibo' : '') + '. Nada foi enviado ao escritório. Não dá para desfazer.</p>' +
+        '<button type="button" class="cc-bt cc-perigo-cheio" data-cc="sim">Sim, cancelar o cadastro</button>' +
+        '<button type="button" class="cc-bt cc-sec" data-cc="nao">Não, voltar</button></div>';
+    };
+    if (direto) confirma(); else opcoes();
+    document.body.appendChild(f);
+    f.addEventListener('click', function(e){
+      var b = e.target.closest('[data-cc]');
+      if (e.target === f || (b && b.dataset.cc === 'fica') || (b && b.dataset.cc === 'nao' && direto)) return f.remove();
+      if (!b) return;
+      if (b.dataset.cc === 'depois'){ f.remove(); return irPara('painel'); }
+      if (b.dataset.cc === 'cancelar') return confirma();
+      if (b.dataset.cc === 'nao') return opcoes();
+      if (b.dataset.cc === 'sim'){ f.remove(); apagarCadastro(); irPara('painel'); avisoRapido('Cadastro cancelado'); }
+    });
+  }
   function zsChamar(corpo){
     corpo.token = token;
     return fetch(CFG.url + '/functions/v1/zapsign', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
@@ -2836,7 +2948,7 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
     };
     var cab = '<div class="pq-cab">' + (i > 0 ? '<button type="button" class="pq-volta" id="pq-volta" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>' : '<span class="pq-vago"></span>') +
         '<span class="pq-nav">' + (renov && i > 0 ? 'Renovação' : 'Cadastro') + '</span>' +
-        '<button type="button" class="pq-fechar" id="pq-fechar" aria-label="Sair do cadastro (fica salvo)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+        '<button type="button" class="pq-fechar" id="pq-fechar" aria-label="Sair ou cancelar o cadastro"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
       '<div class="pq-trilha" aria-hidden="true">' + l.map(function(x, k){ return '<i' + (k < i ? ' class="f"' : k === i ? ' class="a"' : '') + '></i>'; }).join('') + '</div>' +
       '<span class="pq-etapa">Etapa ' + (i + 1) + ' de ' + l.length + ' · <b>' + esc(NOME_PASSO[p] || '') + '</b></span>';
     var corpo = '', botao = 'Continuar', icone = 'i-ok', pode = true, pular = '', tirar = false, zsModo = '';
@@ -2949,7 +3061,7 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
     $('vista').innerHTML = '<div class="pq-azul">' + cab + '<div id="pq-hd"></div></div><div class="pq">' + corpo + (pular ? '<button type="button" class="pq-pula" id="pq-pular">' + pular + '</button>' : '') + '</div>' +
       '<div class="barra"><button class="enviar" id="pq-seguir"' + (pode ? '' : ' disabled') + '><svg viewBox="0 0 24 24"><use href="#' + icone + '"/></svg>' + botao + '</button></div>';
     var hd = $('pq-hd'); Array.prototype.forEach.call(document.querySelectorAll('.pq > .pq-t, .pq > .pq-s'), function(x){ hd.appendChild(x); });
-    if ($('pq-fechar')) $('pq-fechar').onclick = function(){ irPara('painel'); };
+    if ($('pq-fechar')) $('pq-fechar').onclick = function(){ sairCadastro(); };
     var seguir = $('pq-seguir');
     function avancar(){ var l2 = passosCad(), j = l2.indexOf(p); irPasso(l2[Math.min(j + 1, l2.length - 1)]); }   // a lista muda (ex.: escolheu dinheiro → entra o recibo)
     if ($('pq-volta')) $('pq-volta').onclick = function(){ irPasso(l[i - 1]); };
@@ -3169,6 +3281,46 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
     carregarGestor().then(function(){ if (aba === 'painel') desenhar(); });
     carregarEquipe().then(function(){ if (aba === 'painel') desenhar(); });
   }
+  // gráfico de rosquinha: situação dos clientes do prospectador (cinzas pelo andamento, verde em Ganharam)
+  var DN = [['preparo', 'Em preparação', 'preparo'], ['protocolado', 'Aguardando audiência', 'protocolado'], ['marcada', 'Audiência marcada', 'marcada'], ['sentenca', 'Aguardando sentença', 'resultado'], ['ganharam', 'Ganharam', 'ganharam'], ['nao', 'Não ganharam', 'perdeu']];
+  function dnGrupo(k){ return k === 'resultado' || k === 'concluso' ? 'sentenca' : k === 'ganhou' || k === 'alvara' || k === 'pago' ? 'ganharam' : k === 'faltou' || k === 'perdeu' ? 'nao' : k; }
+  function rosca(cl){
+    var n = {}, tot = cl.length; cl.forEach(function(c){ var g = dnGrupo(etapaCli(c)); n[g] = (n[g] || 0) + 1; });
+    var R = 52, C = 2 * Math.PI * R, usados = DN.filter(function(d){ return n[d[0]]; }), vao = usados.length > 1 ? 3 : 0, ini = 0;
+    var arcos = tot ? usados.map(function(d){
+      var L = n[d[0]] / tot * C, a = '<circle class="dn-' + d[0] + '" cx="66" cy="66" r="' + R + '" stroke-dasharray="' + Math.max(L - vao, 1.5).toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-ini).toFixed(2) + '"/>';
+      ini += L; return a;
+    }).join('') : '';
+    return '<div class="dn-caixa"><div class="dn" role="img" aria-label="' + tot + ' clientes: ' + usados.map(function(d){ return d[1] + ' ' + n[d[0]]; }).join(', ') + '">' +
+        '<svg viewBox="0 0 132 132" aria-hidden="true"><circle class="dn-fundo" cx="66" cy="66" r="' + R + '"/><g transform="rotate(-90 66 66)">' + arcos + '</g></svg>' +
+        '<div class="dn-c"><b>' + tot + '</b><span>' + (tot === 1 ? 'cliente' : 'clientes') + '</span></div></div>' +
+      '<div class="dn-leg">' + (tot ? DN.filter(function(d){ return n[d[0]] || d[0] === 'ganharam'; }).map(function(d){
+        return '<button type="button" data-ir="' + d[2] + '"><i class="dn-' + d[0] + '"></i><span>' + d[1] + '</span><b>' + (n[d[0]] || 0) + '</b></button>';
+      }).join('') : '') + '</div></div>';
+  }
+  // lista do painel: cada cliente indicado, com "Anexar" quando falta documento
+  function listaPainel(cl){
+    if (!cl.length) return '';
+    var l = cl.slice().sort(function(a, b){
+      var fa = faltas(a).length && a.temPasta !== false ? 1 : 0, fb = faltas(b).length && b.temPasta !== false ? 1 : 0;
+      return fb - fa || String(b.cadastro || '').localeCompare(String(a.cadastro || ''));
+    });
+    var MAX = 12;
+    return '<div class="rot pc-rot" id="pc-lista">Seus clientes · ' + cl.length + '</div><div class="pc-lista">' + l.slice(0, MAX).map(function(c){
+      var k = etapaCli(c), fl = faltas(c), pode = fl.length && c.temPasta !== false;
+      var sub = ETP[k][0] + (c.cadastro ? ' · desde ' + dataBR(c.cadastro).slice(0, 5) : '') + (c.renovacao ? ' · renovação' : '');
+      return '<div class="pc" data-cli="' + esc(c.id) + '"><i class="dn-' + dnGrupo(k) + '"></i><span class="pc-nm"><b>' + esc(nomeBonito(c.nome) || 'Sem nome') + '</b><span>' + esc(sub) + '</span>' +
+        (fl.length ? '<span class="pc-falta">Falta ' + esc(nomesFaltas(fl).toLowerCase()) + (c.temPasta === false ? ' · pasta sendo criada' : '') + '</span>' : '') + '</span>' +
+        (pode ? '<button type="button" class="pc-anexar" data-anexar="' + esc(c.id) + '"><svg viewBox="0 0 24 24"><use href="#i-clipe"/></svg>Anexar</button>' : '<svg class="pc-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>') + '</div>';
+    }).join('') + '</div>' + (cl.length > MAX ? '<button type="button" class="pc-todos" data-ir="todos">Ver todos os ' + cl.length + ' clientes</button>' : '');
+  }
+  // cadastro começado e não enviado: continuar ou cancelar
+  function cadCartao(){
+    if (!temCadastro()) return '';
+    var r = cadResumo();
+    return '<div class="cc-card"><div class="cc-card-t"><small>' + (r.renov ? 'Renovação' : 'Cadastro') + ' em andamento</small><b>' + esc(r.nome) + '</b><span>' + esc(r.etapa) + '</span></div>' +
+      '<div class="cc-card-a"><button type="button" class="cc-bt cc-pri" data-cad="seguir">Continuar</button><button type="button" class="cc-bt cc-sec" data-cad="cancelar">Cancelar</button></div></div>';
+  }
   function vistaPainel(){
     if (quem && quem.gestor) return vistaEscritorio();
     var cl = clientesPainel(), cont = {};
@@ -3179,24 +3331,14 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
     var prox = cl.filter(function(c){ return etapaCli(c) === 'marcada'; }).sort(function(a, b){ return (a.audData + (a.audHora || '')).localeCompare(b.audData + (b.audHora || '')); });
     var h = new Date(), primeiro = String((quem && quem.nome) || '').trim().split(/\s+/)[0];
     var atual = painel && painel.atualizado ? new Date(painel.atualizado) : null;
-    var kpi = function(rot, n, cor, filtro, cls){ return '<button type="button" class="kpi' + (cls ? ' ' + cls : '') + '" data-ir="' + filtro + '" style="--c:' + cor + '"><small>' + rot + '</small><b>' + n + '</b></button>'; };
     $('vista').innerHTML =
       '<div class="ola"><b>Painel</b><span>' + h.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }) +
         (atual ? ' · atualizado às ' + atual.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '') + '</span></div>' +
-      '<div class="hero"><small>Clientes indicados por você</small><span class="num">' + cl.length + '</span>' +
-        (cl.length ? '<div class="hero-barra" aria-hidden="true">' + [['preparo', cont.preparo], ['protocolado', cont.protocolado], ['marcada', cont.marcada], ['ganharam', ganharam], ['fim', (cont.faltou || 0) + (cont.perdeu || 0)]].map(function(x){ return x[1] ? '<i class="hb-' + x[0] + '" style="flex:' + x[1] + '"></i>' : ''; }).join('') + '</div>' : '') +
-        '<div class="lin"><span><b>' + (cont.marcada || 0) + '</b> com audiência marcada</span><span><b>' + ganharam + '</b> ganharam</span></div></div>' +
+      cadCartao() +
+      '<div class="hero dn-hero"><small>Clientes indicados por você</small>' + rosca(cl) + '</div>' +
       '<div id="aviso-fila"></div>' +
-      (comFalta.length ? '<button type="button" class="aviso-docs" data-ir="faltam"><span class="n">' + comFalta.length + '</span><span><b>' + (comFalta.length === 1 ? 'cliente com documento faltando' : 'clientes com documentos faltando') + '</b><small>Toque para ver quais e completar</small></span></button>' : '') +
-      '<div class="kpis">' +
-        kpi('Clientes indicados', cl.length, 'var(--ink)', 'todos', 'todo') +
-        kpi('Em preparação', cont.preparo || 0, 'var(--line2)', 'preparo') +
-        kpi('Aguardando audiência', cont.protocolado || 0, 'var(--warn)', 'protocolado') +
-        kpi('Audiência marcada', cont.marcada || 0, 'var(--blue)', 'marcada') +
-        kpi('Ganharam', ganharam, 'var(--ok)', 'ganharam') +
-      '</div>' +
-      (cl.length ? '<div class="funil">' + ['preparo', 'protocolado', 'marcada', 'resultado', 'ganhou', 'alvara', 'pago', 'faltou', 'perdeu'].map(function(k){ return cont[k] ? '<span style="width:' + (cont[k] / cl.length * 100) + '%;background:' + (k === 'preparo' ? 'var(--line2)' : ETP[k][2]) + '"></span>' : ''; }).join('') + '</div>' +
-        '<div class="legenda">' + ['preparo', 'protocolado', 'marcada', 'ganhou', 'faltou', 'perdeu'].filter(function(k){ return cont[k]; }).map(function(k){ return '<span><i style="background:' + (k === 'preparo' ? 'var(--line2)' : ETP[k][2]) + '"></i>' + ETP[k][0] + ' ' + cont[k] + '</span>'; }).join('') + '</div>' : '') +
+      (comFalta.length ? '<button type="button" class="aviso-docs" data-faltam><span class="n">' + comFalta.length + '</span><span><b>' + (comFalta.length === 1 ? 'cliente com documento faltando' : 'clientes com documentos faltando') + '</b><small>Toque em Anexar na lista abaixo</small></span></button>' : '') +
+      listaPainel(cl) +
       '<div class="rot">Próximas audiências' + (prox.length ? ' · ' + prox.length : '') + '</div>' +
       (prox.length ? '<div class="auds">' + prox.slice(0, 15).map(function(c){
         var p = String(c.audData).split('-'), tl = telLink(c);
@@ -3207,6 +3349,9 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
       '<button type="button" class="sair" id="sair"><svg><use href="#i-sair"/></svg>Sair desta conta</button>' +
       '<div class="versao">Luz de Volta · versão ' + APP_VERSAO + '</div>';
     $('vista').onclick = function(e){
+      var ax = e.target.closest('[data-anexar]'); if (ax){ var ca = cl.filter(function(x){ return x.id === ax.dataset.anexar; })[0]; return ca && iniciarComplemento(ca); }
+      var cd = e.target.closest('[data-cad]'); if (cd) return cd.dataset.cad === 'cancelar' ? sairCadastro(true) : irPara('novo');
+      if (e.target.closest('[data-faltam]')){ var lp = $('pc-lista'); return lp && lp.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       var k = e.target.closest('[data-ir]'); if (k){ filtroCli = k.dataset.ir; buscaCli = ''; return irPara('clientes'); }
       if (e.target.closest('.lig')) return;
       var c = e.target.closest('[data-cli]'); if (c) fichaCli(c.dataset.cli);
@@ -3868,7 +4013,7 @@ html[data-tema] body .ass-ok:disabled{opacity:.4}
        fotos = {}; local = null;
        if (envio.pix){ var pf = pixFila(); pf.push({ id: envio.id, cpf: envio.cpf, forma: envio.pix.forma, chave: envio.pix.chave, tipo: envio.pix.tipo, titular: envio.pix.titular, valor: envio.pix.valor, recibo: envio.pix.recibo }); lsSet('campo_pix_fila', JSON.stringify(pf)); }
        if (comp){ completando = null; lsSet('campo_completando', ''); if (painel) painel.clientes.forEach(function(c){ if (c.id === comp.id) c.faltaDocs = comp.faltaDocs.filter(function(k){ return envio.docs.indexOf(k) < 0; }); }); }
-       else { ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf', 'campo_end_log', 'campo_end_num', 'campo_end_bai', 'campo_recibo', 'campo_recibo_valor', 'campo_recibo_gps', 'campo_uc', 'campo_uc_depois', 'campo_end_mudou'].forEach(function(k){ lsSet(k, ''); }); identidade = 'rg'; aplicarIdentidade(); }
+       else { CAD_KEYS.forEach(function(k){ lsSet(k, ''); }); identidade = 'rg'; aplicarIdentidade(); }
        t.remove(); aba = comp ? 'painel' : 'novo'; telaInicial(); window.scrollTo(0, 0);
        var ok = tela('<svg viewBox="0 0 24 24" style="stroke:var(--ok)"><use href="#i-ok"/></svg><b>' + (comp ? 'Documentos guardados' : 'Cadastro guardado') + '</b><p>' + esc(envio.cliente || '') + '<br>' + (comp ? 'Vão para a pasta do cliente sozinhos quando tiver internet.' : 'Está sendo enviado agora: acompanhe na barra azul embaixo. Pode cadastrar o próximo cliente.') + '</p><button id="t-ok">' + (comp ? 'Entendi' : 'Cadastrar o próximo') + '</button>');
        ok.querySelector('#t-ok').onclick = function(){ ok.remove(); };
