@@ -1,4 +1,4 @@
--- 44 (AGUARDA VALIDAÇÃO DO USUÁRIO — não aplicar antes do OK): recibo do dinheiro na renovação.
+-- 44 (aplicado em 10/12/2026 após validação do usuário): recibo do dinheiro na renovação.
 -- 1) campo_cpf_cadastrado devolve também a UC da última ação e o processo e o valor a receber da ação a pagar (recibo no app).
 -- 2) campo_pix_renovacao: "dinheiro" = o cliente JÁ recebeu. Grava na ação anterior o mesmo que o botão "Pago" do
 --    Financeiro (repasse em dinheiro, pagamento 'pago', arquivada) + o código do recibo assinado no app.
@@ -50,10 +50,9 @@ begin
                             'processo', v_proc, 'valorReceber', case when v_pago then null else v_valor end, 'jaPago', coalesce(v_pago, false));
 end $function$;
 
--- nova assinatura com valor e código do recibo (os dois opcionais: o APK antigo continua chamando com 6 parâmetros)
-DROP FUNCTION IF EXISTS public.campo_pix_renovacao(text, text, text, text, text, text);
-CREATE OR REPLACE FUNCTION public.campo_pix_renovacao(p_token text, p_cpf text, p_chave text, p_tipo text, p_titular text, p_forma text,
-                                                      p_valor numeric DEFAULT NULL, p_recibo text DEFAULT NULL)
+-- recibo do dinheiro: função nova com valor e código do recibo (sem DROP: a de 6 parâmetros continua e passa a chamar esta)
+CREATE OR REPLACE FUNCTION public.campo_pix_recibo(p_token text, p_cpf text, p_chave text, p_tipo text, p_titular text, p_forma text,
+                                                   p_valor numeric, p_recibo text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -82,7 +81,7 @@ begin
   if v_forma = 'pix' then
     v_campos := v_campos || jsonb_build_object('pixChave', trim(p_chave), 'pixTipo', p_tipo, 'pixTitular', trim(coalesce(p_titular, '')));
   elsif coalesce(v_data -> 'repasse' ->> 'data', '') = '' then
-    -- recebeu em dinheiro agora: mesmo registro do "Pago" do Financeiro; valor = o do recibo, senão 50% da condenação (padrão R$ 2.000)
+    -- recebeu em dinheiro agora: mesmo registro do "Pago" do Financeiro; valor = o do recibo, senão 50% da condenação
     select coalesce(p.data ->> 'nome', v_prosp) into v_por from public.prospectadores p where p.id = v_prosp;
     v_valor := case when coalesce(p_valor, 0) > 0 then p_valor
                     when coalesce(v_data ->> 'valorCondenacao', '') ~ '^[0-9]+(\.[0-9]+)?$' and (v_data ->> 'valorCondenacao')::numeric > 0
@@ -96,15 +95,15 @@ begin
   update public.clientes set data = data || v_campos, atualizado_em = now() where id = v_id;
   return jsonb_build_object('ok', true, 'id', v_id, 'pago', v_pago);
 end $function$;
-GRANT EXECUTE ON FUNCTION public.campo_pix_renovacao(text, text, text, text, text, text, numeric, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.campo_pix_recibo(text, text, text, text, text, text, numeric, text) TO anon, authenticated;
 
--- a versão de 5 parâmetros (APK bem antigo) segue chamando a nova
-CREATE OR REPLACE FUNCTION public.campo_pix_renovacao(p_token text, p_cpf text, p_chave text, p_tipo text, p_titular text DEFAULT ''::text)
+-- a de 6 parâmetros (Pix, ou dinheiro sem recibo) passa a usar a mesma regra
+CREATE OR REPLACE FUNCTION public.campo_pix_renovacao(p_token text, p_cpf text, p_chave text, p_tipo text, p_titular text, p_forma text)
  RETURNS jsonb
  LANGUAGE sql
  SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$ select public.campo_pix_renovacao(p_token, p_cpf, p_chave, p_tipo, coalesce(p_titular, ''), 'pix'::text, null::numeric, null::text) $function$;
+AS $function$ select public.campo_pix_recibo(p_token, p_cpf, p_chave, p_tipo, p_titular, p_forma, null::numeric, null::text) $function$;
 
 -- 3) UC digitada no app (e se o cliente de renovação mudou de endereço): o envio pelo Google ainda não leva esses campos,
 --    então o app grava direto no cliente criado ('campo-' || envio), só se for do próprio prospectador (ou gestor).
