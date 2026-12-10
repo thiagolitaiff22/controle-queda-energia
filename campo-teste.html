@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="teste-versao" content="20261210161940">
+<meta name="teste-versao" content="20261210163501">
 <script>
 /* MODO TESTE do app de campo (campo-teste.html): nada sai do celular.
    Gerado por teste/montar-teste.py a partir do campo.html. Responde no lugar do servidor (Supabase, Google, ZapSign),
@@ -2054,6 +2054,11 @@ html:not([data-tema="dark"]) body .hero{box-shadow:none!important;border:1px sol
 #pr-digital:disabled{background:var(--v6-campo,var(--lv-s2));border-color:var(--lv-l2);color:var(--lv-i3);cursor:not-allowed}
 #pr-digital:disabled span{color:var(--lv-i3)}
 html[data-tema] body.pq-foco .barra[hidden]{display:none!important}
+
+/* v7.3 (10/12): renovação com nome, telefone e endereço numa tela só */
+.pq-dados{margin-bottom:4px}
+.pq-opc{font-weight:400;color:var(--lv-i3);margin-left:4px}
+html[data-tema] body .rot-sec{margin:28px 0 8px;font-size:17px;font-weight:600;color:var(--lv-i1)}
 </style>
 <script>try{var t=localStorage.getItem("campo_tema");if(!t)t="dark";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","light");}</script>
 </head>
@@ -2765,7 +2770,7 @@ html[data-tema] body.pq-foco .barra[hidden]{display:none!important}
 
   /* ---------- novo cadastro por perguntas: CPF → nome → telefone → endereço → fotos → conferir e enviar ---------- */
   function docDe(k){ return DOCS.filter(function(x){ return x.k === k; })[0]; }
-  var NOME_PASSO = { cpf: 'CPF', nome: 'Nome', fone: 'Telefone', endereco: 'Endereço', procuracao: 'Procuração', luz: 'Talão de luz', ident: 'Identidade', cliente: 'Foto do cliente', pix: 'Recebimento', recibo: 'Recibo', fim: 'Conferir e enviar' };
+  var NOME_PASSO = { cpf: 'CPF', dados: 'Dados do cliente', nome: 'Nome', fone: 'Telefone', endereco: 'Endereço', procuracao: 'Procuração', luz: 'Talão de luz', ident: 'Identidade', cliente: 'Foto do cliente', pix: 'Recebimento', recibo: 'Recibo', fim: 'Conferir e enviar' };
   // o documento desenhado como ele é de verdade: a folha da procuração, o talão com a UC e o gráfico, o retrato do cliente
   function papel(k){
     var linhas = function(y0, n, larg){ var h = ''; for (var i = 0; i < n; i++) h += '<rect class="pp-lin" x="18" y="' + (y0 + i * 9) + '" width="' + larg[i % larg.length] + '" height="3" rx="1.5"/>'; return h; };
@@ -2798,13 +2803,14 @@ html[data-tema] body.pq-foco .barra[hidden]{display:none!important}
   }
   function resCpf(cls, rot, tit, txt){ return '<div class="pq-res ' + cls + '"><span class="pq-res-r"><i></i>' + esc(rot) + '</span><b>' + esc(tit) + '</b><p>' + esc(txt) + '</p></div>'; }
   function passosCad(){
-    var p = ['cpf', 'nome', 'fone', 'endereco', 'procuracao', 'luz', 'ident', 'cliente'];
+    var p = renovAgora() ? ['cpf', 'dados', 'procuracao', 'luz', 'ident', 'cliente'] : ['cpf', 'nome', 'fone', 'endereco', 'procuracao', 'luz', 'ident', 'cliente'];   // renovação: nome, telefone e endereço numa tela só
     if (renovAgora()) p.push('pix');   // renovação: pergunta se vai receber a indenização da ação anterior agora
     if (ehDinheiro()) p.push('recibo');   // recebeu em dinheiro: recibo assinado com o dedo + foto
     return p.concat(['fim']);
   }
-  function passoAtual(){ var p = lsGet('campo_passo'), l = passosCad(); return l.indexOf(p) >= 0 ? p : 'cpf'; }
-  function irPasso(p){ lsSet('campo_passo', p); window.scrollTo(0, 0); telaInicial(); }
+  function passoDe(p){ var r = renovAgora(); return r && /^(nome|fone|endereco)$/.test(p) ? 'dados' : !r && p === 'dados' ? 'nome' : p; }
+  function passoAtual(){ var p = passoDe(lsGet('campo_passo')), l = passosCad(); return l.indexOf(p) >= 0 ? p : 'cpf'; }
+  function irPasso(p){ p = passoDe(p); lsSet('campo_passo', p); window.scrollTo(0, 0); telaInicial(); }
   function cartaoDoc(d){
     var f = d.k === 'rg_frente' ? rgFotos() : fotos[d.k];
     if (d.k === 'rg_frente' && f.length) return '<button class="doc feito" data-k="' + d.k + '"><div class="thumbs">' + f.map(miniatura).join('') + '</div>' +
@@ -3089,6 +3095,8 @@ html[data-tema] body.pq-foco .barra[hidden]{display:none!important}
     }).catch(function(e){ zsOcupado = false; if (aviso) aviso.remove(); depois(false); if (manual) alert('Não deu para conferir agora: ' + e.message); });
   }
   document.addEventListener('visibilitychange', function(){ if (!document.hidden && aba === 'novo' && !document.querySelector('.zs-tela')) zsConferir(false); });
+  function nomeOk(v){ return String(v || '').trim().split(/\s+/).length >= 2; }
+  function foneOkDados(v){ var d = String(v || '').replace(/\D/g, ''); return !d || d === '55' || telCerto(v); }   // renovação: telefone pode ficar vazio
   function vistaNovo(){
     if (completando) return vistaGrade();
     guardarRascunho();
@@ -3123,13 +3131,17 @@ html[data-tema] body.pq-foco .barra[hidden]{display:none!important}
       corpo = '<b class="pq-t">Qual é o telefone do cliente?</b><span class="pq-s">' + (renov && cpfConf.tel ? 'Esse é o número da ação anterior. Confirme com o cliente.' : 'De preferência o WhatsApp, com DDD.') + '</span>' +
         '<label class="fone' + (telCerto(foneV) ? '' : ' falta') + '" id="l-fone"><svg viewBox="0 0 24 24"><use href="#i-fone"/></svg><input id="fone" inputmode="tel" placeholder="+55 (97) 99999-9999" value="' + esc(foneV) + '"></label>';
       pode = telCerto(foneV); if (!pode) pular = 'Cliente não tem telefone, pular';
-    } else if (p === 'endereco'){
+    } else if (p === 'endereco' || p === 'dados'){
       var ev = endAtual(), ucV = lsGet('campo_uc'), ucDep = lsGet('campo_uc_depois') === '1', mud = lsGet('campo_end_mudou'), perg = renov && !!cpfConf.end;
       var ucHtml = '<div class="rot">Unidade consumidora (UC)</div><div class="pq-num pq-uc"><label class="fone' + (ucOk(ucV) || ucDep ? '' : ' falta') + '" id="l-uc"><svg viewBox="0 0 24 24"><use href="#i-luz"/></svg><input id="e-uc" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="607722002-38" value="' + esc(ucV) + '"' + (ucDep ? ' disabled' : '') + '></label><button type="button" id="e-ucdep" aria-pressed="' + ucDep + '">Não sei agora</button></div>' +
         '<p class="pq-dica">' + (ucDep ? 'O escritório pega a UC na foto do talão de luz.' : 'Está no talão de luz, no canto de cima: 9 ou 10 números, traço e mais 2.') + '</p>';
       var endAnt = perg ? endSeparar(cpfConf.end) : null, difere = perg && endJuntar(ev.log, ev.num, ev.bai) !== endJuntar(endAnt.log, endAnt.num, endAnt.bai);
       {
-        corpo = '<b class="pq-t">' + (perg ? 'Confira o endereço do cliente' : 'Qual é o endereço do cliente?') + '</b><span class="pq-s">' + (perg ? 'Veio da ação anterior. Se o cliente mudou, é só corrigir os campos.' : 'Onde o cliente mora. Logradouro, número e bairro são obrigatórios.') + '</span>' +
+        corpo = (p === 'dados' ? '<b class="pq-t">Confira os dados do cliente</b><span class="pq-s">Vieram da ação anterior. Corrija só o que mudou.</span>' +
+            '<div class="pq-end pq-dados"><div class="rot">Nome completo</div><label class="fone' + (nomeOk(nomeV) ? '' : ' falta') + '" id="l-nome"><svg viewBox="0 0 24 24"><use href="#i-pessoa"/></svg><input id="nome" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Nome completo" value="' + esc(nomeV) + '"></label>' +
+            '<div class="rot">Telefone <span class="pq-opc">se tiver</span></div><label class="fone' + (foneOkDados(foneV) ? '' : ' falta') + '" id="l-fone"><svg viewBox="0 0 24 24"><use href="#i-fone"/></svg><input id="fone" inputmode="tel" enterkeyhint="next" placeholder="+55 (97) 99999-9999" value="' + esc(foneV) + '"></label></div>' +
+            '<div class="pq-sec rot-sec">Endereço</div>'
+          : '<b class="pq-t">' + (perg ? 'Confira o endereço do cliente' : 'Qual é o endereço do cliente?') + '</b><span class="pq-s">' + (perg ? 'Veio da ação anterior. Se o cliente mudou, é só corrigir os campos.' : 'Onde o cliente mora. Logradouro, número e bairro são obrigatórios.') + '</span>') +
         '<div class="pq-end">' +
           '<div class="rot">Logradouro</div><label class="fone' + (endCampoOk('log', ev.log) ? '' : ' falta') + '" id="l-elog"><svg viewBox="0 0 24 24"><use href="#i-casa"/></svg><input id="e-log" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Rua, avenida, travessa, comunidade" value="' + esc(ev.log) + '"></label>' +
           '<div class="rot">Número</div><div class="pq-num"><label class="fone' + (endCampoOk('num', ev.num) ? '' : ' falta') + '" id="l-enum"><svg viewBox="0 0 24 24"><use href="#i-hash"/></svg><input id="e-num" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="123" value="' + esc(ev.num) + '"></label><button type="button" id="e-sn" aria-pressed="' + (endNum(ev.num) === 'S/N') + '">Sem número</button></div>' +
@@ -3137,7 +3149,7 @@ html[data-tema] body.pq-foco .barra[hidden]{display:none!important}
           '<div class="pq-cid" aria-label="Cidade e CEP fixos"><svg viewBox="0 0 24 24"><use href="#i-cadeado"/></svg><span>Alvarães/AM · CEP 69475-000</span><em>fixo</em></div>' +
           ucHtml +
         '</div>' + (difere ? '<button type="button" class="pq-anexar" id="e-naomudou">Voltar ao endereço anterior</button>' : '');
-        pode = endCompleto(ev) && (ucOk(ucV) || ucDep);
+        pode = endCompleto(ev) && (ucOk(ucV) || ucDep) && (p !== 'dados' || (nomeOk(nomeV) && foneOkDados(foneV)));
       }
     } else if (p === 'pix'){
       var pr = lsGet('campo_pix_resp'), pt = lsGet('campo_pix_tipo') || 'cpf', pc = lsGet('campo_pix_chave'), ptit = lsGet('campo_pix_titular');
@@ -3279,11 +3291,20 @@ html[data-tema] body.pq-foco .barra[hidden]{display:none!important}
       enter(ef);
       seguir.onclick = avancar;
       if (!ef.value) setTimeout(function(){ ef.focus(); }, 50);
-    } else if (p === 'endereco'){
-      var eL = $('e-log'), eN = $('e-num'), eB = $('e-bai'), eS = $('e-sn'), eU = $('e-uc');
+    } else if (p === 'endereco' || p === 'dados'){
+      var eL = $('e-log'), eN = $('e-num'), eB = $('e-bai'), eS = $('e-sn'), eU = $('e-uc'), dN = $('nome'), dF = $('fone');
       var endLer = function(){ return { log: eL.value, num: eN.value, bai: eB.value }; };
       var ucPronta = function(){ return ucOk(lsGet('campo_uc')) || lsGet('campo_uc_depois') === '1'; };
-      var podeEnd = function(){ return (!eL || endCompleto(endLer())) && ucPronta(); };
+      var dadosOk = function(){ return !dN || (nomeOk(dN.value) && foneOkDados(dF.value)); };
+      var podeEnd = function(){ return (!eL || endCompleto(endLer())) && ucPronta() && dadosOk(); };
+      if (dN){
+        dN.addEventListener('input', function(){ lsSet('campo_nome', this.value); $('l-nome').classList.toggle('falta', !nomeOk(this.value)); seguir.disabled = !podeEnd(); });
+        dN.addEventListener('blur', function(){ if (this.value.trim()){ this.value = nomeBonito(this.value.replace(/\s+/g, ' ').trim()); lsSet('campo_nome', this.value); } });
+        dN.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); dF.focus(); } });
+        dF.addEventListener('focus', function(){ if (!this.value) this.value = '+55 '; });
+        dF.addEventListener('input', function(){ this.value = mascaraTel(this.value); lsSet('campo_fone', this.value); $('l-fone').classList.toggle('falta', !foneOkDados(this.value)); seguir.disabled = !podeEnd(); });
+        dF.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); eL.focus(); } });
+      }
       Array.prototype.forEach.call(document.querySelectorAll('[data-mud]'), function(b){ b.onclick = function(){
         lsSet('campo_end_mudou', b.dataset.mud);
         if (b.dataset.mud === 'sim'){ endGuardar({ log: '', num: '', bai: '' }); lsSet('campo_uc', ''); lsSet('campo_uc_depois', ''); }
@@ -3314,6 +3335,7 @@ html[data-tema] body.pq-foco .barra[hidden]{display:none!important}
         var vazio = [eL, eN, eB].filter(function(x){ return !x.value.trim(); })[0]; if (vazio) setTimeout(function(){ vazio.focus(); }, 50);
       }
       seguir.onclick = function(){
+        if (dN){ if (!dadosOk()) return; dN.value = nomeBonito(dN.value.replace(/\s+/g, ' ').trim()); lsSet('campo_nome', dN.value); if (dF.value.replace(/\D/g, '') === '55') lsSet('campo_fone', ''); }
         if (eL){ var e = endLer(); e = { log: endLimpo(e.log), num: endNum(endLimpo(e.num)), bai: endLimpo(e.bai) }; if (!endCompleto(e)) return; endGuardar(e); }
         if (!ucPronta()) return; avancar();
       };
