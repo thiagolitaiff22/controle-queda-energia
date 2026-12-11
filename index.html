@@ -2019,6 +2019,7 @@ body:has(#view-aud.am-dentro:not([hidden])) .ph{display:none!important}
 .nren-btn{margin-left:8px;padding:0;font:inherit;font-size:12px!important;font-weight:600;border:0;background:none;color:var(--red);cursor:pointer}.nren-btn:hover{text-decoration:underline;text-underline-offset:3px}
 .am-pix.errado .pix-num{color:var(--red);text-decoration:line-through;text-decoration-thickness:1px}.pix-err-tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--red-soft);color:var(--red)}.pix-err-mot{display:block;font-size:12.5px!important;color:var(--red)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px;margin-top:2px}.pix-err-btn{padding:0;margin-top:3px;font:inherit;font-size:12px!important;font-weight:600;border:0;background:none;color:var(--ink-3);cursor:pointer}.pix-err-btn:hover{color:var(--red);text-decoration:underline;text-underline-offset:3px}.am-pix.errado .pix-err-btn{color:var(--red)}
 .am-pend-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--red);background:var(--red-soft);color:var(--red);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.am-pend-btn[aria-pressed="true"]{background:var(--red);color:#fff}.pend-tipo:disabled{opacity:1;cursor:default}
+.pagdup{margin:0 0 18px;border:1px solid var(--red);background:var(--red-soft);border-radius:12px;color:var(--ink)}.pagdup summary{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;list-style:none;color:var(--red)}.pagdup summary::-webkit-details-marker{display:none}.pagdup summary .i{width:18px;height:18px;flex:none}.pagdup summary span{color:var(--ink-2);font-size:13px}.pagdup-lista{border-top:1px solid var(--line);background:var(--card,#fff);border-radius:0 0 12px 12px}.pagdup-it{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 16px;border-top:1px solid var(--line)}.pagdup-it:first-child{border-top:0}.pagdup-it small{color:var(--ink-3)}.pagdup-l1{font-size:13px;color:var(--ink-2);margin-top:3px}.pagdup-l2{font-size:13px;color:var(--red);font-weight:600;margin-top:2px}.pagdup-chip{margin-right:6px}.pagdup-aviso{font-weight:600;color:var(--red);margin:0 0 8px}
 .am-fin-list .chip.nren{background:var(--red-soft);color:var(--red)}
 .nren-box{display:flex;flex-direction:column;gap:4px;min-width:0}.nren-box > span{display:flex;align-items:center;gap:8px}
 .nren-mot{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}.nren-mot.falta{color:var(--amber)}
@@ -8141,7 +8142,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if (!audMes){
       $('au-count').textContent = ks.length + (ks.length === 1 ? ' mês' : ' meses') + ' · ' + rows.length + ' clientes';
       if (!ks.length){ box.innerHTML = '<div class="am-vazio">Nenhuma audiência lançada ainda. Use "Buscar pauta no PROJUDI".</div>'; return; }
-      box.innerHTML = '<div class="am-grid">' + ks.map(function(k){
+      box.innerHTML = pagDupBanner() + '<div class="am-grid">' + ks.map(function(k){
         var rs = g[k], dias = {}; rs.forEach(function(r){ dias[r.audData.slice(0, 10)] = 1; });
         var dl = Object.keys(dias).sort(), d1 = fmtDate(dl[0]).slice(0, 5), d2 = fmtDate(dl[dl.length - 1]).slice(0, 5);
         var fut = rs.filter(function(r){ return !jaRealizada(r); }), pas = rs.length - fut.length;
@@ -8172,7 +8173,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       ['res', 'Resultado', 'conclusos, faltas, procedentes', realiz - nRes, realiz, !realiz ? 'audiência ainda não ocorreu' : nRes ? nRes + ' sem resultado' : 'todos lançados', nRes],
       ['fin', 'Financeiro', 'indenização por Pix', ganhos.length - nFin, ganhos.length, ganhos.length ? (nFin ? nFin + ' a pagar' : 'todos pagos') : 'nenhum procedente', nFin]];
     var nDias = Object.keys(cont).length;
-    var h = '<div class="am-topo"><div><button type="button" class="am-volta" data-am-volta>‹ Todos os meses</button>' +
+    var h = pagDupBanner() + '<div class="am-topo"><div><button type="button" class="am-volta" data-am-volta>‹ Todos os meses</button>' +
       '<div class="am-tit"><h2>' + nomeMes(audMes) + '</h2><span>' + rs.length + ' clientes · ' + nDias + (nDias === 1 ? ' dia' : ' dias') + ' de audiência</span></div></div>' +
       '<div class="am-dias seg"><button type="button" data-am-dia="" aria-pressed="' + !audDia + '">Todos</button>' +
       Object.keys(cont).sort().map(function(d){ return '<button type="button" class="tnum" data-am-dia="' + d + '" aria-pressed="' + (audDia === d) + '">' + fmtDate(d).slice(0, 5) + ' <small>' + cont[d] + '</small></button>'; }).join('') + '</div></div>' +
@@ -8262,7 +8263,8 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     if (audEtapa === 'fin' && isAdmin()){ var acF = box.querySelector('.am-p-acoes'); if (acF) acF.appendChild(finDr()); }
   }
   // coluna Pagamento do Financeiro (no padrão do Cadastro: etiqueta + botão)
-  function finPagCell(r){
+  function finPagCell(r){ return (pagAlertasAbertos(r).length ? '<span class="chip nren pagdup-chip" title="Possível pagamento repetido: confira no aviso vermelho no topo">Pagamento repetido?</span>' : '') + finPagCell0(r); }
+  function finPagCell0(r){
     var rc = r.recebimento, rp = r.repasse, ax = rp && rp.asaas;
     if (ax && ax.status !== 'DONE') return repasseCell(r);
     if (pixErrado(r) && !(rp && rp.data)) return '<span class="chip nren" title="Pendência: a chave Pix está errada. Corrija a chave para liberar o pagamento.">Pendente</span><button type="button" class="btn cad-acao sec" data-am-pix="' + esc(r.id) + '" title="Informar a chave Pix correta">Corrigir Pix</button>';
@@ -8271,11 +8273,80 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       '<button type="button" class="btn primary cad-acao" data-rep="pago" data-id="' + esc(r.id) + '" title="Marcar que o Pix ao cliente já foi feito">Pago</button>';
   }
   // botão "Pago": o Pix ao cliente foi feito manualmente (fora do sistema), registra na hora com opção de desfazer
-  function marcarPago(r){
+  // pagamento repetido: alertas gravados pelo banco (app informou pagamento em ação já paga) ou pelo BI
+  function pagAlertasAbertos(r){ return (Array.isArray(r.pagAlertas) ? r.pagAlertas : []).filter(function(a){ return a && !a.visto; }); }
+  var FORMA_PAG = { pix_cliente: 'Pix ao cliente', pix_terceiro: 'Pix a terceiro', dinheiro: 'dinheiro em mãos', pix: 'Pix', asaas: 'Pix (Asaas)' };
+  function pagTxt(rp){ return rp ? 'Pago ' + (rp.data ? fmtDate(rp.data).slice(0, 5) : '') + ' · ' + (FORMA_PAG[rp.forma] || rp.forma || '') + (rp.valor ? ' · ' + brl(rp.valor) : '') + (rp.por ? ' · por ' + String(rp.por).replace(/@.*/, '') : '') : ''; }
+  function pagAlertaTxt(a){
+    var f = a.forma === 'dinheiro' ? 'dinheiro em mãos' + (a.recibo ? ' (com recibo)' : '') : 'Pix' + (a.chave ? ' ' + a.chave : '');
+    if (a.tipo === 'revisao_11_12') return 'Depois do pagamento, a forma de receber ficou como ' + f + (a.via === 'app' ? ' (informado pelo app)' : '') + (a.quando ? ' em ' + fmtDate(a.quando).slice(0, 5) : '');
+    if (a.tipo === 'bi_ja_pago') return 'Tentaram marcar Pago de novo no sistema' + (a.por ? ' (' + String(a.por).replace(/@.*/, '') + ')' : '') + ' em ' + fmtDate(String(a.em).slice(0, 10)).slice(0, 5);
+    if (a.tipo === 'bi_mesmo_cpf') return 'Pago também em outra ação do mesmo CPF: ' + (a.outro || '');
+    return 'Depois de pago, o app informou ' + f + (a.por ? ' · ' + a.por : '') + ' em ' + fmtDate(String(a.em).slice(0, 10)).slice(0, 5);
+  }
+  function pagDupBanner(){
+    var rs = todasRows().filter(function(r){ return pagAlertasAbertos(r).length; });
+    if (!rs.length) return '';
+    return '<details class="pagdup"' + (pagDupAberto ? ' open' : '') + '><summary><svg class="i"><use href="#i-repeat"/></svg><b>' + rs.length + (rs.length === 1 ? ' possível pagamento repetido' : ' possíveis pagamentos repetidos') + '</b><span>Confira antes de pagar de novo. Clique para ver.</span></summary><div class="pagdup-lista">' +
+      rs.map(function(r){ var al = pagAlertasAbertos(r); return '<div class="pagdup-it"><div><b class="am-abre" data-card-cpf="' + esc(r.cpf || '') + '" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b> <small class="tnum">CPF ' + esc(r.cpf || '—') + (r.processo ? ' · ' + esc(r.processo) : '') + '</small>' +
+        '<div class="pagdup-l1">' + esc(pagTxt(al[0].pagoAntes || r.repasse)) + '</div>' + al.map(function(a){ return '<div class="pagdup-l2">' + esc(pagAlertaTxt(a)) + '</div>'; }).join('') + '</div>' +
+        '<button type="button" class="btn cad-acao sec" data-pagdup-ok="' + esc(r.id) + '" title="Já conferi: não houve pagamento em dobro (ou já foi resolvido)">Conferido</button></div>'; }).join('') + '</div></details>';
+  }
+  var pagDupAberto = false;
+  document.addEventListener('toggle', function(e){ if (e.target && e.target.classList && e.target.classList.contains('pagdup')) pagDupAberto = e.target.open; }, true);
+  document.addEventListener('click', function(e){
+    var nm = e.target.closest('.pagdup .am-abre'); if (nm){ e.stopPropagation(); if (!abrirCardDe(nm.dataset.amCpf, nm.dataset.amNome, nm.dataset.amId)) toast('Não achei o card deste cliente.'); return; }
+    var ok = e.target.closest('[data-pagdup-ok]'); if (!ok) return;
+    e.stopPropagation();
+    var r = state.rows.concat(state.todos || []).filter(function(x){ return x.id === ok.dataset.pagdupOk; })[0]; if (!r) return;
+    var antes = r.pagAlertas, quem = (state.me && (state.me.nome || state.me.email)) || '';
+    var novo = (r.pagAlertas || []).map(function(a){ return a && !a.visto ? Object.assign({}, a, { visto: true, vistoPor: quem, vistoEm: new Date().toISOString() }) : a; });
+    patchRow(r.id, { pagAlertas: novo, atualizadoEm: new Date().toISOString() }).then(function(){ toast('Conferido · ' + (r.nome || ''), 'Desfazer', function(){ patchRow(r.id, { pagAlertas: antes }).catch(function(e2){ toast(errMsg(e2)); }); }); }, function(err){ toast(errMsg(err)); });
+  }, true);
+  // antes de gravar o "Pago": confere no banco se já foi pago (outra pessoa, o app ou a tela desatualizada) e se o mesmo CPF recebeu em outra ação nos últimos 60 dias
+  async function marcarPago(r){
+    var quem = (state.me && state.me.email) || '';
+    if (state.db){
+      try {
+        var q = await SB.from('clientes').select('data').eq('id', r.id).maybeSingle();
+        var fresco = q && q.data && q.data.data;
+        if (fresco && fresco.repasse && fresco.repasse.data){
+          var al = (Array.isArray(fresco.pagAlertas) ? fresco.pagAlertas : []).concat([{ em: new Date().toISOString(), tipo: 'bi_ja_pago', via: 'sistema', por: quem, pagoAntes: fresco.repasse }]);
+          await patchRow(r.id, { pagAlertas: al });
+          toast('ATENÇÃO: ' + (r.nome || '') + ' já está como pago (' + pagTxt(fresco.repasse) + '). Não pague de novo.');
+          return;
+        }
+        if (fresco) r = Object.assign({}, r, fresco, { id: r.id });
+      } catch(e){ toast('Não consegui conferir se já foi pago. Tente de novo.'); return; }
+    }
+    var d = digits(r.cpf), lim = iso(new Date(Date.now() - 60 * 864e5));
+    var outros = d.length === 11 ? todasRows().filter(function(x){ return x.id !== r.id && digits(x.cpf) === d && x.repasse && x.repasse.data && x.repasse.data >= lim; }) : [];
+    if (outros.length){ var o = outros[0]; if (!(await confirmarPagDup(r, o))) return; }
+    marcarPago0(r, outros.length ? outros[0] : null);
+  }
+  function confirmarPagDup(r, o){
+    return new Promise(function(res){
+      var dl = $('dlg-pagdup');
+      if (!dl){
+        dl = document.createElement('dialog'); dl.id = 'dlg-pagdup'; dl.className = 'prot-card pix-dlg';
+        dl.innerHTML = '<h3 id="pagdup-t"></h3><div class="pix-corpo"><p class="pagdup-aviso" id="pagdup-txt"></p><p class="am-sub">Se for outra ação (outro processo), pode pagar. Se for a mesma indenização, cancele.</p></div>' +
+          '<div class="pix-pe"><button type="button" class="btn" id="pagdup-nao">Cancelar</button><button type="button" class="btn primary" id="pagdup-sim">Pagar mesmo assim</button></div>';
+        document.body.appendChild(dl);
+        $('pagdup-nao').addEventListener('click', function(){ dl.close(); });
+        $('pagdup-sim').addEventListener('click', function(){ dl._ok = true; dl.close(); });
+      }
+      dl._ok = false; dl.onclose = function(){ res(!!dl._ok); };
+      $('pagdup-t').textContent = 'Este CPF já recebeu · ' + (r.nome || '');
+      $('pagdup-txt').textContent = (o.nome || '') + ' já recebeu em outra ação' + (o.processo ? ' (processo ' + o.processo + ')' : '') + ': ' + pagTxt(o.repasse) + '.';
+      dl.showModal();
+    });
+  }
+  function marcarPago0(r, outro){
     var px = pixDe(r), hoje = iso(new Date());
     var rp = { data: hoje, valor: Math.round(valorCond(r) * (1 - FIN_ESCRITORIO) * 100) / 100, forma: emDinheiro(r) ? 'dinheiro' : px && px.titular && norm(px.titular) !== norm(r.nome || '') ? 'pix_terceiro' : 'pix_cliente', chavePix: emDinheiro(r) ? '' : px ? px.chave : '', terceiroNome: !emDinheiro(r) && px && px.titular && norm(px.titular) !== norm(r.nome || '') ? px.titular : '', por: (state.me && state.me.email) || '' };
     var antes = { repasse: r.repasse || null, pagamento: r.pagamento || '', arquivado: !!r.arquivado, arquivadoEm: r.arquivadoEm || null };
-    patchRow(r.id, { repasse: rp, pagamento: 'pago', arquivado: true, arquivadoEm: hoje, atualizadoEm: new Date().toISOString() })
+    var extra = outro ? { pagAlertas: (Array.isArray(r.pagAlertas) ? r.pagAlertas : []).concat([{ em: new Date().toISOString(), tipo: 'bi_mesmo_cpf', via: 'sistema', por: (state.me && state.me.email) || '', outro: (outro.processo || '') + ' · ' + pagTxt(outro.repasse), visto: true, vistoPor: (state.me && state.me.email) || '', vistoEm: new Date().toISOString() }]) } : {};
+    patchRow(r.id, Object.assign({ repasse: rp, pagamento: 'pago', arquivado: true, arquivadoEm: hoje, atualizadoEm: new Date().toISOString() }, extra))
       .then(function(){ toast('Pago: ' + (r.nome || '') + ' · ' + brl(rp.valor), 'Desfazer', function(){ patchRow(r.id, antes).catch(function(e2){ toast(errMsg(e2)); }); }); })
       .catch(function(err){ toast(errMsg(err)); });
   }
