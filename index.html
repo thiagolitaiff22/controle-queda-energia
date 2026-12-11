@@ -2017,6 +2017,7 @@ body:has(#view-aud.am-dentro:not([hidden])) .ph{display:none!important}
 .am-pix .pix-num:hover{color:var(--blue)}.am-pix .pix-num:hover .i{color:var(--blue)}
 .am-pix .pix-num.ok,.am-pix .pix-num.ok .i{color:var(--green)}
 .nren-btn{margin-left:8px;padding:0;font:inherit;font-size:12px!important;font-weight:600;border:0;background:none;color:var(--red);cursor:pointer}.nren-btn:hover{text-decoration:underline;text-underline-offset:3px}
+.am-pix.errado .pix-num{color:var(--red);text-decoration:line-through;text-decoration-thickness:1px}.pix-err-tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--red-soft);color:var(--red)}.pix-err-mot{display:block;font-size:12.5px!important;color:var(--red)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px;margin-top:2px}.pix-err-btn{padding:0;margin-top:3px;font:inherit;font-size:12px!important;font-weight:600;border:0;background:none;color:var(--ink-3);cursor:pointer}.pix-err-btn:hover{color:var(--red);text-decoration:underline;text-underline-offset:3px}.am-pix.errado .pix-err-btn{color:var(--red)}
 .am-fin-list .chip.nren{background:var(--red-soft);color:var(--red)}
 .nren-box{display:flex;flex-direction:column;gap:4px;min-width:0}.nren-box > span{display:flex;align-items:center;gap:8px}
 .nren-mot{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}.nren-mot.falta{color:var(--amber)}
@@ -8225,7 +8226,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         corpo = '<div class="row head"><div>Cliente</div><div>Renovação</div><div>Recebimento</div><div class="c-val">Valor do cliente</div><div class="c-act">Pagamento</div></div>' +
           lista.map(function(r){
             var rn = jaRenovou(r), v = valorCond(r) * (1 - FIN_ESCRITORIO);
-            var pix = prontoPagar(r) ? pixHtml(r) : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ Pix ou dinheiro</button>';
+            var pix = prontoPagar(r) || pixErrado(r) ? pixHtml(r) : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ Pix ou dinheiro</button>';
             var ren = rn ? '<span class="chip renovou" title="Já entrou com a nova ação (identificado pelo CPF)">Renovou</span>' + renovStatusHtml(r)
               : r.naoRenova ? '<span class="nren-box"><span><span class="chip nren">Não quis renovar</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Trocar o motivo ou desfazer">alterar</button></span>' + (r.naoRenovaMotivo ? '<small class="nren-mot" title="' + esc(r.naoRenovaMotivo) + '">' + esc(r.naoRenovaMotivo) + '</small>' : '<small class="nren-mot falta">sem motivo</small>') + '</span>'
               : '<span class="am-sub">ainda não renovou</span><button type="button" class="nren-btn" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar e informar o motivo">não quis renovar</button>';
@@ -8260,6 +8261,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   function finPagCell(r){
     var rc = r.recebimento, rp = r.repasse, ax = rp && rp.asaas;
     if (ax && ax.status !== 'DONE') return repasseCell(r);
+    if (pixErrado(r) && !(rp && rp.data)) return '<span class="chip nren" title="A chave Pix foi marcada como errada. Corrija a chave para liberar o pagamento.">Pix errado</span><button type="button" class="btn cad-acao sec" data-am-pix="' + esc(r.id) + '" title="Informar a chave Pix correta">Corrigir Pix</button>';
     if (rp && rp.data) return '<span class="chip ok">Pago ' + fmtShort(rp.data) + '</span><button type="button" class="btn cad-acao sec" data-rep="pagar" data-id="' + esc(r.id) + '" title="Ver o pagamento, recibo ou desfazer">Ver</button>';
     return (rc && rc.data ? '<span class="chip pend" title="O dinheiro do processo caiu na conta">Caiu ' + fmtShort(rc.data) + '</span>' : '<span class="chip" title="Ainda não identificamos o depósito deste processo">Aguardando depósito</span>') +
       '<button type="button" class="btn primary cad-acao" data-rep="pago" data-id="' + esc(r.id) + '" title="Marcar que o Pix ao cliente já foi feito">Pago</button>';
@@ -8276,14 +8278,16 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   // chave Pix com o nome de quem recebe (titular): sem titular informado, é o próprio cliente
   // como o cliente vai receber a indenização: Pix (padrão) ou dinheiro em mãos (data.formaReceber, gravado aqui ou pelo app)
   function emDinheiro(r){ return r.formaReceber === 'dinheiro'; }
-  function prontoPagar(r){ return emDinheiro(r) || !!r.pixChave; }
+  function prontoPagar(r){ return emDinheiro(r) || (!!r.pixChave && !pixErrado(r)); }
+  // Pix marcado como errado no BI: vale enquanto a chave for a mesma que foi marcada (trocou a chave = corrigido)
+  function pixErrado(r){ return !emDinheiro(r) && !!r.pixErrado && !!r.pixChave && String(r.pixErradoChave || '') === String(r.pixChave); }
   // regra do escritório: Pix (ou dinheiro) informado num dia é pago no dia seguinte; informado até ontem e ainda não pago vai para o topo da fila (sem etiqueta)
   function pagarHoje(r){ var d = dataLocal(r.pixEm); return prontoPagar(r) && !(r.repasse && r.repasse.data) && !!d && d < iso(new Date()); }
   function pixTerceiro(r){ var t = String(r.pixTitular || '').trim(); return !!t && norm(t) !== norm(r.nome || ''); }
   function pixTitularTxt(r){ return pixTerceiro(r) ? String(r.pixTitular).trim() : (r.nome || ''); }
   // quem recebe: nome + etiqueta verde "Cliente" ou azul "Terceiro"
   function pixQuemHtml(r){ var t = pixTerceiro(r); return esc(pixTitularTxt(r)) + ' <i class="pix-quem ' + (t ? 'ter' : 'cli') + '">' + (t ? 'Terceiro' : 'Cliente') + '</i>'; }
-  function pixHtml(r){ if (emDinheiro(r)) return '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a forma de receber"><small>Receber em</small><span>Dinheiro em mãos</span><em>' + esc(r.nome || '') + ' <i class="pix-quem cli">Cliente</i></em></button>'; return '<div class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a chave Pix"><small>' + esc(PIX_TIPOS[r.pixTipo] || 'Chave') + '</small><span class="tnum pix-num" role="button" tabindex="0" data-pix-copiar="' + esc(pixCopia(r)) + '" title="Clique para copiar a chave Pix">' + esc(r.pixChave) + '<svg class="i"><use href="#i-copy"/></svg></span><em>' + pixQuemHtml(r) + '</em></div>'; }
+  function pixHtml(r){ if (emDinheiro(r)) return '<button type="button" class="am-pix" data-am-pix="' + esc(r.id) + '" title="Trocar a forma de receber"><small>Receber em</small><span>Dinheiro em mãos</span><em>' + esc(r.nome || '') + ' <i class="pix-quem cli">Cliente</i></em></button>'; var er = pixErrado(r); return '<div class="am-pix' + (er ? ' errado' : '') + '" data-am-pix="' + esc(r.id) + '" title="Trocar a chave Pix"><small>' + esc(PIX_TIPOS[r.pixTipo] || 'Chave') + (er ? ' <b class="pix-err-tag">Pix errado</b>' : '') + '</small><span class="tnum pix-num" role="button" tabindex="0" data-pix-copiar="' + esc(pixCopia(r)) + '" title="Clique para copiar a chave Pix">' + esc(r.pixChave) + '<svg class="i"><use href="#i-copy"/></svg></span><em>' + pixQuemHtml(r) + '</em>' + (er ? '<small class="pix-err-mot" title="' + esc(r.pixErradoMotivo || '') + '">' + esc(r.pixErradoMotivo || 'sem motivo') + '</small><button type="button" class="pix-err-btn" data-pix-err="' + esc(r.id) + '" title="Trocar o motivo ou desmarcar">alterar</button>' : '<button type="button" class="pix-err-btn" data-pix-err="' + esc(r.id) + '" title="Avisar que esta chave Pix está errada">Pix errado?</button>') + '</div>'; }
   // chave pronta para colar no banco: CPF/CNPJ/celular só com números; e-mail e aleatória como estão
   function pixCopia(r){ var c = String(r.pixChave || '').trim(); return /^[\d\s().\/+-]+$/.test(c) ? c.replace(/\D/g, '') : c; }
   function pixDe(r){ return r.pixChave ? { chave: r.pixChave, tipo: r.pixTipo || 'cpf', titular: r.pixTitular || '' } : null; }
@@ -8366,6 +8370,38 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     dl._m = pre; $('nren-txt').value = pre ? atual.slice(pre.length).replace(/^ · /, '') : atual; $('nren-st').textContent = ''; $('nren-desf').hidden = !r.naoRenova;
     dl._marcar(); dl.showModal();
   }
+  var PIXERR_MOT = ['Chave não existe', 'Titular diferente do informado', 'CPF/CNPJ não confere', 'Celular não tem Pix', 'E-mail não tem Pix', 'Conta bloqueada ou encerrada'];
+  function abrirPixErrado(r){
+    var dl = $('dlg-pixerr');
+    if (!dl){
+      dl = document.createElement('dialog'); dl.id = 'dlg-pixerr'; dl.className = 'prot-card pix-dlg';
+      dl.innerHTML = '<h3 id="pixerr-t"></h3><div class="pix-corpo"><p class="am-sub" id="pixerr-ch" style="margin:0 0 6px"></p><p class="am-sub" style="margin:0 0 10px">O que está errado nesta chave?</p><div class="nren-ops" id="pixerr-ops"></div>' +
+        '<label>Outro motivo / detalhes<input id="pixerr-txt" autocomplete="off" placeholder="Escreva o que aconteceu"></label><p class="am-sub" id="pixerr-st"></p></div>' +
+        '<div class="pix-pe"><button type="button" class="btn" id="pixerr-desf">Desmarcar (Pix está certo)</button><button type="button" class="btn" id="pixerr-cancel">Cancelar</button><button type="button" class="btn primary" id="pixerr-ok">Marcar Pix errado</button></div>';
+      document.body.appendChild(dl);
+      $('pixerr-ops').innerHTML = PIXERR_MOT.map(function(m){ return '<button type="button" data-pixerr-m="' + esc(m) + '">' + esc(m) + '</button>'; }).join('');
+      var marcar = function(){ dl.querySelectorAll('[data-pixerr-m]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.pixerrM === dl._m); }); };
+      dl._marcar = marcar;
+      $('pixerr-ops').addEventListener('click', function(e){ var b = e.target.closest('[data-pixerr-m]'); if (!b) return; dl._m = dl._m === b.dataset.pixerrM ? '' : b.dataset.pixerrM; marcar(); });
+      $('pixerr-cancel').addEventListener('click', function(){ dl.close(); });
+      $('pixerr-desf').addEventListener('click', async function(){ try { await patchRow(dl._r.id, { pixErrado: false, pixErradoMotivo: '', atualizadoEm: new Date().toISOString() }); toast('Pix desmarcado · ' + (dl._r.nome || '')); dl.close(); } catch(err){ $('pixerr-st').textContent = errMsg(err); } });
+      $('pixerr-ok').addEventListener('click', async function(){
+        var r0 = dl._r, t = $('pixerr-txt').value.trim(), mot = [dl._m, t].filter(Boolean).join(' · ');
+        if (!mot){ $('pixerr-st').textContent = 'Escolha ou escreva o motivo.'; return; }
+        var antes = { pixErrado: !!r0.pixErrado, pixErradoMotivo: r0.pixErradoMotivo || '', pixErradoChave: r0.pixErradoChave || '', pixErradoEm: r0.pixErradoEm || '' };
+        this.disabled = true;
+        try { await patchRow(r0.id, { pixErrado: true, pixErradoMotivo: mot, pixErradoChave: r0.pixChave || '', pixErradoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString() });
+          toast('Pix errado · ' + (r0.nome || '') + ' · ' + mot, 'Desfazer', function(){ patchRow(r0.id, antes).catch(function(e2){ toast(errMsg(e2)); }); }); dl.close(); }
+        catch(err){ $('pixerr-st').textContent = errMsg(err); } finally { this.disabled = false; }
+      });
+    }
+    dl._r = r; var er = pixErrado(r);
+    $('pixerr-t').textContent = 'Pix errado · ' + (r.nome || '');
+    $('pixerr-ch').innerHTML = esc(PIX_TIPOS[r.pixTipo] || 'Chave') + ': <b class="tnum">' + esc(r.pixChave || '') + '</b> · ' + esc(pixTitularTxt(r));
+    var atual = er ? String(r.pixErradoMotivo || '') : '', pre = PIXERR_MOT.filter(function(m){ return atual === m || atual.indexOf(m + ' · ') === 0; })[0] || '';
+    dl._m = pre; $('pixerr-txt').value = pre ? atual.slice(pre.length).replace(/^ · /, '') : atual; $('pixerr-st').textContent = ''; $('pixerr-desf').hidden = !er;
+    dl._marcar(); dl.showModal();
+  }
   function abrirPix(r){
     var dl = $('dlg-pix');
     if (!dl){
@@ -8381,7 +8417,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         this.disabled = true;
         try {
           if (din) await patchRow(r0.id, { formaReceber: 'dinheiro', pixEm: iso(new Date()), atualizadoEm: new Date().toISOString() });
-          else await patchRow(r0.id, { formaReceber: 'pix', pixChave: ch, pixTipo: $('pix-tipo').value, pixTitular: $('pix-titular').value.trim(), pixEm: iso(new Date()), atualizadoEm: new Date().toISOString() });
+          else await patchRow(r0.id, { formaReceber: 'pix', pixChave: ch, pixTipo: $('pix-tipo').value, pixTitular: $('pix-titular').value.trim(), pixErrado: false, pixErradoMotivo: '', pixEm: iso(new Date()), atualizadoEm: new Date().toISOString() });
           toast((din ? 'Vai receber em dinheiro · ' : 'Chave Pix salva · ') + (r0.nome || '')); dl.close(); }
         catch(err){ $('pix-st').textContent = errMsg(err); }
         finally { this.disabled = false; }
@@ -8422,7 +8458,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var d = e.target.closest('[data-am-dia]'); if (d){ audDia = d.dataset.amDia; renderAudMeses(); return; }
     // clicar na linha do cliente (fora de botões/campos) abre a ficha do cliente
     var lin = e.target.closest('.am-list .am-row:not(.am-head), .am-list .am-frow');
-    if (lin && !e.target.closest('button,a,input,select,textarea,label,[data-act],[data-rep],[data-res],[data-am-pix],[data-am-nren],[data-pix-copiar]')){
+    if (lin && !e.target.closest('button,a,input,select,textarea,label,[data-act],[data-rep],[data-res],[data-am-pix],[data-am-nren],[data-pix-copiar],[data-pix-err]')){
       var nm = lin.querySelector('[data-am-cpf]'); if (!nm) return;
       if (!abrirCardDe(nm.dataset.amCpf, nm.dataset.amNome, nm.dataset.amId)) toast('Não achei o card deste cliente.');
     }
@@ -8431,6 +8467,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
   function audAcao(e){
     var nr = e.target.closest('[data-am-nren]'); if (nr){ var rn0 = state.rows.filter(function(x){ return x.id === nr.dataset.amNren; })[0]; if (rn0) abrirNaoRenova(rn0); return true; }
     var pc = e.target.closest('[data-pix-copiar]'); if (pc){ var v = pc.dataset.pixCopiar; copiarTexto(v).then(function(){ pc.classList.add('ok'); setTimeout(function(){ pc.classList.remove('ok'); }, 1500); toast('Pix copiado: ' + v); }, function(){ toast('Não deu para copiar. Selecione a chave e copie.'); }); return true; }
+    var pe = e.target.closest('[data-pix-err]'); if (pe){ var re = state.rows.filter(function(x){ return x.id === pe.dataset.pixErr; })[0]; if (re) abrirPixErrado(re); return true; }
     var px = e.target.closest('[data-am-pix]'); if (px){ var rx = state.rows.filter(function(x){ return x.id === px.dataset.amPix; })[0]; if (rx) abrirPix(rx); return true; }
     var rp = e.target.closest('[data-rep]');
     if (rp){ var rr = state.rows.filter(function(x){ return x.id === rp.dataset.id; })[0]; if (rr){ if (rp.dataset.rep === 'pago') marcarPago(rr); else if (rp.dataset.rep === 'caiu') abrirRec(rr); else abrirRep(rr); } return true; }
