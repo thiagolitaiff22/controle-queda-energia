@@ -2924,6 +2924,57 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 .cad-rk .mini em{display:block;height:100%}
 .cad-hoje ul{margin:0;padding-left:18px}.cad-hoje li{margin:0 0 8px;color:var(--ink-2);font-size:13px}
 @media (max-width:900px){ .cad-baixo{grid-template-columns:1fr} }
+
+/* =====================================================================
+   Visual 2 · padrão do BI do escritório (11/12/2026)
+   Claro: fundo cinza-claro, cartões brancos, topo branco, menu em cartão branco.
+   Escuro: azul-marinho do BI. Títulos 26px, sem linha embaixo.
+   ===================================================================== */
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){ --bg:hsl(220 16% 96.5%); --chrome:#fff; --panel:#fff; --panel-2:hsl(220 20% 98.5%); --soft:hsl(216 28% 94%); --hover:hsl(220 24% 97.5%); --active:hsl(216 28% 92%); --tile:hsl(216 28% 94%);
+  --ink:hsl(222 45% 9%); --ink-2:hsl(222 25% 22%); --ink-3:hsl(215 16% 40%); --line:hsl(224 15% 90%); --line-2:hsl(216 16% 82%);
+  --primary:hsl(222 68% 10%); --on-primary:#fff; --brand:hsl(214 60% 45%); --brand-soft:hsl(214 60% 45% / .1);
+  --blue:hsl(214 62% 46%); --blue-soft:hsl(214 62% 46% / .1); --green:hsl(152 64% 32%); --green-soft:hsl(152 64% 34% / .11);
+  --amber:hsl(32 78% 40%); --amber-soft:hsl(34 80% 50% / .14); --red:hsl(4 74% 48%); --red-soft:hsl(4 74% 50% / .1); --shadow:0 1px 2px hsl(222 40% 20% / .05); }}
+:root[data-theme="light"]{ --bg:hsl(220 16% 96.5%); --chrome:#fff; --panel:#fff; --panel-2:hsl(220 20% 98.5%); --soft:hsl(216 28% 94%); --hover:hsl(220 24% 97.5%); --active:hsl(216 28% 92%); --tile:hsl(216 28% 94%);
+  --ink:hsl(222 45% 9%); --ink-2:hsl(222 25% 22%); --ink-3:hsl(215 16% 40%); --line:hsl(224 15% 90%); --line-2:hsl(216 16% 82%);
+  --primary:hsl(222 68% 10%); --on-primary:#fff; --brand:hsl(214 60% 45%); --brand-soft:hsl(214 60% 45% / .1);
+  --blue:hsl(214 62% 46%); --blue-soft:hsl(214 62% 46% / .1); --green:hsl(152 64% 32%); --green-soft:hsl(152 64% 34% / .11);
+  --amber:hsl(32 78% 40%); --amber-soft:hsl(34 80% 50% / .14); --red:hsl(4 74% 48%); --red-soft:hsl(4 74% 50% / .1); --shadow:0 1px 2px hsl(222 40% 20% / .05); }
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){ --bg:hsl(222 62% 5%); --chrome:hsl(222 62% 5%); --panel:hsl(222 52% 8%); --panel-2:hsl(222 46% 10%); --soft:hsl(222 42% 12.5%); --hover:hsl(222 42% 11%); --active:hsl(222 40% 15%); --tile:hsl(222 42% 12.5%);
+  --ink:hsl(216 18% 92%); --ink-2:hsl(216 16% 82%); --ink-3:hsl(215 12% 66%); --line:hsl(222 36% 16%); --line-2:hsl(222 30% 22%);
+  --primary:hsl(214 60% 62%); --on-primary:hsl(222 62% 7%); --blue:hsl(214 60% 64%); --blue-soft:hsl(214 60% 62% / .14); --brand:hsl(214 60% 66%); --brand-soft:hsl(214 60% 62% / .14);
+  --green:hsl(152 60% 50%); --green-soft:hsl(152 60% 50% / .14); --amber:hsl(36 70% 58%); --amber-soft:hsl(36 70% 58% / .15); --red:hsl(4 82% 66%); --red-soft:hsl(4 82% 66% / .14); }}
+:root[data-theme="dark"]{ --bg:hsl(222 62% 5%); --chrome:hsl(222 62% 5%); --panel:hsl(222 52% 8%); --panel-2:hsl(222 46% 10%); --soft:hsl(222 42% 12.5%); --hover:hsl(222 42% 11%); --active:hsl(222 40% 15%); --tile:hsl(222 42% 12.5%);
+  --ink:hsl(216 18% 92%); --ink-2:hsl(216 16% 82%); --ink-3:hsl(215 12% 66%); --line:hsl(222 36% 16%); --line-2:hsl(222 30% 22%);
+  --primary:hsl(214 60% 62%); --on-primary:hsl(222 62% 7%); --blue:hsl(214 60% 64%); --blue-soft:hsl(214 60% 62% / .14); --brand:hsl(214 60% 66%); --brand-soft:hsl(214 60% 62% / .14);
+  --green:hsl(152 60% 50%); --green-soft:hsl(152 60% 50% / .14); --amber:hsl(36 70% 58%); --amber-soft:hsl(36 70% 58% / .15); --red:hsl(4 82% 66%); --red-soft:hsl(4 82% 66% / .14); }
+body,#app,#app .main{background:var(--bg)!important}
+#app .side{background:var(--chrome)!important}
+#app .topbar{background:var(--chrome)!important;backdrop-filter:none!important;border-bottom:1px solid var(--line)!important}
+::-webkit-scrollbar-thumb{border-color:var(--bg)!important}
+#app .ph{border-bottom:0!important;padding-bottom:6px!important;margin-bottom:14px!important}
+#app .ph h1,#pg-tit{font-size:26px!important;letter-spacing:-.015em!important}
+#app .card,#app .pn-card,#app .cli-kpi,#app .card.stat,#app .card.list,.cc-sec{box-shadow:var(--shadow, none)!important}
+#app .seg,#app .base-seg{background:var(--soft)!important;border:0!important}
+#app .seg [aria-pressed=true],#app .base-seg [aria-pressed=true],#app .seg .on{background:var(--panel)!important;box-shadow:0 1px 2px hsl(222 40% 10% / .14)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) body{}}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="dark"]) #app .topbar{background:var(--chrome)!important;backdrop-filter:none!important;border-bottom:1px solid var(--line)!important}
+  :root:not([data-theme="dark"]) #app .topbar .side-foot{background:var(--panel)!important;border:1px solid var(--line)!important;color:var(--ink)}
+  :root:not([data-theme="dark"]) #app .side{background:var(--bg)!important;border-right:0!important}
+  :root:not([data-theme="dark"]) #app .side .nav{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;margin:6px 8px;box-shadow:var(--shadow);flex:0 0 auto!important}
+  :root:not([data-theme="dark"]) #app .side .nav button[aria-selected=true]{background:var(--active)!important}
+  :root:not([data-theme="dark"]) #app .side .nav button[aria-selected=true]::before{display:none}
+  :root:not([data-theme="dark"]) ::-webkit-scrollbar-thumb{border-color:var(--bg)!important}
+}
+
+  :root[data-theme="light"] #app .topbar{background:var(--chrome)!important;backdrop-filter:none!important;border-bottom:1px solid var(--line)!important}
+  :root[data-theme="light"] #app .topbar .side-foot{background:var(--panel)!important;border:1px solid var(--line)!important;color:var(--ink)}
+  :root[data-theme="light"] #app .side{background:var(--bg)!important;border-right:0!important}
+  :root[data-theme="light"] #app .side .nav{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;margin:6px 8px;box-shadow:var(--shadow);flex:0 0 auto!important}
+  :root[data-theme="light"] #app .side .nav button[aria-selected=true]{background:var(--active)!important}
+  :root[data-theme="light"] #app .side .nav button[aria-selected=true]::before{display:none}
+  :root[data-theme="light"] ::-webkit-scrollbar-thumb{border-color:var(--bg)!important}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
