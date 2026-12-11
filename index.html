@@ -2044,7 +2044,7 @@ body:has(#view-aud.am-dentro:not([hidden])) .ph{display:none!important}
 .fseg button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 13px;border:0;border-radius:7px;background:none;font:inherit;font-size:13.5px;color:var(--ink-3);cursor:pointer;white-space:nowrap}
 .fseg button:hover{color:var(--ink)}.fseg button[aria-selected="true"]{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(16,24,40,.1)}
 .fseg button small{font-size:12px;color:inherit;opacity:.8}.fseg button em{font-style:normal;font-size:11px;font-weight:700;width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;background:var(--line);color:var(--ink-2)}
-.fseg-fila{display:flex;margin-bottom:4px}.fs-forma{display:flex;align-items:center;gap:12px;margin:10px 0 4px}.fs-forma > span{font-size:13px;font-weight:600;color:var(--ink-3)}.fseg button.fo-pix[aria-selected="true"]{box-shadow:0 0 0 1.5px var(--blue)}.fseg button.fo-dinheiro[aria-selected="true"]{box-shadow:0 0 0 1.5px var(--green)}.fseg button.ff-ok em{background:var(--green);color:#fff}.fseg button.ff-ok small{color:var(--green);opacity:1;font-weight:700}.fseg button.ff-warn small{color:var(--amber);opacity:1;font-weight:700}.fseg button.ff-bad small{color:var(--red);opacity:1;font-weight:700}
+.fseg-fila{display:flex;margin-bottom:4px}.btn.fin-limpar{display:inline-flex;align-items:center;gap:6px;color:var(--red);border-color:var(--red-soft)}.btn.fin-limpar .i{width:15px;height:15px}.fs-forma{display:flex;align-items:center;gap:12px;margin:10px 0 4px}.fs-forma > span{font-size:13px;font-weight:600;color:var(--ink-3)}.fseg button.fo-pix[aria-selected="true"]{box-shadow:0 0 0 1.5px var(--blue)}.fseg button.fo-dinheiro[aria-selected="true"]{box-shadow:0 0 0 1.5px var(--green)}.fseg button.ff-ok em{background:var(--green);color:#fff}.fseg button.ff-ok small{color:var(--green);opacity:1;font-weight:700}.fseg button.ff-warn small{color:var(--amber);opacity:1;font-weight:700}.fseg button.ff-bad small{color:var(--red);opacity:1;font-weight:700}
 @media (max-width:1100px){.fk-row{grid-template-columns:repeat(3,minmax(0,1fr))}.fs-row{grid-template-columns:1fr}}
 #view-aud .am-fin-list .row{font-size:15px}#view-aud .am-fin-list .c-cli b{font-size:15.5px!important}
 .am-fin-list .chip.nren{background:var(--red-soft);color:var(--red)}
@@ -8290,7 +8290,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         var gFF = gF;
         var lPag = gFF.filter(pago), lAP = gFF.filter(function(r){ return !pago(r); });
         var somaP = lPag.reduce(function(t, r){ return t + valPago(r); }, 0), somaA = lAP.reduce(function(t, r){ return t + valCli(r); }, 0), tot = lPag.length + lAP.length;
-        acoes = '';
+        acoes = (amFin !== 'apagar' || amFila || amForma || amQ || finPer.de || finPer.ate) ? '<button type="button" class="btn fin-limpar" data-fin-limpar title="Voltar para Pendentes, sem filtro"><svg class="i"><use href="#i-filter"/></svg>Limpar filtros</button>' : '';
         var pgDin = function(r){ return (r.repasse && r.repasse.forma) === 'dinheiro'; };
         var pPix = lPag.filter(function(r){ return !pgDin(r); }), pDin = lPag.filter(pgDin);
         var aPix = lAP.filter(function(r){ return formaDe(r) === 'pix'; }), aDin = lAP.filter(function(r){ return formaDe(r) === 'dinheiro'; }), aSem = lAP.filter(function(r){ return formaDe(r) === 'sem'; });
@@ -8632,6 +8632,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var cv = e.target.closest('[data-am-conv]'); if (cv){ openConv(cv); return; }
     var fi = e.target.closest('[data-am-fin]'); if (fi){ amFin = fi.dataset.amFin; renderAudMeses(); return; }
     var fb = e.target.closest('[data-fin-bal],[data-fin-seg]'); if (fb){ amFin = fb.dataset.finBal || fb.dataset.finSeg; amFila = ''; renderAudMeses(); return; }
+    if (e.target.closest('[data-fin-limpar]')){ amFin = 'apagar'; amFila = ''; amForma = ''; amQ = ''; finPer.de = ''; finPer.ate = ''; finDrBox = null; renderAudMeses(); return; }
     var fo = e.target.closest('[data-fin-forma]'); if (fo){ amForma = fo.dataset.finForma; renderAudMeses(); return; }
     var ff = e.target.closest('[data-fin-fila]'); if (ff){ amFila = amFila === ff.dataset.finFila ? '' : ff.dataset.finFila; renderAudMeses(); return; }
     if (audAcao(e)) return;
