@@ -2029,6 +2029,7 @@ body:has(#view-aud.am-dentro:not([hidden])) .ph{display:none!important}
 .fk-v{margin:10px 0 0;font-size:26px;font-weight:700;line-height:1;letter-spacing:-.02em;white-space:nowrap}.fk-v.ok{color:var(--green)}.fk-v.warn{color:var(--amber)}
 .fk-s{margin:8px 0 0;font-size:12.5px;color:var(--ink-3)}
 .fs-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;margin-bottom:22px}
+.fs-av{margin:-8px 0 22px}.fs-av .fs-card{height:auto}.fs-l .fs-av-n{display:flex;flex-direction:column;align-items:flex-start;gap:1px;color:var(--ink)}.fs-av h4 small{font-weight:400;font-size:13px;color:var(--ink-3);margin-left:6px}.fs-av-n small{font-size:12px;color:var(--ink-3)}
 .fs h4,.fs-head h4{margin:0 0 10px;font-size:15px;font-weight:600}.fs-head h4 small{font-weight:400;font-size:13px;color:var(--ink-3);margin-left:6px}
 .fs-card{padding:18px 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel);height:calc(100% - 30px);box-sizing:border-box}
 .fs-pct{margin:0;font-size:26px;font-weight:700;line-height:1}.fs-pct span{font-size:15px;font-weight:500;color:var(--ink-3)}
@@ -8157,6 +8158,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 
   /* ---------- Audiências: Pauta (PROJUDI) · Contestações · Resultados ---------- */
   var amRen = {};  // filtros de renovação do Financeiro (balões combináveis)
+  var AVULSOS = null;
   var audModo = 'meses', pautaAberta = {}, audMes = '', audDia = '', audEtapa = 'aviso', amGrupo = '', amFin = 'apagar', amFila = '', amForma = '', amQ = '', amSoLista = false, amQT = 0;
   function pintarAudModo(){
     var v = state.view === 't' ? 'ct' : state.view === 'c' ? 'av' : audModo;
@@ -8316,6 +8318,12 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
             '<div class="fs-l"><span><i class="fs-d din"></i>Dinheiro</span><b class="tnum">' + pDin.length + ' · ' + brl(soma(pDin, valPago)) + '</b><em class="tnum">' + aDin.length + ' · ' + brl(soma(aDin, valCli)) + '</em></div>' +
             '<div class="fs-l"><span><i class="fs-d sem"></i>Sem forma informada</span><b class="tnum">—</b><em class="tnum">' + aSem.length + ' · ' + brl(soma(aSem, valCli)) + '</em></div>' +
             '<div class="fs-l forte"><span>Total</span><b class="tnum">' + lPag.length + ' · ' + brl(somaP) + '</b><em class="tnum">' + lAP.length + ' · ' + brl(somaA) + '</em></div></div></section></div>';
+        // pagamentos à parte (clientes antigos pagos por correção), guardados em config 'pagamentos_avulsos'; fora da lista e dos totais acima
+        if (AVULSOS === null){ AVULSOS = []; SB.from('config').select('data').eq('id', 'pagamentos_avulsos').maybeSingle().then(function(q){ var it = (q.data && q.data.data && q.data.data.itens) || []; if (it.length){ AVULSOS = it; renderAudMeses(); } }); }
+        var avP = AVULSOS.filter(function(x){ return (!finPer.de || x.data >= finPer.de) && (!finPer.ate || x.data <= finPer.ate); });
+        if (avP.length) barra += '<section class="fs fs-av"><h4>Clientes antigos <small>pagos à parte · fora da lista e dos totais acima</small></h4><div class="fs-card fs-tab"><div class="fs-l fs-h"><span></span><b>Pago em</b><em>Valor</em></div>' +
+          avP.map(function(x){ return '<div class="fs-l" title="' + esc(x.motivo || '') + '"><span><i class="fs-d ' + (x.forma === 'dinheiro' ? 'din' : 'pix') + '"></i><span class="fs-av-n">' + esc(x.nome) + '<small>' + esc(x.motivo || x.tipo || 'Cliente antigo') + '</small></span></span><b class="tnum">' + fmtDate(x.data).slice(0, 5) + ' · ' + (x.forma === 'dinheiro' ? 'Dinheiro' : 'Pix') + '</b><em class="tnum">' + brl(Number(x.valor) || 0) + '</em></div>'; }).join('') +
+          (avP.length > 1 ? '<div class="fs-l forte"><span>Total</span><b class="tnum">' + avP.length + '</b><em class="tnum">' + brl(avP.reduce(function(t, x){ return t + (Number(x.valor) || 0); }, 0)) + '</em></div>' : '') + '</div></section>';
         var baseF = amFin === 'todos' ? gFF.slice() : amFin === 'pagos' ? lPag.slice() : lAP.slice();
         var seg = '<div class="fseg" role="tablist" aria-label="Mostrar">' + [['apagar', 'Pendentes', lAP.length], ['pagos', 'Pagos', lPag.length], ['todos', 'Todos', tot]].map(function(o){ return '<button type="button" role="tab" data-fin-seg="' + o[0] + '" aria-selected="' + (amFin === o[0]) + '">' + o[1] + ' <small class="tnum">' + o[2] + '</small></button>'; }).join('') + '</div>';
         if (amFin === 'apagar'){
