@@ -2042,7 +2042,7 @@ body:has(#view-aud.am-dentro:not([hidden])) .ph{display:none!important}
 .fseg button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 13px;border:0;border-radius:7px;background:none;font:inherit;font-size:13.5px;color:var(--ink-3);cursor:pointer;white-space:nowrap}
 .fseg button:hover{color:var(--ink)}.fseg button[aria-selected="true"]{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(16,24,40,.1)}
 .fseg button small{font-size:12px;color:inherit;opacity:.8}.fseg button em{font-style:normal;font-size:11px;font-weight:700;width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;background:var(--line);color:var(--ink-2)}
-.fseg-fila{display:flex;margin-bottom:4px}.fseg button.ff-ok em{background:var(--green);color:#fff}.fseg button.ff-ok small{color:var(--green);opacity:1;font-weight:700}.fseg button.ff-warn small{color:var(--amber);opacity:1;font-weight:700}.fseg button.ff-bad small{color:var(--red);opacity:1;font-weight:700}
+.fseg-fila{display:flex;margin-bottom:4px}.fs-forma{display:flex;align-items:center;gap:12px;margin:10px 0 4px}.fs-forma > span{font-size:13px;font-weight:600;color:var(--ink-3)}.fseg button.fo-pix[aria-selected="true"]{box-shadow:0 0 0 1.5px var(--blue)}.fseg button.fo-dinheiro[aria-selected="true"]{box-shadow:0 0 0 1.5px var(--green)}.fseg button.ff-ok em{background:var(--green);color:#fff}.fseg button.ff-ok small{color:var(--green);opacity:1;font-weight:700}.fseg button.ff-warn small{color:var(--amber);opacity:1;font-weight:700}.fseg button.ff-bad small{color:var(--red);opacity:1;font-weight:700}
 @media (max-width:1100px){.fk-row{grid-template-columns:repeat(3,minmax(0,1fr))}.fs-row{grid-template-columns:1fr}}
 #view-aud .am-fin-list .row{font-size:15px}#view-aud .am-fin-list .c-cli b{font-size:15.5px!important}
 .am-fin-list .chip.nren{background:var(--red-soft);color:var(--red)}
@@ -8240,10 +8240,10 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         var valPago = function(r){ return Number(r.repasse && r.repasse.valor) || valorCond(r) * (1 - FIN_ESCRITORIO); }, valCli = function(r){ return valorCond(r) * (1 - FIN_ESCRITORIO); };
         if (['apagar', 'pagos', 'todos'].indexOf(amFin) < 0) amFin = 'apagar';
         var formaDe = function(r){ return emDinheiro(r) ? 'dinheiro' : r.pixChave ? 'pix' : 'sem'; }, nForma = { pix: 0, dinheiro: 0, sem: 0 }; gF.forEach(function(r){ nForma[formaDe(r)]++; }); if (!nForma[amForma]) amForma = '';
-        var gFF = amForma ? gF.filter(function(r){ return formaDe(r) === amForma; }) : gF;
+        var gFF = gF;
         var lPag = gFF.filter(pago), lAP = gFF.filter(function(r){ return !pago(r); });
         var somaP = lPag.reduce(function(t, r){ return t + valPago(r); }, 0), somaA = lAP.reduce(function(t, r){ return t + valCli(r); }, 0), tot = lPag.length + lAP.length;
-        acoes = '<select class="tb-sel am-fsel" data-am-forma aria-label="Forma de receber">' + [['', 'Pix e dinheiro', gF.length], ['pix', 'Só Pix', nForma.pix], ['dinheiro', 'Só dinheiro', nForma.dinheiro], ['sem', 'Sem forma informada', nForma.sem]].map(function(o){ return '<option value="' + o[0] + '"' + (amForma === o[0] ? ' selected' : '') + '>' + o[1] + ' (' + o[2] + ')</option>'; }).join('') + '</select>';
+        acoes = '';
         var pgDin = function(r){ return (r.repasse && r.repasse.forma) === 'dinheiro'; };
         var pPix = lPag.filter(function(r){ return !pgDin(r); }), pDin = lPag.filter(pgDin);
         var aPix = lAP.filter(function(r){ return formaDe(r) === 'pix'; }), aDin = lAP.filter(function(r){ return formaDe(r) === 'dinheiro'; }), aSem = lAP.filter(function(r){ return formaDe(r) === 'sem'; });
@@ -8277,6 +8277,12 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
             FILA.filter(function(f){ return f[0] !== 'pend' || nF.pend; }).map(function(f, i){ return '<button type="button" role="tab" class="ff-' + f[3] + '" data-fin-fila="' + f[0] + '" aria-selected="' + (amFila === f[0]) + '" title="' + esc(f[2]) + '"><em>' + (i + 1) + '</em>' + f[1] + ' <small class="tnum">' + (nF[f[0]] || 0) + '</small></button>'; }).join('') + '</div>';
           if (amFila) baseF = baseF.filter(function(r){ return filaDe(r) === amFila; });
         } else { amFila = ''; barra += '<div class="fs-head"><h4>' + (amFin === 'pagos' ? 'Clientes pagos' : 'Todos os clientes') + '</h4>' + seg + '</div>'; }
+        // Pix x dinheiro (na lista): conta dentro da aba/fila escolhida; pagos contam pela forma em que foram pagos
+        var formaL = function(r){ return pago(r) ? ((r.repasse && r.repasse.forma) === 'dinheiro' ? 'dinheiro' : 'pix') : formaDe(r); }, nFL = { pix: 0, dinheiro: 0, sem: 0 };
+        baseF.forEach(function(r){ nFL[formaL(r)]++; });
+        if (amForma && !nFL[amForma]) amForma = '';
+        barra += '<div class="fs-forma"><span>Forma de receber</span><div class="fseg" role="tablist" aria-label="Forma de receber">' + [['', 'Todos', baseF.length], ['pix', 'Só Pix', nFL.pix], ['dinheiro', 'Só dinheiro', nFL.dinheiro], ['sem', 'Sem forma', nFL.sem]].filter(function(o){ return o[0] !== 'sem' || o[2]; }).map(function(o){ return '<button type="button" role="tab" class="fo-' + (o[0] || 'todos') + '" data-fin-forma="' + o[0] + '" aria-selected="' + (amForma === o[0]) + '">' + (o[0] === 'pix' || o[0] === 'dinheiro' ? '<i class="fs-d ' + (o[0] === 'pix' ? 'pix' : 'din') + '"></i>' : '') + o[1] + ' <small class="tnum">' + o[2] + '</small></button>'; }).join('') + '</div></div>';
+        if (amForma) baseF = baseF.filter(function(r){ return formaL(r) === amForma; });
         lista = baseF.sort(function(a, b){ return (pago(a) ? 1 : 0) - (pago(b) ? 1 : 0) || (pago(a) && pago(b) ? String(b.repasse.data).localeCompare(String(a.repasse.data)) : 0) || ordF[filaDe(a)] - ordF[filaDe(b)] || (pagarHoje(b) ? 1 : 0) - (pagarHoje(a) ? 1 : 0) || (pagarHoje(a) && pagarHoje(b) ? dataLocal(a.pixEm).localeCompare(dataLocal(b.pixEm)) : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
         var nRenL = lista.filter(jaRenovou).length, grp = amFin !== 'pagos' && amFin !== 'prio';
         corpo = '<div class="row head"><div>Cliente</div><div>Renovação</div><div>Recebimento</div><div class="c-val">Valor do cliente</div><div class="c-act">Pagamento</div></div>' +
@@ -8579,6 +8585,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     var cv = e.target.closest('[data-am-conv]'); if (cv){ openConv(cv); return; }
     var fi = e.target.closest('[data-am-fin]'); if (fi){ amFin = fi.dataset.amFin; renderAudMeses(); return; }
     var fb = e.target.closest('[data-fin-bal],[data-fin-seg]'); if (fb){ amFin = fb.dataset.finBal || fb.dataset.finSeg; amFila = ''; renderAudMeses(); return; }
+    var fo = e.target.closest('[data-fin-forma]'); if (fo){ amForma = fo.dataset.finForma; renderAudMeses(); return; }
     var ff = e.target.closest('[data-fin-fila]'); if (ff){ amFila = amFila === ff.dataset.finFila ? '' : ff.dataset.finFila; renderAudMeses(); return; }
     if (audAcao(e)) return;
     if (e.target.closest('[data-am-volta]')){ audMes = ''; audDia = ''; renderAudMeses(); return; }
