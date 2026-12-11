@@ -27,9 +27,9 @@ begin
            c.atualizado_em desc nulls last
   limit 1;
   if v_id is null then return jsonb_build_object('ok', false, 'erro', 'sem_acao'); end if;
-  -- 45: a ação escolhida JÁ FOI PAGA (todas as ações do CPF estão pagas): não mexe no pagamento nem na forma de receber;
+  -- 45: a ação escolhida JÁ FOI PAGA e o app manda um RECIBO de dinheiro (segundo pagamento de verdade): não mexe no pagamento;
   -- registra um alerta de possível pagamento repetido para o Financeiro conferir
-  if coalesce(v_data -> 'repasse' ->> 'data', '') <> '' then
+  if coalesce(v_data -> 'repasse' ->> 'data', '') <> '' and v_forma = 'dinheiro' and coalesce(p_recibo, '') <> '' then
     select coalesce(p.data ->> 'nome', v_prosp) into v_por from public.prospectadores p where p.id = v_prosp;
     update public.clientes set data = data || jsonb_build_object(
         'pagAlertas', coalesce(data -> 'pagAlertas', '[]'::jsonb) || jsonb_build_array(jsonb_build_object(
@@ -61,14 +61,8 @@ begin
 end $function$;
 GRANT EXECUTE ON FUNCTION public.campo_pix_recibo(text, text, text, text, text, text, numeric, text) TO anon, authenticated;
 
--- casos já existentes (backup antes em arquivo.clientes_pagalertas_2026_12_11)
-CREATE TABLE IF NOT EXISTS arquivo.clientes_pagalertas_2026_12_11 AS
-  SELECT id, data FROM public.clientes c
-  WHERE coalesce(c.data -> 'repasse' ->> 'data', '') <> '' AND c.data -> 'pagAlertas' IS NULL
-    AND ((c.data ->> 'formaReceber' = 'dinheiro' AND coalesce(c.data -> 'repasse' ->> 'forma', '') <> 'dinheiro')
-      OR (c.data ->> 'pixVia' = 'app' AND c.data ->> 'pixEm' > c.data -> 'repasse' ->> 'data'));
-UPDATE public.clientes c SET data = c.data || jsonb_build_object('pagAlertas', jsonb_build_array(jsonb_build_object(
-    'em', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), 'tipo', 'revisao_11_12', 'via', coalesce(c.data ->> 'pixVia', 'sistema'),
-    'forma', c.data ->> 'formaReceber', 'chave', coalesce(c.data ->> 'pixChave', ''), 'por', '', 'quando', c.data ->> 'pixEm', 'pagoAntes', c.data -> 'repasse'))),
-  atualizado_em = now()
-FROM arquivo.clientes_pagalertas_2026_12_11 a WHERE a.id = c.id;
+-- 45b (11/12/2026, a pedido do Thiago): os 10 casos marcados na revisão NÃO eram pagamentos repetidos (erro da detecção).
+-- Removidos (tipo 'revisao_11_12'). Regra corrigida: só alerta quando há dois pagamentos gravados de verdade
+-- (recibo de dinheiro do app numa ação já paga, ou tentativa de Pago no BI numa ação já paga).
+UPDATE public.clientes SET data = data - 'pagAlertas', atualizado_em = now()
+WHERE data ? 'pagAlertas' AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(data -> 'pagAlertas') e WHERE e ->> 'tipo' <> 'revisao_11_12');
