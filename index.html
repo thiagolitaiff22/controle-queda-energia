@@ -1676,6 +1676,8 @@ section.vw-dash{gap:10px!important}
 a.tag-renov:hover{background:rgba(37,99,235,.2)}
 .cad-proc{display:flex;flex-direction:column;align-items:flex-end;line-height:1.3;white-space:nowrap}.cad-proc b{font-size:13px;font-weight:600;color:var(--green)}.cad-proc small{font-size:11.5px;color:var(--ink-3)}
 .tag-renov.tag-novo{color:#059669;background:rgba(5,150,105,.14)}
+button.tag-renov.tag-poss{border:0;cursor:pointer;font:inherit;font-size:11px;font-weight:700;color:#b45309;background:rgba(245,158,11,.18)}button.tag-renov.tag-poss:hover{text-decoration:underline}
+.poss-ops{display:grid;grid-template-columns:1fr 1fr;gap:12px}.poss-op{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);font:inherit;color:var(--ink);cursor:pointer}.poss-op:hover{border-color:var(--blue)}.poss-op small{font-size:12px;color:var(--ink-3)}.poss-op b{font-size:18px}.poss-op span{font-size:12.5px;font-weight:600}.poss-op span.ok{color:var(--green)}.poss-op span.ruim{color:var(--red)}.poss-op em{font-style:normal;font-size:12.5px;color:var(--ink-3)}.poss-op i{font-style:normal;margin-top:6px;font-size:13px;font-weight:600;color:var(--blue)}
 
 #dlg-docs label{flex-direction:row!important;font-size:14px!important;font-weight:500!important;color:var(--ink)!important;gap:8px!important;margin:0!important}
 #dlg-docs .docs-op label{display:grid!important;align-items:center!important;row-gap:2px!important}
@@ -3937,6 +3939,51 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       .sort(function(a, b){ return String(b.protocolo || '').localeCompare(String(a.protocolo || '')); })[0] || null;
   }
   function ehRenovacao(r){ return r.renovacao === true || !!acaoAnterior(r); }
+  // CPF diferente, mas parece a mesma pessoa: ação anterior com processo e o MESMO nome (ou CPF com até 2 dígitos trocados e mesmo 1º nome).
+  // Acontece quando o CPF foi digitado errado na planilha antiga: o sistema achava que era cliente novo.
+  var nomeChave = function(n){ return norm(String(n || '')).replace(/\b(de|da|do|dos|das|e)\b/g, ' ').replace(/\s+/g, ' ').trim(); };
+  var possCache = { arr: null, map: null };
+  function possivelRenov(r){
+    if (!r || ehRenovacao(r) || r.naoEhRenovDe === '*') return null;
+    var t = todasRows();
+    if (possCache.arr !== t){ possCache.arr = t; possCache.map = {}; t.forEach(function(x){ if (!x.descartado && String(x.processo || '').trim()){ var k = nomeChave(x.nome); if (k) (possCache.map[k] = possCache.map[k] || []).push(x); } }); possCache.lista = t.filter(function(x){ return !x.descartado && String(x.processo || '').trim(); }); }
+    var d = digits(r.cpf), ref = String(r.protocolo || r.criadoEm || '9999').slice(0, 10), nk = nomeChave(r.nome), n1 = nk.split(' ')[0];
+    var ok = function(x){ return x.id !== r.id && digits(x.cpf) !== d && String(x.protocolo || x.criadoEm || '').slice(0, 10) < ref && (r.naoEhRenovDe || '').split(',').indexOf(x.id) < 0; };
+    var difs = function(a, b){ if (a.length !== 11 || b.length !== 11) return 99; var n = 0; for (var i = 0; i < 11; i++) if (a[i] !== b[i]) n++; return n; };
+    return (possCache.map[nk] || []).filter(ok)[0] || (d.length === 11 ? possCache.lista.filter(function(x){ return ok(x) && difs(d, digits(x.cpf)) <= 2 && nomeChave(x.nome).split(' ')[0] === n1; })[0] : null) || null;
+  }
+  // lado do Financeiro: ação antiga que parece ter sido renovada com outro CPF
+  function possivelNova(r){ var k = nomeChave(r.nome); return todasRows().filter(function(x){ return x.id !== r.id && !x.descartado && (nomeChave(x.nome) === k || nomeChave(x.nome).split(' ')[0] === k.split(' ')[0]) && possivelRenov(x) === r; })[0] || null; }
+  function tagRenovHtml(r){
+    if (ehRenovacao(r)) return '<span class="tag-renov">Renovação</span>';
+    var a = possivelRenov(r);
+    if (a) return '<button type="button" class="tag-renov tag-poss" data-poss-renov="' + esc(r.id) + '" title="Já existe a ação ' + esc(a.processo || '') + ' de ' + esc(a.nome || '') + ' com o CPF ' + esc(a.cpf || '—') + '. Clique para conferir.">Possível renovação?</button>';
+    return '<span class="tag-renov tag-novo" title="Primeira ação deste cliente">Novo</span>';
+  }
+  function abrirPossRenov(r){
+    var a = possivelRenov(r); if (!a) return;
+    var dl = $('dlg-poss');
+    if (!dl){
+      dl = document.createElement('dialog'); dl.id = 'dlg-poss'; dl.className = 'prot-card pix-dlg';
+      dl.innerHTML = '<h3 id="poss-t">É a mesma pessoa?</h3><div class="pix-corpo"><p class="am-sub" style="margin:0 0 12px">Os nomes batem, mas o CPF é diferente. Se for a mesma pessoa, escolha o CPF certo: o sistema corrige o outro cadastro e passa a tratar como <b>renovação</b> (Cadastro e Financeiro).</p><div class="poss-ops" id="poss-ops"></div><p class="am-sub" id="poss-st"></p></div>' +
+        '<div class="pix-pe"><button type="button" class="btn" id="poss-nao">Não é a mesma pessoa</button><button type="button" class="btn" id="poss-cancel">Cancelar</button></div>';
+      document.body.appendChild(dl);
+      $('poss-cancel').addEventListener('click', function(){ dl.close(); });
+      $('poss-nao').addEventListener('click', async function(){ var r0 = dl._r, a0 = dl._a; try { await patchRow(r0.id, { naoEhRenovDe: [r0.naoEhRenovDe, a0.id].filter(Boolean).join(','), atualizadoEm: new Date().toISOString() }); toast('Ok: ' + (r0.nome || '') + ' fica como cliente novo.'); dl.close(); } catch(err){ $('poss-st').textContent = errMsg(err); } });
+      $('poss-ops').addEventListener('click', async function(e){
+        var b = e.target.closest('[data-poss-cpf]'); if (!b) return;
+        var r0 = dl._r, a0 = dl._a, certo = b.dataset.possCpf, errado = certo === 'novo' ? a0 : r0, cpfOk = certo === 'novo' ? r0.cpf : a0.cpf;
+        b.disabled = true;
+        try { await patchRow(errado.id, { cpf: cpfOk, cpfAntes: errado.cpf || '', cpfCorrigidoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString() }); if (typeof limparCacheCpf === 'function') limparCacheCpf(); toast('CPF corrigido em ' + (errado.nome || '') + ' · agora é renovação'); dl.close(); }
+        catch(err){ $('poss-st').textContent = errMsg(err); b.disabled = false; }
+      });
+    }
+    dl._r = r; dl._a = a;
+    var cartao = function(k, x, rot){ var v = cpfValido(x.cpf); return '<button type="button" class="poss-op" data-poss-cpf="' + k + '"><small>' + rot + '</small><b class="tnum">' + esc(x.cpf || '—') + '</b><span class="' + (v ? 'ok' : 'ruim') + '">' + (v ? 'CPF válido' : 'CPF inválido (dígito errado)') + '</span><em>' + esc(x.nome || '') + (x.processo ? ' · processo ' + esc(x.processo) : ' · cadastro novo') + '</em><i>Este é o CPF certo</i></button>'; };
+    $('poss-ops').innerHTML = cartao('novo', r, 'Cadastro novo') + cartao('antigo', a, 'Ação anterior');
+    $('poss-st').textContent = ''; dl.showModal();
+  }
+  document.addEventListener('click', function(e){ var b = e.target.closest('[data-poss-renov]'); if (!b) return; e.stopPropagation(); e.preventDefault(); var r = todasRows().filter(function(x){ return x.id === b.dataset.possRenov; })[0]; if (r) abrirPossRenov(r); }, true);
   function faltaDocs(r){ var l = (Array.isArray(r.faltaDocs) ? r.faltaDocs : []).filter(function(k){ return DOC_FALTA[k]; }); return ehRenovacao(r) ? l.filter(function(k){ return k === 'luz' || k === 'procuracao'; }) : l; }
   // renovação: o que cobrar (procuração e talão de luz atualizados)
   function renovFaltaTxt(r){ var f = faltaDocs(r); return f.length ? f.map(function(k){ return k === 'luz' ? 'talão de luz atualizado' : 'procuração atualizada'; }).join(' e ') : 'procuração e talão de luz atualizados'; }
@@ -4960,7 +5007,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       });
     }
     dl.dataset.id = r.id;
-    $('pt-nome-t').innerHTML = '· ' + esc(r.nome || '') + (ehRenovacao(r) ? '<span class="tag-renov">Renovação</span>' : '<span class="tag-renov tag-novo">Novo</span>');
+    $('pt-nome-t').innerHTML = '· ' + esc(r.nome || '') + tagRenovHtml(r);
     dl.querySelector('.prot-erro').hidden = true;
     $('pc-nome').value = r.nome || ''; $('pc-cpf').value = r.cpf || ''; endPor('pc-end', r.endereco || ''); $('pc-uc').value = r.uc || ''; $('pt-proc').value = r.processo || '';
     // nº do processo só depois que a petição foi gerada (e o protocolo feito no PROJUDI)
@@ -6154,7 +6201,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
       var bairro = String(r.endereco || '').split(',').map(function(x){ return x.trim(); }).filter(function(x){ return x && !/^\d/.test(x) && !/alvar/i.test(x) && !/cep/i.test(x); }).slice(-1)[0] || '';
       html += '<div class="row' + (cadSel[r.id] ? ' sel' : '') + '" data-linha="' + esc(r.id) + '">' +
         '<div><input type="checkbox" class="cad-ck" data-cad-ck="' + esc(r.id) + '"' + (cadSel[r.id] ? ' checked' : '') + ' aria-label="Selecionar ' + esc(r.nome) + '"></div>' +
-        '<div class="c-cli"><b>' + esc(r.nome) + '</b>' + (ehRenovacao(r) ? '<span class="tag-renov">Renovação</span>' : '<span class="tag-renov tag-novo" title="Primeira ação deste cliente">Novo</span>') + '<small>' + esc((r.cpf ? 'CPF ' + r.cpf : 'sem CPF') + (bairro ? ' · ' + bairro : '')) + '</small></div>' +
+        '<div class="c-cli"><b>' + esc(r.nome) + '</b>' + tagRenovHtml(r) + '<small>' + esc((r.cpf ? 'CPF ' + r.cpf : 'sem CPF') + (bairro ? ' · ' + bairro : '')) + '</small></div>' +
         '<div class="c-pr">' + esc(prospName(r.responsavelId) || 'Escritório') + '</div>' +
         '<div class="chips">' + chipsCad(r) + '</div>' +
         '<div class="c-act">' + (etapaCad(r) === 'prot' ? '' : pasta) + acaoCad(r) + '</div>' +
@@ -8291,7 +8338,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
             var pix = prontoPagar(r) || pixErrado(r) ? pixHtml(r) : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ Pix ou dinheiro</button>';
             var ren = rn ? '<span class="chip renovou" title="Já entrou com a nova ação (identificado pelo CPF)">Renovou</span>' + renovStatusHtml(r)
               : r.naoRenova ? '<span class="nren-box"><span><span class="chip nren">Não quis renovar</span><button type="button" class="am-nren" data-am-nren="' + esc(r.id) + '" title="Trocar o motivo ou desfazer">alterar</button></span>' + (r.naoRenovaMotivo ? '<small class="nren-mot" title="' + esc(r.naoRenovaMotivo) + '">' + esc(r.naoRenovaMotivo) + '</small>' : '<small class="nren-mot falta">sem motivo</small>') + '</span>'
-              : '<span class="am-sub">ainda não renovou</span><button type="button" class="nren-btn" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar e informar o motivo">não quis renovar</button>';
+              : (possivelNova(r) ? '<button type="button" class="tag-renov tag-poss" data-poss-renov="' + esc(possivelNova(r).id) + '" title="Há um cadastro novo com o mesmo nome e outro CPF. Clique para conferir.">Possível renovação?</button>' : '') + '<span class="am-sub">ainda não renovou</span><button type="button" class="nren-btn" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar e informar o motivo">não quis renovar</button>';
             return '<div class="row am-frow">' +
               amCli(r, false, true) +
               '<div class="chips">' + ren + '</div><div>' + pix + '</div><div class="c-val tnum">' + brl(v) + '</div><div class="c-act">' + finPagCell(r) + '</div></div>';
