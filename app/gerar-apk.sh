@@ -5,7 +5,8 @@
 set -e
 cd "$(dirname "$0")"
 T=${ANDROID_TOOLS:-/c/Users/Admin/android-tools}
-# usa o Java e o SDK de $T quando existem; senão os do computador (JAVA_HOME com JDK 17 e ANDROID_HOME)
+# usa o Java e o SDK de $T quando existem; senão os do computador (JAVA_HOME com JDK 21, exigido pelo Capacitor 8, e ANDROID_HOME)
+# PC Samsung (11/12/2026): JAVA_HOME=C:\Users\Thyag\dev\jdk-21, ANDROID_TOOLS=/c/Users/Thyag/android-tools, SDK em AppData\Local\Android\Sdk
 [ -d "$T/jdk" ] && export JAVA_HOME="$(cygpath -w "$(ls -d $T/jdk/*/ | head -1)")"
 [ -d "$T/sdk" ] && export ANDROID_HOME="$(cygpath -w $T/sdk)"
 export ASSINATURA_APP="${ASSINATURA_APP:-$(cygpath -w $T/assinatura.properties)}"
