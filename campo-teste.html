@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="teste-versao" content="20261210203936">
+<meta name="teste-versao" content="20261211123914">
 <script>
 /* MODO TESTE do app de campo (campo-teste.html): nada sai do celular.
    Gerado por teste/montar-teste.py a partir do campo.html. Responde no lugar do servidor (Supabase, Google, ZapSign),
@@ -2122,6 +2122,9 @@ html[data-tema] body .rc-itens .pq-doc .acao.faz{background:var(--lv-hi)!importa
 html[data-tema] body .rc-acoes{display:flex;flex-direction:column;gap:10px;width:100%}
 html[data-tema] body .rc-ver{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:14px;background:var(--lv-hi);color:var(--lv-on);font:inherit;font-size:16px;font-weight:700}
 html[data-tema] body .rc-ver svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+html[data-tema] body .rc-acoes{display:grid;grid-template-columns:1fr 1fr}
+html[data-tema] body .rc-acoes .zs-sec{grid-column:1/-1}
+html[data-tema] body .rc-acoes .rc-ver{padding:0 10px;font-size:15px}
 html[data-tema] body .rc-acoes .zs-sec{width:100%;height:48px}
 html[data-tema] body .rc-modo{display:block;width:100%;margin-top:14px;text-align:center}
 html[data-tema] body .rc-rogo{margin:4px 0 4px}
@@ -2198,6 +2201,7 @@ html[data-tema] body .ass-tela.deitada .ass-modo button{height:38px}
   <symbol id="i-fone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.9 2z"/></symbol>
   <symbol id="i-env" viewBox="0 0 24 24"><path d="M14.54 21.69a.5.5 0 0 0 .94-.03l6.5-19a.5.5 0 0 0-.64-.63l-19 6.5a.5.5 0 0 0-.02.93l7.93 3.18a2 2 0 0 1 1.11 1.11z"/><path d="M21.85 2.15L10.91 13.09"/></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></symbol>
   <symbol id="i-som" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
   <symbol id="i-painel" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
   <symbol id="i-grupo" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
@@ -2220,7 +2224,7 @@ html[data-tema] body .ass-tela.deitada .ass-modo button{height:38px}
 <script>
 (function(){
   'use strict';
-  var APP_VERSAO = 61;
+  var APP_VERSAO = 62;
   var CFG = { url: 'https://etmknidodbmtpvbzgvhp.supabase.co', key: 'sb_publishable_0tH0slL5lOQ06uZadSb28A__DYpJs0r' };
   var DOCS = [
     { k: 'procuracao', arq: 'Procuração', t: 'Procuração', s: 'assinada', ic: 'i-pena', req: true, fala: 'Tire a foto da procuração assinada. Se tiver mais de uma folha, toque de novo para a próxima.', multi: true },
@@ -3204,6 +3208,28 @@ html[data-tema] body .ass-tela.deitada .ass-modo button{height:38px}
     }).catch(function(e){ aviso.remove(); alert('Não deu para gerar o recibo: ' + ((e && e.message) || e)); });
   }
   // ver o recibo pronto (funciona sem internet): a mesma folha do PDF, desenhada na tela
+  // compartilhar o PDF do recibo (WhatsApp etc.): no app usa os plugins Share + Filesystem (APK 62+); no navegador, o compartilhar do sistema
+  function blobB64(b){ return new Promise(function(ok, erro){ var fr = new FileReader(); fr.onload = function(){ ok(String(fr.result).split(',')[1]); }; fr.onerror = erro; fr.readAsDataURL(b); }); }
+  function compartilharRecibo(){
+    var x = fotos.recibo && fotos.recibo[0], r = reciboInfo(); if (!x || !x.blob || !r) return;
+    var cli = String(r.cliente || lsGet('campo_nome') || 'CLIENTE').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    var arq = cli + ' - ' + (x.nome || 'RECIBO EM DINHEIRO.pdf').replace(/[\/\\:*?"<>|]/g, '-');
+    var texto = 'Recibo em dinheiro · ' + nomeBonito(r.cliente || lsGet('campo_nome') || '') + ' · ' + brlR(r.valor) + ' · código ' + (r.codigo || '');
+    var Pl = (window.Capacitor && window.Capacitor.Plugins) || {};
+    var falhou = function(e){ var m = String((e && e.message) || e || ''); if (/cancel|abort/i.test(m)) return; avisoRapido('Não deu para compartilhar o recibo. Tente de novo.'); };
+    if (APP){
+      if (!Pl.Share || !Pl.Filesystem) return alert('Para compartilhar o recibo, atualize o aplicativo.');
+      return blobB64(x.blob)
+        .then(function(b64){ return Pl.Filesystem.writeFile({ path: arq, data: b64, directory: 'CACHE' }); })
+        .then(function(w){ return Pl.Share.share({ title: 'Recibo', text: texto, files: [w.uri], dialogTitle: 'Compartilhar recibo' }); })
+        .catch(falhou);
+    }
+    var f = null; try { f = new File([x.blob], arq, { type: 'application/pdf' }); } catch(e){}
+    if (f && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: 'Recibo', text: texto }).catch(falhou);
+    // sem compartilhar do sistema (computador): baixa o PDF
+    var a = document.createElement('a'); a.href = URL.createObjectURL(x.blob); a.download = arq; document.body.appendChild(a); a.click(); a.remove();
+    avisoRapido('Recibo baixado. Abra o arquivo para mandar no WhatsApp.');
+  }
   function verRecibo(){
     var r = reciboInfo(); if (!r) return;
     var ft = reciboFoto(), ass = fotos.recibo_ass && fotos.recibo_ass[0], dg = fotos.recibo_dig && fotos.recibo_dig[0], dig = r.modo === 'digital';
@@ -3405,7 +3431,7 @@ html[data-tema] body .ass-tela.deitada .ass-modo button{height:38px}
         corpo += '<div class="rc-pronto"><span class="at-ic"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span><b>Recibo assinado</b><p>' + esc(brlR(rI.valor)) + ' · ' + esc(new Date(rI.em).toLocaleString('pt-BR', { timeZone: 'America/Manaus', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '</p>' +
           '<div class="rc-mini">' + (ftR ? '<img alt="Foto do cliente" src="' + ftR.url + '">' : '') + (rI.modo === 'digital' && dgR ? '<img alt="Digital do cliente" src="' + dgR.url + '">' : '') + (assR ? '<img alt="Assinatura" class="ass" src="' + assR.url + '">' : '') + '</div>' +
           (rI.modo === 'digital' ? '<span class="rc-cod">Assinado a rogo por <b class="rc-loc">' + esc(rI.rogo || '') + '</b></span>' : '') +
-          (rI.lat != null ? '<span class="rc-cod">Local <b class="rc-loc">' + rI.lat + ', ' + rI.lng + '</b></span>' : '') + '<span class="rc-cod">Código de conferência <b>' + esc(rI.codigo) + '</b></span><div class="rc-acoes"><button type="button" class="rc-ver" id="rc-ver"><svg viewBox="0 0 24 24"><use href="#i-doc"/></svg>Ver recibo</button><button type="button" class="zs-sec" id="rc-refazer">Refazer o recibo</button></div></div>';
+          (rI.lat != null ? '<span class="rc-cod">Local <b class="rc-loc">' + rI.lat + ', ' + rI.lng + '</b></span>' : '') + '<span class="rc-cod">Código de conferência <b>' + esc(rI.codigo) + '</b></span><div class="rc-acoes"><button type="button" class="rc-ver" id="rc-ver"><svg viewBox="0 0 24 24"><use href="#i-doc"/></svg>Ver recibo</button><button type="button" class="rc-ver" id="rc-share"><svg viewBox="0 0 24 24"><use href="#i-share"/></svg>Compartilhar</button><button type="button" class="zs-sec" id="rc-refazer">Refazer o recibo</button></div></div>';
       } else {
         corpo += '<div class="rc-folha"><small>Recibo</small><b class="rc-valor" id="rc-vtxt">' + (vR > 0 ? esc(brlR(vR)) : 'R$ —') + '</b>' +
           (reciboValorServ() ? '' : '<label class="fone rc-v" id="l-rcv"><span>Valor entregue</span><input id="rc-valor" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00" value="' + (vR > 0 ? esc(brlR(vR)) : '') + '"></label>') +
@@ -3601,6 +3627,7 @@ html[data-tema] body .ass-tela.deitada .ass-modo button{height:38px}
       Array.prototype.forEach.call(document.querySelectorAll('[data-rc]'), function(b){ b.onclick = function(){ if (b.dataset.rc === 'ass'){ if (reciboDigital() && !rogoOk(reciboRogo())){ alert('Digite primeiro o nome completo de quem assina a rogo.'); return $('rc-rogo').focus(); } abrirAssinatura(); } else fotografar(b.dataset.rc === 'dig' ? DOC_RECIBO_DIG : DOC_RECIBO_FOTO); }; });
       if ($('rc-modo')) $('rc-modo').onclick = function(){ var dig = !reciboDigital(); delete fotos.recibo_ass; delete fotos.recibo_dig; delete fotos.recibo; lsSet('campo_recibo', ''); lsSet('campo_recibo_modo', dig ? 'digital' : ''); guardarRascunho(); telaInicial(); };
       if ($('rc-ver')) $('rc-ver').onclick = verRecibo;
+      if ($('rc-share')) $('rc-share').onclick = compartilharRecibo;
       if ($('rc-gps')) $('rc-gps').onclick = function(){ rcGpsEstado = ''; reciboGpsPegar(); telaInicial(); };
       if ($('rc-refazer')) $('rc-refazer').onclick = function(){ if (!confirm('Refazer o recibo? A assinatura e a foto atuais serão apagadas.')) return; reciboLimpar(); guardarRascunho(); telaInicial(); };
       seguir.onclick = reciboInfo() ? avancar : gerarRecibo;
