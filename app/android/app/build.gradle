@@ -4,11 +4,11 @@ android {
     namespace = "br.com.rodrigueslitaiff.prospectador"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "br.com.rodrigueslitaiff.prospectador"
+        applicationId "br.com.rodrigueslitaiff.luzdevolta"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 61
-        versionName "4.30"
+        versionName "5.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,7 +16,9 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // assinatura fixa (fica só no computador do escritório, fora do repositório): as atualizações instalam por cima
+    // assinatura fixa (fora do repositório; ASSINATURA_APP aponta o arquivo): as atualizações instalam por cima
+    // 11/12/2026: chave nova gerada no PC Samsung (a chave antiga ficou só no PC Admin); por isso o applicationId
+    // mudou de ...prospectador para ...luzdevolta: o app novo instala ao lado do antigo, sem perder cadastros pendentes
     def assin = new Properties()
     def arqAssin = file(System.getenv('ASSINATURA_APP') ?: 'C:/Users/Admin/android-tools/assinatura.properties')
     if (arqAssin.exists()) arqAssin.withInputStream { assin.load(it) }
