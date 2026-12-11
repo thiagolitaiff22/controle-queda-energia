@@ -2020,6 +2020,24 @@ body:has(#view-aud.am-dentro:not([hidden])) .ph{display:none!important}
 .am-pix.errado .pix-num{color:var(--red);text-decoration:line-through;text-decoration-thickness:1px}.pix-err-tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--red-soft);color:var(--red)}.pix-err-mot{display:block;font-size:12.5px!important;color:var(--red)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px;margin-top:2px}.pix-err-btn{padding:0;margin-top:3px;font:inherit;font-size:12px!important;font-weight:600;border:0;background:none;color:var(--ink-3);cursor:pointer}.pix-err-btn:hover{color:var(--red);text-decoration:underline;text-underline-offset:3px}.am-pix.errado .pix-err-btn{color:var(--red)}
 .am-pend-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--red);background:var(--red-soft);color:var(--red);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.am-pend-btn[aria-pressed="true"]{background:var(--red);color:#fff}.pend-tipo:disabled{opacity:1;cursor:default}
 .pagdup{margin:0 0 18px;border:1px solid var(--red);background:var(--red-soft);border-radius:12px;color:var(--ink)}.pagdup summary{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;list-style:none;color:var(--red)}.pagdup summary::-webkit-details-marker{display:none}.pagdup summary .i{width:18px;height:18px;flex:none}.pagdup summary span{color:var(--ink-2);font-size:13px}.pagdup-lista{border-top:1px solid var(--line);background:var(--card,#fff);border-radius:0 0 12px 12px}.pagdup-it{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 16px;border-top:1px solid var(--line)}.pagdup-it:first-child{border-top:0}.pagdup-it small{color:var(--ink-3)}.pagdup-l1{font-size:13px;color:var(--ink-2);margin-top:3px}.pagdup-l2{font-size:13px;color:var(--red);font-weight:600;margin-top:2px}.pagdup-chip{margin-right:6px}.pagdup-aviso{font-weight:600;color:var(--red);margin:0 0 8px}
+.fin-bal{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:14px;margin-bottom:18px}
+.fin-b{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:18px 22px;border-radius:14px;border:1.5px solid var(--line);background:var(--panel);cursor:pointer;font:inherit;color:var(--ink)}
+.fin-b span{font-size:15px;font-weight:600;color:var(--ink-2)}.fin-b b{font-size:44px;line-height:1.05;font-weight:700;letter-spacing:-.02em}.fin-b small{font-size:14px;color:var(--ink-3)}
+.fin-b.apagar b{color:var(--amber)}.fin-b.pagos b{color:var(--green)}
+.fin-b.apagar[aria-pressed="true"]{border-color:var(--amber);background:var(--amber-soft,#FFF7E6);box-shadow:0 0 0 3px var(--amber-soft,#FFF1D6)}.fin-b.pagos[aria-pressed="true"]{border-color:var(--green);background:var(--green-soft);box-shadow:0 0 0 3px var(--green-soft)}
+.fin-prog{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:18px 22px;border-radius:14px;border:1px solid var(--line);background:var(--panel)}
+.fin-prog-t{display:flex;justify-content:space-between;align-items:baseline}.fin-prog-t span{font-size:20px;font-weight:700}.fin-prog-t small{font-size:14px;color:var(--ink-3)}
+.fin-prog-b{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.fin-prog-b i{display:block;height:100%;background:var(--green);border-radius:99px}
+.fin-todos{align-self:flex-start;border:0;background:none;padding:0;font:inherit;font-size:13px;color:var(--blue);cursor:pointer}small.fin-todos{color:var(--ink-3);cursor:default}
+.fin-fila-t{font-size:15px;font-weight:700;margin:4px 0 10px}.fin-fila-t small{font-weight:400;color:var(--ink-3);font-size:13px;margin-left:6px}
+.fin-fila{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.fin-f{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"n t" "n b" "s s";column-gap:10px;align-items:center;text-align:left;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);cursor:pointer;font:inherit;color:var(--ink)}
+.fin-f em{grid-area:n;align-self:start;font-style:normal;font-size:12px;font-weight:700;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--ink-2)}
+.fin-f span{grid-area:t;font-size:14px;font-weight:600}.fin-f b{grid-area:b;font-size:28px;font-weight:700;line-height:1.1}.fin-f small{grid-area:s;font-size:12.5px;color:var(--ink-3);margin-top:2px}
+.fin-f.ok b{color:var(--green)}.fin-f.warn b{color:var(--amber)}.fin-f.bad b{color:var(--red)}.fin-f.neu b{color:var(--ink-2)}
+.fin-f.ok em{background:var(--green);color:#fff}
+.fin-f[aria-pressed="true"]{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}.fin-f[data-zero]{opacity:.55}
+#view-aud .am-fin-list .row{font-size:15px}#view-aud .am-fin-list .c-cli b{font-size:15.5px!important}
 .am-fin-list .chip.nren{background:var(--red-soft);color:var(--red)}
 .nren-box{display:flex;flex-direction:column;gap:4px;min-width:0}.nren-box > span{display:flex;align-items:center;gap:8px}
 .nren-mot{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}.nren-mot.falta{color:var(--amber)}
@@ -2394,9 +2412,9 @@ dialog{border-radius:20px!important;border-color:var(--line)!important}
 
 /* ===== Tudo menor: o sistema inteiro em 80% (fonte-base ~13px), mantendo as proporções e o respiro ===== */
 :root{--z:1}
-@media (min-width:900px){:root{--z:.8}}
-@media (min-width:1600px){:root{--z:.85}}
-@media (min-width:1920px){:root{--z:.9}}
+@media (min-width:900px){:root{--z:.9}}
+@media (min-width:1600px){:root{--z:.95}}
+@media (min-width:1920px){:root{--z:1}}
 html,body{overflow-x:hidden}
 @media (max-width:599px){#app .topbar{gap:8px!important}#app .topbar .gbusca{flex:1 1 auto!important;min-width:0!important;width:auto!important}#app .topbar .top-right{gap:6px!important;flex:none}#app .topbar #me,#app .topbar #me-av{display:none!important}#app .topbar .side-foot{padding:4px 10px!important;min-width:0!important}}
 body{zoom:var(--z)}
@@ -8085,7 +8103,7 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
 
   /* ---------- Audiências: Pauta (PROJUDI) · Contestações · Resultados ---------- */
   var amRen = {};  // filtros de renovação do Financeiro (balões combináveis)
-  var audModo = 'meses', pautaAberta = {}, audMes = '', audDia = '', audEtapa = 'aviso', amGrupo = '', amFin = 'todos', amForma = '', amQ = '', amSoLista = false, amQT = 0;
+  var audModo = 'meses', pautaAberta = {}, audMes = '', audDia = '', audEtapa = 'aviso', amGrupo = '', amFin = 'apagar', amFila = '', amForma = '', amQ = '', amSoLista = false, amQT = 0;
   function pintarAudModo(){
     var v = state.view === 't' ? 'ct' : state.view === 'c' ? 'av' : audModo;
     Array.prototype.forEach.call(document.querySelectorAll('.aud-sub [data-aus]'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.aus === v)); });
@@ -8212,21 +8230,31 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
         var nRen = gF.filter(function(r){ return !pago(r) && jaRenovou(r); }).length, nSemPix = gF.filter(function(r){ return !pago(r) && !prontoPagar(r) && !pixErrado(r); }).length, nPend = gF.filter(function(r){ return !pago(r) && pixErrado(r); }).length;
         var nCaiu = gF.filter(function(r){ return !pago(r) && caiu(r); }).length, nPago = gF.filter(pago).length;
         var aPagar = gF.filter(function(r){ return !pago(r); }).reduce(function(t, r){ return t + valorCond(r) * (1 - FIN_ESCRITORIO); }, 0);
-        var F = [['todos', 'Todos: pagos e a pagar', gF.length, '', ''], ['', 'A pagar', brl(aPagar), (gF.length - nPago) + ' clientes', ''], ['prio', 'Prioridade', nRen, 'renovaram', 'ok'], ['compix', 'Prontos para pagar (Pix ou dinheiro)', gF.filter(function(r){ return !pago(r) && prontoPagar(r); }).length, 'prontos para pagar', 'ok'], ['sempix', 'Sem chave Pix nem dinheiro', nSemPix, 'pedir a chave', 'warn'], ['pend', 'Pendências (Pix errado)', nPend, 'corrigir', 'warn'], ['caiu', 'Dinheiro caiu', nCaiu, 'pagar agora', 'ok'], ['pagos', 'Pagos', nPago, 'já receberam', '']];
-        if (!F.some(function(f){ return f[0] === amFin; })) amFin = 'todos';
+        var valPago = function(r){ return Number(r.repasse && r.repasse.valor) || valorCond(r) * (1 - FIN_ESCRITORIO); }, valCli = function(r){ return valorCond(r) * (1 - FIN_ESCRITORIO); };
+        if (['apagar', 'pagos', 'todos'].indexOf(amFin) < 0) amFin = 'apagar';
         var formaDe = function(r){ return emDinheiro(r) ? 'dinheiro' : r.pixChave ? 'pix' : 'sem'; }, nForma = { pix: 0, dinheiro: 0, sem: 0 }; gF.forEach(function(r){ nForma[formaDe(r)]++; }); if (!nForma[amForma]) amForma = '';
-        acoes = (nPend || amFin === 'pend' ? '<button type="button" class="am-pend-btn" data-am-fin="' + (amFin === 'pend' ? 'todos' : 'pend') + '" aria-pressed="' + (amFin === 'pend') + '" title="' + (amFin === 'pend' ? 'Voltar para todos' : 'Mostrar só os clientes com pendência (Pix errado)') + '">Pendências <b>' + nPend + '</b></button>' : '') +
-          '<select class="tb-sel am-fsel" data-am-forma aria-label="Forma de receber">' + [['', 'Pix e dinheiro', gF.length], ['pix', 'Só Pix', nForma.pix], ['dinheiro', 'Só dinheiro', nForma.dinheiro], ['sem', 'Sem forma informada', nForma.sem]].map(function(o){ return '<option value="' + o[0] + '"' + (amForma === o[0] ? ' selected' : '') + '>' + o[1] + ' (' + o[2] + ')</option>'; }).join('') + '</select>' + '<select class="tb-sel am-fsel" data-am-fsel aria-label="Mostrar">' + F.map(function(f){ return '<option value="' + f[0] + '"' + (amFin === f[0] ? ' selected' : '') + '>' + f[1] + (f[0] === '' ? ' · ' + f[2] : '') + ' (' + (f[0] === '' ? f[3].split(' ')[0] : f[2]) + ')</option>'; }).join('') + '</select>';
-        var baseF = amFin === 'todos' ? gF.slice() : gF.filter(function(r){ return amFin === 'pagos' ? pago(r) : !pago(r) && (!amFin || (amFin === 'prio' ? jaRenovou(r) : amFin === 'sempix' ? !prontoPagar(r) && !pixErrado(r) : amFin === 'pend' ? pixErrado(r) : amFin === 'compix' ? prontoPagar(r) : caiu(r))); });
-        if (amForma) baseF = baseF.filter(function(r){ return formaDe(r) === amForma; });
-        var renAtivos = FIN_REN.filter(function(f){ return amRen[f[0]]; }), renPassa = function(r, l){ return l.every(function(f){ return f[3](r); }); };
-        barra = '<div class="am-chips am-ren-chips"><button type="button" class="am-chip" data-am-ren="" aria-pressed="' + !renAtivos.length + '">Todos <b>' + baseF.length + '</b></button>' +
-          FIN_REN.map(function(f){
-            var cb = renCombo(f[0]), com = FIN_REN.filter(function(x){ return cb[x[0]]; });
-            return '<button type="button" class="am-chip" data-am-ren="' + f[0] + '" aria-pressed="' + !!amRen[f[0]] + '" title="' + esc(f[4]) + '"><i class="' + f[5] + '"></i>' + f[1] + ' <b>' + baseF.filter(function(r){ return renPassa(r, com); }).length + '</b></button>';
-          }).join('') + '</div>' + (renAtivos.length > 1 ? '<div class="am-leg">Mostrando quem tem: ' + renAtivos.map(function(f){ return f[1]; }).join(' + ') + '</div>' : '');
-        lista = baseF.filter(function(r){ return renPassa(r, renAtivos); })
-          .sort(function(a, b){ return (pago(a) ? 1 : 0) - (pago(b) ? 1 : 0) || (pagarHoje(b) ? 1 : 0) - (pagarHoje(a) ? 1 : 0) || (pagarHoje(a) && pagarHoje(b) ? dataLocal(a.pixEm).localeCompare(dataLocal(b.pixEm)) : 0) || (jaRenovou(b) ? 1 : 0) - (jaRenovou(a) ? 1 : 0) || (renovOk(b) ? 1 : 0) - (renovOk(a) ? 1 : 0) || (prontoPagar(b) || pixErrado(b) ? 1 : 0) - (prontoPagar(a) || pixErrado(a) ? 1 : 0) || (caiu(b) ? 1 : 0) - (caiu(a) ? 1 : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
+        var gFF = amForma ? gF.filter(function(r){ return formaDe(r) === amForma; }) : gF;
+        var lPag = gFF.filter(pago), lAP = gFF.filter(function(r){ return !pago(r); });
+        var somaP = lPag.reduce(function(t, r){ return t + valPago(r); }, 0), somaA = lAP.reduce(function(t, r){ return t + valCli(r); }, 0), tot = lPag.length + lAP.length;
+        acoes = '<select class="tb-sel am-fsel" data-am-forma aria-label="Forma de receber">' + [['', 'Pix e dinheiro', gF.length], ['pix', 'Só Pix', nForma.pix], ['dinheiro', 'Só dinheiro', nForma.dinheiro], ['sem', 'Sem forma informada', nForma.sem]].map(function(o){ return '<option value="' + o[0] + '"' + (amForma === o[0] ? ' selected' : '') + '>' + o[1] + ' (' + o[2] + ')</option>'; }).join('') + '</select>';
+        // 2 balões grandes: quanto falta pagar e quanto já foi pago (clicar no balão ligado mostra todos)
+        barra = '<div class="fin-bal">' +
+          '<button type="button" class="fin-b apagar" data-fin-bal="apagar" aria-pressed="' + (amFin === 'apagar') + '"><span>Pendentes de pagamento</span><b class="tnum">' + lAP.length + '</b><small>' + (lAP.length === 1 ? 'cliente' : 'clientes') + ' · ' + brl(somaA) + '</small></button>' +
+          '<button type="button" class="fin-b pagos" data-fin-bal="pagos" aria-pressed="' + (amFin === 'pagos') + '"><span>Pagos</span><b class="tnum">' + lPag.length + '</b><small>' + (lPag.length === 1 ? 'cliente' : 'clientes') + ' · ' + brl(somaP) + '</small></button>' +
+          '<div class="fin-prog"><div class="fin-prog-t"><span>' + (tot ? Math.round(lPag.length * 100 / tot) : 0) + '% pagos</span><small>' + lPag.length + ' de ' + tot + '</small></div><div class="fin-prog-b"><i style="width:' + (tot ? lPag.length * 100 / tot : 0) + '%"></i></div>' + (amFin === 'todos' ? '<small class="fin-todos">Mostrando todos (pagos e pendentes)</small>' : '<button type="button" class="fin-todos" data-fin-bal="todos">Ver todos na lista</button>') + '</div></div>';
+        // fila de pagamento: grupos que não se repetem, na ordem em que o escritório paga
+        var FILA = [['pagar', 'Pagar já', 'procuração e talão OK + Pix ou dinheiro', 'ok'], ['semforma', 'Docs OK, falta o Pix', 'procuração e talão OK, sem forma de receber', 'warn'], ['docs', 'Falta procuração ou talão', 'renovou, falta documento atualizado', 'warn'], ['nren', 'Ainda não renovou', 'sem nova ação', 'neu'], ['nquis', 'Não quis renovar', 'com o motivo', 'bad'], ['pend', 'Pendência: Pix errado', 'corrigir a chave antes de pagar', 'bad']];
+        var filaDe = function(r){ if (pixErrado(r)) return 'pend'; var x = renovSit(r); if (x.ren && x.proc && x.luz) return prontoPagar(r) ? 'pagar' : 'semforma'; if (x.ren) return 'docs'; return r.naoRenova ? 'nquis' : 'nren'; };
+        var ordF = {}; FILA.forEach(function(f, i){ ordF[f[0]] = i; });
+        var baseF = amFin === 'todos' ? gFF.slice() : amFin === 'pagos' ? lPag.slice() : lAP.slice();
+        if (amFin === 'apagar'){
+          var nF = {}; lAP.forEach(function(r){ var k = filaDe(r); nF[k] = (nF[k] || 0) + 1; });
+          if (amFila && !nF[amFila]) amFila = '';
+          barra += '<div class="fin-fila-t">Fila de pagamento <small>na ordem em que pagamos · clique para filtrar</small></div><div class="fin-fila">' + FILA.filter(function(f){ return f[0] !== 'pend' || nF.pend; }).map(function(f, i){
+            return '<button type="button" class="fin-f ' + f[3] + '" data-fin-fila="' + f[0] + '" aria-pressed="' + (amFila === f[0]) + '"' + (nF[f[0]] ? '' : ' data-zero') + '><em>' + (i + 1) + '</em><span>' + f[1] + '</span><b class="tnum">' + (nF[f[0]] || 0) + '</b><small>' + f[2] + '</small></button>'; }).join('') + '</div>';
+          if (amFila) baseF = baseF.filter(function(r){ return filaDe(r) === amFila; });
+        } else amFila = '';
+        lista = baseF.sort(function(a, b){ return (pago(a) ? 1 : 0) - (pago(b) ? 1 : 0) || (pago(a) && pago(b) ? String(b.repasse.data).localeCompare(String(a.repasse.data)) : 0) || ordF[filaDe(a)] - ordF[filaDe(b)] || (pagarHoje(b) ? 1 : 0) - (pagarHoje(a) ? 1 : 0) || (pagarHoje(a) && pagarHoje(b) ? dataLocal(a.pixEm).localeCompare(dataLocal(b.pixEm)) : 0) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); });
         var nRenL = lista.filter(jaRenovou).length, grp = amFin !== 'pagos' && amFin !== 'prio';
         corpo = '<div class="row head"><div>Cliente</div><div>Renovação</div><div>Recebimento</div><div class="c-val">Valor do cliente</div><div class="c-act">Pagamento</div></div>' +
           lista.map(function(r){
@@ -8527,6 +8555,8 @@ dialog[open]{animation:dlg-in 180ms var(--ease)}
     }
     var cv = e.target.closest('[data-am-conv]'); if (cv){ openConv(cv); return; }
     var fi = e.target.closest('[data-am-fin]'); if (fi){ amFin = fi.dataset.amFin; renderAudMeses(); return; }
+    var fb = e.target.closest('[data-fin-bal]'); if (fb){ var k0 = fb.dataset.finBal; amFin = amFin === k0 ? 'todos' : k0; amFila = ''; renderAudMeses(); return; }
+    var ff = e.target.closest('[data-fin-fila]'); if (ff){ amFila = amFila === ff.dataset.finFila ? '' : ff.dataset.finFila; renderAudMeses(); return; }
     if (audAcao(e)) return;
     if (e.target.closest('[data-am-volta]')){ audMes = ''; audDia = ''; renderAudMeses(); return; }
     var d = e.target.closest('[data-am-dia]'); if (d){ audDia = d.dataset.amDia; renderAudMeses(); return; }
