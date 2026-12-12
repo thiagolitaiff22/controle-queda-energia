@@ -3180,11 +3180,24 @@ button.chip.pend.fa-rp:hover{filter:brightness(.95)}
 .rp-doc.falta{border:1.5px dashed color-mix(in srgb,var(--amber) 45%,transparent);background:var(--amber-soft)}
 .rp-doc.ok{border:1px solid color-mix(in srgb,var(--green) 30%,transparent);background:var(--green-soft)}
 .rp-th{width:46px;height:62px;border-radius:8px;flex:none;object-fit:cover;border:1px solid var(--line);background:var(--panel)}
+.rp-ver{position:relative;flex:none;padding:0;border:0;background:none;border-radius:8px;cursor:zoom-in;align-self:flex-start}.rp-ver .rp-th{display:block}
+.rp-ver .rp-lupa{position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--panel);box-shadow:0 1px 3px hsl(0 0% 0% / .3)}.rp-ver .rp-lupa .rp-i{width:11px;height:11px;stroke-width:2.6}
+.rp-ver:hover .rp-th,.rp-ver:focus-visible .rp-th{outline:2px solid var(--blue);outline-offset:1px}
+dialog.vimg{width:calc(100vw / var(--z));height:calc(100dvh / var(--z));max-width:none;max-height:none;margin:0;padding:0;border:0!important;border-radius:0!important;background:rgba(10,12,16,.94)!important;color:#fff;overflow:hidden;box-shadow:none}
+dialog.vimg::backdrop{background:rgba(0,0,0,.6)}
+.vimg-pal{position:absolute;inset:0;overflow:auto;display:flex}
+.vimg-pal img{margin:auto;display:block;max-width:calc(100% - 96px);max-height:calc(100% - 96px);background:#fff;border-radius:4px;box-shadow:0 10px 40px rgba(0,0,0,.5);cursor:zoom-in;user-select:none}
+.vimg.cheio .vimg-pal{display:block}.vimg.cheio .vimg-pal img{max-width:none;max-height:none;height:auto;cursor:zoom-out;margin:56px auto}
+.vimg-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:10px 14px;background:linear-gradient(rgba(0,0,0,.55),transparent);z-index:2;pointer-events:none}
+.vimg-top>*{pointer-events:auto}.vimg-tt{flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vimg-tt small{font-weight:450;opacity:.75;margin-left:8px}
+.vimg-b{height:34px;min-width:34px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;font:600 13px inherit;font-family:inherit;padding:0 12px;cursor:pointer}.vimg-b:hover{background:rgba(255,255,255,.22)}
+.vimg-x{font-size:22px;line-height:1;padding:0}
+.vimg-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:42px;height:42px;border-radius:50%;font-size:22px;padding:0}.vimg-nav.ant{left:14px}.vimg-nav.prox{right:14px}
 .rp-ic{display:grid;place-items:center;color:var(--ink-3);font-size:12px;font-weight:700}.rp-ic .rp-i{width:24px;height:24px;stroke-width:1.6}.rp-ic.a{color:var(--amber)}.rp-ic.g{color:var(--green)}
 .rp-dc{min-width:0}.rp-dc h4{margin:2px 0 4px;font-size:13.5px;font-weight:650}.rp-dc p{margin:0 0 8px;font-size:12px;color:var(--ink-3);line-height:1.4}.rp-dc p.ok{color:var(--green)}.rp-dc p .rp-i{width:12px;height:12px;stroke-width:2.6;vertical-align:-1px;margin-right:3px}
 .rp-ac{display:flex;gap:6px;flex-wrap:wrap}
 .rp-b{height:38px;border-radius:10px;padding:0 15px;font:600 13px/1 inherit;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line-2);background:var(--panel);color:var(--ink);cursor:pointer;white-space:nowrap}
-.rp-b:hover{background:var(--hover)}.rp-b:disabled{opacity:.45;cursor:not-allowed}
+a.rp-b{text-decoration:none}.rp-b:hover{background:var(--hover)}.rp-b:disabled{opacity:.45;cursor:not-allowed}
 .rp-b.sm{height:30px;font-size:12px;padding:0 10px;border-radius:8px}.rp-b.sm .rp-i{width:14px;height:14px}
 .rp-b.p{background:var(--ink);border-color:var(--ink);color:var(--panel)}.rp-b.p:hover{filter:brightness(1.12)}
 .rp-b.gh{border-color:transparent;background:transparent;color:var(--ink-3)}.rp-b.gh:hover{color:var(--ink);background:var(--soft)}
@@ -6251,8 +6264,46 @@ button.chip.pend.fa-rp:hover{filter:brightness(.95)}
        atualizados, criar a renovação (mesmo caminho do "Novo cliente"), informar Pix ou dinheiro e liberar (ou já marcar) o pagamento. */
     var rp = null, rpDl = null, rpInp = null;
     var RP_DOCS = [['procuracao', 'Procuração atualizada', 'Assinada pelo cliente. Foto ou PDF; o sistema recorta e salva na pasta.', 'PROCURAÇÃO ATUALIZADA'], ['luz', 'Talão de luz atualizado', 'Com o gráfico de consumo e a UC.', 'TALÃO DE LUZ ATUALIZADO']];
+    // ver a foto anexada em tamanho grande (conferir se ficou nítida): ajustada à tela; clique = tamanho real (rola); setas p/ várias fotos
+    var vimgDl = null, vimgL = [], vimgI = 0, vimgT = '';
+    function vimgPintar(){
+      vimgDl.classList.remove('cheio');
+      var im = vimgDl.querySelector('img'); im.style.width = ''; im.src = vimgL[vimgI];
+      vimgDl.querySelector('.vimg-tt').innerHTML = esc(vimgT || 'Documento') + (vimgL.length > 1 ? '<small>foto ' + (vimgI + 1) + ' de ' + vimgL.length + '</small>' : '') + '<small>clique na foto para ampliar mais</small>';
+      vimgDl.querySelectorAll('.vimg-nav').forEach(function(b){ b.hidden = vimgL.length < 2; });
+    }
+    function verImagens(lista, i, titulo){
+      if (!lista || !lista.length) return;
+      if (!vimgDl){
+        vimgDl = document.createElement('dialog'); vimgDl.className = 'vimg'; vimgDl.setAttribute('aria-label', 'Foto em tamanho grande');
+        vimgDl.innerHTML = '<div class="vimg-pal"><img alt=""></div><div class="vimg-top"><span class="vimg-tt"></span><button type="button" class="vimg-b vimg-x" data-vimg-x aria-label="Fechar" title="Fechar (Esc)">&times;</button></div>' +
+          '<button type="button" class="vimg-b vimg-nav ant" data-vimg-n="-1" aria-label="Foto anterior">&#8249;</button><button type="button" class="vimg-b vimg-nav prox" data-vimg-n="1" aria-label="Próxima foto">&#8250;</button>';
+        document.body.appendChild(vimgDl);
+        vimgDl.addEventListener('click', function(e){
+          var t = e.target, b;
+          if (t.closest('[data-vimg-x]')) return vimgDl.close();
+          if ((b = t.closest('[data-vimg-n]'))){ vimgI = (vimgI + Number(b.dataset.vimgN) + vimgL.length) % vimgL.length; return vimgPintar(); }
+          if (t.tagName === 'IMG'){
+            var pal = vimgDl.querySelector('.vimg-pal'), r = t.getBoundingClientRect();
+            var fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+            // amplia (tamanho real, no mínimo 2,5x o da tela) no ponto clicado; clicar de novo volta a caber na tela
+            if (vimgDl.classList.contains('cheio')){ vimgDl.classList.remove('cheio'); t.style.width = ''; return; }
+            var lw = Math.max(t.naturalWidth || 0, t.offsetWidth * 2.5);
+            vimgDl.classList.add('cheio'); t.style.width = Math.round(lw) + 'px';
+            pal.scrollLeft = t.offsetWidth * fx - pal.clientWidth / 2; pal.scrollTop = t.offsetHeight * fy + 56 - pal.clientHeight / 2;
+            return;
+          }
+          if (t.classList.contains('vimg-pal') || t === vimgDl) vimgDl.close();
+        });
+        vimgDl.addEventListener('keydown', function(e){
+          if (vimgL.length > 1 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')){ vimgI = (vimgI + (e.key === 'ArrowRight' ? 1 : -1) + vimgL.length) % vimgL.length; vimgPintar(); }
+        });
+      }
+      vimgL = lista.slice(); vimgI = Math.max(0, Math.min(i || 0, vimgL.length - 1)); vimgT = titulo || '';
+      vimgPintar(); vimgDl.showModal(); vimgDl.querySelector('.vimg-x').focus();
+    }
     var RP_IC = {
-      ok: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/>',
+      ok: '<path d="M20 6 9 17l-5-5"/>', pasta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/>',
       cam: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>', up: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
       pix: '<path d="m12 2 4.5 4.5L12 11 7.5 6.5zM12 13l4.5 4.5L12 22l-4.5-4.5zM2 12l4.5-4.5L11 12l-4.5 4.5zM13 12l4.5-4.5L22 12l-4.5 4.5z"/>', cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
       ren: '<path d="M3 12a9 9 0 0 1 15.5-6.3L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.3L3 16M3 21v-5h5"/>', copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
@@ -6260,6 +6311,8 @@ button.chip.pend.fa-rp:hover{filter:brightness(.95)}
       pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>', crop: '<path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/>', pago: '<path d="M20 6 9 17l-5-5"/>'
     };
     function rpI(n, c){ return '<svg class="rp-i' + (c ? ' ' + c : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + RP_IC[n] + '</svg>'; }
+    // pasta do Drive: a da renovação (onde os documentos novos entram); sem ela, a da ação anterior
+    function rpPastaUrl(r){ var n = acaoRenovacao(r); return (n && n.pastaUrl) || r.pastaUrl || ''; }
     function rpLinha(id){ return todasRows().filter(function(x){ return x.id === id; })[0] || null; }
     // documentos: o que já está na pasta da renovação (se ela existe) e o que foi anexado agora nesta janela
     function rpDocTem(r, k){ var n = acaoRenovacao(r); if (!n) return false; return String(n.processo || '').trim() ? true : !!docsNaPasta(n)[k]; }
@@ -6309,11 +6362,12 @@ button.chip.pend.fa-rp:hover{filter:brightness(.95)}
         var k = d[0], l = rp.arq[k] || [], tem = rpDocTem(r, k);
         if (l.length){
           var img = l.filter(function(a){ return !a.pdf; })[0];
-          return '<div class="rp-doc ok">' + (img ? '<img class="rp-th" src="' + img.url + '" alt="">' : '<span class="rp-th rp-ic">PDF</span>') + '<div class="rp-dc"><h4>' + d[1] + '</h4><p class="ok">' + rpI('ok') + 'Anexado agora' + (l.length > 1 ? ' · ' + l.length + ' arquivos' : '') + '. Vai para a pasta como “' + d[3] + '”.</p>' +
+          return '<div class="rp-doc ok">' + (img ? '<button type="button" class="rp-ver" data-rp-ver="' + k + '" title="Clique para ver a foto grande e conferir se ficou nítida" aria-label="Ver ' + d[1] + ' em tamanho grande"><img class="rp-th" src="' + img.url + '" alt=""><span class="rp-lupa">' + rpI('lupa') + '</span></button>' : '<button type="button" class="rp-ver" data-rp-pdf="' + k + '" title="Abrir o PDF para conferir" aria-label="Abrir o PDF de ' + d[1] + '"><span class="rp-th rp-ic">PDF</span><span class="rp-lupa">' + rpI('lupa') + '</span></button>') + '<div class="rp-dc"><h4>' + d[1] + '</h4><p class="ok">' + rpI('ok') + 'Anexado agora' + (l.length > 1 ? ' · ' + l.length + ' arquivos' : '') + '. Vai para a pasta como “' + d[3] + '”.</p>' +
             '<div class="rp-ac">' + (img ? '<button type="button" class="rp-b sm" data-rp-aj="' + k + '">' + rpI('crop') + 'Ajustar recorte</button>' : '') + '<button type="button" class="rp-b sm gh" data-rp-tira="' + k + '">Remover</button></div></div></div>';
         }
         if (tem) return '<div class="rp-doc ok"><span class="rp-th rp-ic g">' + rpI('ok') + '</span><div class="rp-dc"><h4>' + d[1] + '</h4><p class="ok">' + rpI('ok') + 'Já está na pasta da renovação.</p><div class="rp-ac"><button type="button" class="rp-b sm gh" data-rp-anexar="' + k + '">Anexar outro</button></div></div></div>';
-        return '<div class="rp-doc falta"><span class="rp-th rp-ic a">' + rpI('file') + '</span><div class="rp-dc"><h4>' + d[1] + '</h4><p>' + d[2] + '</p><div class="rp-ac"><button type="button" class="rp-b sm p" data-rp-anexar="' + k + '" data-rp-cam="1">' + rpI('cam') + 'Tirar foto</button><button type="button" class="rp-b sm" data-rp-anexar="' + k + '">' + rpI('up') + 'Anexar</button></div></div></div>';
+        return '<div class="rp-doc falta"><span class="rp-th rp-ic a">' + rpI('file') + '</span><div class="rp-dc"><h4>' + d[1] + '</h4><p>' + d[2] + '</p><div class="rp-ac"><button type="button" class="rp-b sm p" data-rp-anexar="' + k + '" data-rp-cam="1">' + rpI('cam') + 'Tirar foto</button><button type="button" class="rp-b sm" data-rp-anexar="' + k + '">' + rpI('up') + 'Anexar</button>' +
+          (k === 'procuracao' && rpPastaUrl(r) ? '<a class="rp-b sm" href="' + esc(rpPastaUrl(r)) + '" target="_blank" rel="noopener" title="Abre a pasta do cliente no Google Drive (ex.: pegar a procuração assinada no ZapSign)">' + rpI('pasta') + 'Pasta do Drive</a>' : '') + '</div></div></div>';
       }).join('');
       var tipos = Object.keys(PIX_TIPOS).map(function(k){ return '<option value="' + k + '"' + (k === rp.tipo ? ' selected' : '') + '>' + PIX_TIPOS[k] + '</option>'; }).join('');
       var rec = '<div class="rp-seg" role="group" aria-label="Como vai receber"><button type="button" data-rp-forma="pix" aria-pressed="' + (rp.forma === 'pix') + '">' + rpI('pix') + 'Pix</button><button type="button" data-rp-forma="dinheiro" aria-pressed="' + (rp.forma === 'dinheiro') + '">' + rpI('cash') + 'Dinheiro em mãos</button></div>' +
@@ -6367,6 +6421,8 @@ button.chip.pend.fa-rp:hover{filter:brightness(.95)}
       if (t.closest('[data-rp-editar]')){ rp.editar = true; rpPintar(); return; }
       if ((b = t.closest('[data-rp-copiar]'))){ var v = b.dataset.rpCopiar; copiarTexto(v).then(function(){ toast('Copiado: ' + v); }, function(){ toast('Não deu para copiar.'); }); return; }
       if ((b = t.closest('[data-rp-tira]'))){ (rp.arq[b.dataset.rpTira] || []).forEach(function(x){ if (x.url) URL.revokeObjectURL(x.url); }); delete rp.arq[b.dataset.rpTira]; rpPintar(); return; }
+      if ((b = t.closest('[data-rp-pdf]'))){ var pp = (rp.arq[b.dataset.rpPdf] || []).filter(function(x){ return x.pdf; })[0]; if (pp){ if (!pp.url) pp.url = URL.createObjectURL(pp.file); window.open(pp.url, '_blank', 'noopener'); } return; }
+      if ((b = t.closest('[data-rp-ver]'))){ var kv = b.dataset.rpVer, dv = RP_DOCS.filter(function(d){ return d[0] === kv; })[0]; verImagens((rp.arq[kv] || []).filter(function(x){ return !x.pdf; }).map(function(x){ return x.url; }), 0, dv ? dv[1] : ''); return; }
       if ((b = t.closest('[data-rp-aj]'))){ rpAjustar(b.dataset.rpAj, (rp.arq[b.dataset.rpAj] || []).map(function(x, n){ return x.pdf ? -1 : n; }).filter(function(n){ return n >= 0; })); return; }
       if ((b = t.closest('[data-rp-anexar]'))){
         if (rp.enviando) return;
