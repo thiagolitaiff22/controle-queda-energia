@@ -3021,6 +3021,17 @@ body,#app,#app .main{background:var(--bg)!important}
 .mes-grupos i.mg{width:7px;height:7px;border-radius:50%;display:inline-block}.mes-grupos i.mg.lib{background:var(--green)}.mes-grupos i.mg.perm{background:var(--amber)}
 .fn-meio.al-pills{display:flex;flex-wrap:wrap;gap:6px}
 @media (max-width:1300px){ .mes-row{grid-template-columns:44px 36px minmax(170px,1fr) 270px minmax(160px,1fr) 280px!important;gap:12px} .mes-row .fn-p{width:58px} .mes-row .fn-l{width:46px;margin:10px -22px 0} }
+
+/* balão do mês com as 3 páginas de controle */
+.am-mes2{cursor:default}.am-mes2:hover{transform:none}
+.am-irs{display:flex;flex-direction:column;margin-top:14px;border-top:1px solid var(--line)}
+.am-ir{display:flex;align-items:center;gap:10px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:var(--ink);padding:11px 4px;cursor:pointer;text-align:left;border-radius:0}
+.am-ir:last-child{border-bottom:0}.am-ir:hover{background:var(--hover)}
+.am-ir svg{width:17px;height:17px;color:var(--ink-3);flex:none}.am-ir b{font-weight:600;font-size:14px;white-space:nowrap}.am-ir span{text-align:right}
+.am-ir span{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--ink-3)}.am-ir span.w{color:var(--amber)}.am-ir span.ok{color:var(--green)}
+.am-ir em{font-style:normal;color:var(--ink-3);font-size:18px;line-height:1}
+.fn-ph-mes{font-weight:500;color:var(--ink-3)}
+.fn-pgs small.w{color:var(--amber);font-weight:700}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -8308,8 +8319,8 @@ body,#app,#app .main{background:var(--bg)!important}
   /* ---------- Audiências: Pauta (PROJUDI) · Contestações · Resultados ---------- */
   var amRen = {};  // filtros de renovação do Financeiro (balões combináveis)
   var AVULSOS = null;
-  var finGlobal = false, finMes = '', amRes = ''; // 12/12: Financeiro fica dentro de cada audiência (sem card próprio no menu)
-  var audModo = 'meses', pautaAberta = {}, audMes = '', audDia = '', audEtapa = finGlobal ? 'fin' : 'aviso', amGrupo = '', amFin = 'apagar', amFila = '', amForma = '', amQ = '', amSoLista = false, amQT = 0;
+  var finGlobal = false, finMes = '', amRes = '', audPg0 = null; try { audPg0 = JSON.parse(sessionStorage.getItem('qe-aud-pg') || 'null'); } catch(e){} // 12/12: Financeiro fica dentro de cada audiência (sem card próprio no menu)
+  var audModo = 'meses', pautaAberta = {}, audMes = (audPg0 && audPg0.mes) || '', audDia = '', audEtapa = (audPg0 && audPg0.et) || 'aviso', amGrupo = '', amFin = 'apagar', amFila = '', amForma = '', amQ = '', amSoLista = false, amQT = 0;
   function pintarAudModo(){
     var v = state.view === 't' ? 'ct' : state.view === 'c' ? 'av' : audModo;
     Array.prototype.forEach.call(document.querySelectorAll('.aud-sub [data-aus]'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.aus === v)); });
@@ -8327,7 +8338,7 @@ body,#app,#app .main{background:var(--bg)!important}
       audModo = b.dataset.aus; showTab('h'); renderAud();
     });
   });
-  $('tab-aud').addEventListener('click', function(){ finGlobal = false; if (audEtapa === 'fin') audEtapa = 'aviso'; audModo = 'meses'; audMes = ''; audDia = ''; pintarAudModo(); renderAud(); });
+  $('tab-aud').addEventListener('click', function(){ try { sessionStorage.removeItem('qe-aud-pg'); } catch(e){} finGlobal = false; if (audEtapa === 'fin') audEtapa = 'aviso'; audModo = 'meses'; audMes = ''; audDia = ''; pintarAudModo(); renderAud(); });
   // Financeiro: card próprio no menu, com todas as audiências juntas (o mês vira filtro). Usa a mesma tela de Audiências.
   function abrirFinanceiro(mes){ finGlobal = true; finMes = mes || ''; audEtapa = 'fin'; audModo = 'meses'; amFila = ''; amFilaAuto = true; amForma = ''; amQ = ''; showTab('h'); renderAud(); window.scrollTo({ top: 0 }); }
   $('tab-financ').addEventListener('click', function(){ abrirFinanceiro(''); });
@@ -8364,7 +8375,7 @@ body,#app,#app .main{background:var(--bg)!important}
       box.innerHTML = '<div class="card list">' + AM_HEAD + (ach.length ? ach.map(function(r, i){ return amLinha(r, i + 1, true); }).join('') : '<div class="am-vazio">Nenhum cliente com audiência encontrado.</div>') + '</div>';
       return;
     }
-    if (audMes && !g[audMes]) audMes = '';
+    if (audMes && !g[audMes]){ if (!rows.length) return; audMes = ''; }
     if (finMes && !g[finMes]) finMes = '';
     if (finGlobal) audEtapa = 'fin'; else if (audEtapa === 'contest') audEtapa = 'res';
     $('view-aud').classList.toggle('am-dentro', finGlobal || (!!audMes && !(q || qd.length >= 3)));
@@ -8384,9 +8395,13 @@ body,#app,#app .main{background:var(--bg)!important}
         if (falt) tags += '<span class="cad-sit crit">' + falt + (falt === 1 ? ' faltou' : ' faltaram') + '</span>';
         var aPg = rs.filter(function(r){ return resAud(r) === 'procedente' && !(r.repasse && r.repasse.data); }).length;
         if (aPg) tags += '<span class="cad-sit">' + aPg + ' a pagar</span>';
-        return '<button type="button" class="am-mes' + (fut.length && !pas ? ' futuro' : '') + '" data-am-mes="' + k + '"><h3>' + nomeMes(k) + '</h3><span class="am-q tnum">' + rs.length + '</span>' +
+        var procM = rs.filter(function(r){ return resAud(r) === 'procedente'; }), pagM = procM.filter(function(r){ return r.repasse && r.repasse.data; }).length;
+        var ir = function(et, ic, t, st, tom){ return '<button type="button" class="am-ir" data-am-mes="' + k + '" data-am-ir="' + et + '"><svg class="i"><use href="#' + ic + '"/></svg><b>' + t + '</b><span class="' + tom + '">' + st + '</span><em>›</em></button>'; };
+        return '<div class="am-mes am-mes2' + (fut.length && !pas ? ' futuro' : '') + '"><h3>' + nomeMes(k) + '</h3><span class="am-q tnum">' + rs.length + '</span>' +
           '<span class="am-d">clientes · ' + dl.length + (dl.length === 1 ? ' dia de audiência (' + d1 + ')' : ' dias de audiência (' + d1 + ' a ' + d2 + ')') + '</span>' +
-          '<span class="am-tags">' + tags + '</span><span class="am-bar"><i style="width:' + pct + '%"></i></span></button>';
+          '<div class="am-irs">' + ir('aviso', 'i-users', 'Aviso', aAvisar ? aAvisar + ' a avisar' : fut.length ? 'todos avisados' : 'concluído', aAvisar ? 'w' : 'ok') +
+            ir('res', 'i-scale', 'Audiência e resultado', !pas ? 'ainda não aconteceu' : semRes ? semRes + ' sem resultado' : 'todos lançados', semRes ? 'w' : pas ? 'ok' : '') +
+            (isAdmin() ? ir('fin', 'i-cash', 'Financeiro', !procM.length ? 'nenhum procedente' : procM.length - pagM ? (procM.length - pagM) + ' a pagar' : 'todos pagos', procM.length - pagM ? 'w' : procM.length ? 'ok' : '') : '') + '</div></div>';
       }).join('') + '</div>';
       return;
     }
@@ -8569,6 +8584,7 @@ body,#app,#app .main{background:var(--bg)!important}
   function mesCard(attr, on, ic, t, v, sub, tom){ return '<button type="button" class="fn-cn' + (on ? ' on' : '') + '" ' + attr + '><span class="fn-ic ' + (tom || '') + '"><svg class="i"><use href="#' + ic + '"/></svg></span><span><small>' + t + '</small><b class="tnum ' + (tom || '') + '">' + v + '</b><em>' + sub + '</em></span></button>'; }
   var amAv = '';
   function renderMesNovo(box, rs){
+    try { sessionStorage.setItem('qe-aud-pg', JSON.stringify({ mes: audMes, et: audEtapa })); } catch(e){}
     var cont = {}; rs.forEach(function(r){ var d = r.audData.slice(0, 10); cont[d] = (cont[d] || 0) + 1; });
     var dias = Object.keys(cont).sort();
     if (audDia && !cont[audDia]) audDia = '';
@@ -8585,10 +8601,11 @@ body,#app,#app .main{background:var(--bg)!important}
       ['fin', '3', 'Financeiro', pagos + ' de ' + proc.length + ' pagos', !proc.length ? 'nenhum procedente' : aPagar ? aPagar + ' a pagar' : 'todos pagos', aPagar ? 'w' : proc.length ? 'ok' : '']
     ].filter(function(x){ return x[0] !== 'fin' || isAdmin(); });
     var d1 = fmtDate(dias[0]).slice(0, 5), d2 = fmtDate(dias[dias.length - 1]).slice(0, 5);
-    var topo = pagDupBanner() + '<div class="fn-ph"><div><button type="button" class="am-volta" data-am-volta>‹ Todas as audiências</button><h2>Audiência de ' + nomeMes(audMes) + '</h2><p>' + rs.length + ' clientes · ' + dias.length + (dias.length === 1 ? ' dia de audiência (' + d1 + ')' : ' dias de audiência (' + d1 + ' a ' + d2 + ')') + '</p></div>' +
-        '<div class="fn-ph-ac"><div class="fn-seg"><button type="button" data-am-dia="" aria-pressed="' + !audDia + '">Todos os dias</button>' + dias.map(function(d){ return '<button type="button" class="tnum" data-am-dia="' + d + '" aria-pressed="' + (audDia === d) + '">' + fmtDate(d).slice(0, 5) + ' <small>' + cont[d] + '</small></button>'; }).join('') + '</div></div></div>' +
-      '<div class="mes-setas">' + SET.map(function(x){ return '<button type="button" class="mes-seta' + (audEtapa === x[0] ? ' on' : '') + (x[5] === 'ok' ? ' ok' : '') + '" data-am-et="' + x[0] + '"><span class="ms-n">' + (x[5] === 'ok' ? '✓' : x[1]) + '</span><span class="ms-t"><b>' + x[2] + '</b><small>' + x[3] + '</small></span><span class="ms-s ' + x[5] + '">' + x[4] + '</span></button>'; }).join('') + '</div>';
-    if (audEtapa === 'fin'){ renderFinNovo(box, doDia, null, null, { topo: topo }); return; }
+    var etA2 = SET.filter(function(x){ return x[0] === audEtapa; })[0];
+    var topo = pagDupBanner() + '<div class="fn-ph"><div><button type="button" class="am-volta" data-am-volta>‹ Audiências</button><h2>' + etA2[2] + ' <span class="fn-ph-mes">· ' + nomeMes(audMes) + '</span></h2><p>' + etA2[3] + ' · ' + etA2[4] + ' · ' + rs.length + ' clientes, ' + dias.length + (dias.length === 1 ? ' dia de audiência (' + d1 + ')' : ' dias de audiência (' + d1 + ' a ' + d2 + ')') + '</p></div>' +
+        '<div class="fn-ph-ac"><div class="fn-seg fn-pgs" role="tablist" aria-label="Páginas desta audiência">' + SET.map(function(x){ return '<button type="button" role="tab" data-am-et="' + x[0] + '" aria-selected="' + (audEtapa === x[0]) + '">' + x[2].replace('Audiência e resultado', 'Resultado') + (x[5] === 'w' ? ' <small class="w">' + x[4].split(' ')[0] + '</small>' : '') + '</button>'; }).join('') + '</div></div></div>';
+    var diasSeg = dias.length > 1 ? '<div class="fn-seg"><button type="button" data-am-dia="" aria-pressed="' + !audDia + '">Todos os dias</button>' + dias.map(function(d){ return '<button type="button" class="tnum" data-am-dia="' + d + '" aria-pressed="' + (audDia === d) + '">' + fmtDate(d).slice(0, 5) + ' <small>' + cont[d] + '</small></button>'; }).join('') + '</div>' : '';
+    if (audEtapa === 'fin'){ renderFinNovo(box, doDia, null, null, { topo: topo, dias: diasSeg }); return; }
     var cards = '', barra = '', grupos = [], acoes = '', lista;
     var porDia = function(l){ var pd = {}; l.forEach(function(r){ var d = r.audData.slice(0, 10); (pd[d] = pd[d] || []).push(r); }); return Object.keys(pd).sort().map(function(d){ return [d, pd[d].sort(amOrdem)]; }); };
     var linha;
@@ -8632,7 +8649,7 @@ body,#app,#app .main{background:var(--bg)!important}
     var listaViva = amSoLista && box.querySelector('.fn-corpo');
     if (listaViva){ listaViva.innerHTML = corpo; return; }
     var et = SET.filter(function(x){ return x[0] === audEtapa; })[0];
-    box.innerHTML = topo + '<div class="fn-etapa-h"><div><h3>' + et[2] + '</h3><p>' + et[3] + ' · ' + et[4] + '</p></div><div class="fn-ph-ac"><div class="search fn-busca"><svg class="i"><use href="#i-search"/></svg><input type="search" data-am-busca placeholder="Buscar cliente (nome, CPF ou processo)" value="' + esc(amQ) + '"></div>' + acoes + '</div></div>' +
+    box.innerHTML = topo + '<div class="fn-etapa-h"><div>' + diasSeg + '</div><div class="fn-ph-ac"><div class="search fn-busca"><svg class="i"><use href="#i-search"/></svg><input type="search" data-am-busca placeholder="Buscar cliente (nome, CPF ou processo)" value="' + esc(amQ) + '"></div>' + acoes + '</div></div>' +
       '<div class="fn-cards' + (audEtapa === 'aviso' ? ' c4' : '') + '">' + cards + '</div>' + (barra ? '<div class="fn-bar">' + barra + '</div>' : '') + '<div class="fn-corpo">' + corpo + '</div>';
   }
   /* Financeiro no padrão do BI do escritório (tela Fechamentos): 5 cartões, uma linha de abas e busca,
@@ -8706,7 +8723,7 @@ body,#app,#app .main{background:var(--bg)!important}
     if (listaViva){ listaViva.innerHTML = corpo; return; }
     var card = function(k, ic, t, v, sub, tom){ return '<button type="button" class="fn-cn' + (amFila === k ? ' on' : '') + '" data-fn-tab="' + k + '"><span class="fn-ic ' + (tom || '') + '"><svg class="i"><use href="#' + ic + '"/></svg></span><span><small>' + t + '</small><b class="tnum ' + (tom || '') + '">' + v + '</b><em>' + sub + '</em></span></button>'; };
     var mesesFin = opt ? [] : ks.filter(function(k){ return g[k].some(function(r){ return resAud(r) === 'procedente'; }); });
-    var h = (opt ? opt.topo + '<div class="fn-etapa-h"><div><h3>Financeiro</h3><p>Indenização dos procedentes desta audiência · ' + tot + ' clientes · ' + pct + '% pagos</p></div><div class="fn-ph-ac"><div class="search fn-busca"><svg class="i"><use href="#i-search"/></svg><input type="search" data-am-busca placeholder="Buscar cliente (nome, CPF ou processo)" value="' + esc(amQ) + '"></div><span class="fn-dr"></span></div></div>' : pagDupBanner() + '<div class="fn-ph"><div><h2>Financeiro</h2><p>Indenização dos procedentes · ' + tot + ' clientes · ' + pct + '% pagos · ' + (finMes ? 'audiências de ' + nomeMes(finMes) : 'todas as audiências') + '</p></div><div class="fn-ph-ac"><div class="search fn-busca"><svg class="i"><use href="#i-search"/></svg><input type="search" data-am-busca placeholder="Buscar cliente (nome, CPF ou processo)" value="' + esc(amQ) + '"></div><div class="fn-seg">' +
+    var h = (opt ? opt.topo + '<div class="fn-etapa-h"><div>' + (opt.dias || '') + '</div><div class="fn-ph-ac"><div class="search fn-busca"><svg class="i"><use href="#i-search"/></svg><input type="search" data-am-busca placeholder="Buscar cliente (nome, CPF ou processo)" value="' + esc(amQ) + '"></div><span class="fn-dr"></span></div></div>' : pagDupBanner() + '<div class="fn-ph"><div><h2>Financeiro</h2><p>Indenização dos procedentes · ' + tot + ' clientes · ' + pct + '% pagos · ' + (finMes ? 'audiências de ' + nomeMes(finMes) : 'todas as audiências') + '</p></div><div class="fn-ph-ac"><div class="search fn-busca"><svg class="i"><use href="#i-search"/></svg><input type="search" data-am-busca placeholder="Buscar cliente (nome, CPF ou processo)" value="' + esc(amQ) + '"></div><div class="fn-seg">' +
         '<button type="button" data-fin-mes="" aria-pressed="' + !finMes + '">Todas</button>' + mesesFin.map(function(k){ return '<button type="button" data-fin-mes="' + k + '" aria-pressed="' + (finMes === k) + '">' + MESES_N[+k.slice(5, 7) - 1] + '</button>'; }).join('') + '</div><span class="fn-dr"></span></div></div>') +
       '<div class="fn-cards">' +
         card('pagar', 'i-wallet', 'Pagar já', nT.pagar, 'docs OK + Pix ou dinheiro · ' + brl(sT.pagar), nT.pagar ? 'g' : '') +
@@ -8975,7 +8992,7 @@ body,#app,#app .main{background:var(--bg)!important}
   function amAud(r){ return '<span class="tnum">' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + (r.audHora ? ' · ' + esc(r.audHora) : '') + '</span>' + (r.online ? ' <span class="pt-tag">online</span>' : ''); }
   $('au-pauta').addEventListener('click', function(e){
     if (audModo !== 'meses') return;
-    var m = e.target.closest('[data-am-mes]'); if (m){ audMes = m.dataset.amMes; audDia = ''; amGrupo = ''; amRes = ''; amAv = ''; amQ = ''; amFila = ''; amFilaAuto = true; amForma = ''; var rsM = audMesRows().filter(function(x){ return x.audData.slice(0, 7) === audMes; }); audEtapa = rsM.some(function(x){ return !jaRealizada(x) && !x.avisado; }) ? 'aviso' : rsM.some(function(x){ return jaRealizada(x) && !resAud(x); }) || !isAdmin() ? 'res' : 'fin'; renderAudMeses(); window.scrollTo({ top: 0 }); return; }
+    var m = e.target.closest('[data-am-mes]'); if (m){ audMes = m.dataset.amMes; audDia = ''; amGrupo = ''; amRes = ''; amAv = ''; amQ = ''; amFila = ''; amFilaAuto = true; amForma = ''; var rsM = audMesRows().filter(function(x){ return x.audData.slice(0, 7) === audMes; }); audEtapa = m.dataset.amIr ? m.dataset.amIr : rsM.some(function(x){ return !jaRealizada(x) && !x.avisado; }) ? 'aviso' : rsM.some(function(x){ return jaRealizada(x) && !resAud(x); }) || !isAdmin() ? 'res' : 'fin'; renderAudMeses(); window.scrollTo({ top: 0 }); return; }
     var et = e.target.closest('[data-am-et]'); if (et){ audEtapa = et.dataset.amEt; amGrupo = ''; amRes = ''; amAv = ''; amQ = ''; amFila = ''; amFilaAuto = true; amForma = ''; renderAudMeses(); return; }
     var gr = e.target.closest('[data-am-gr]'); if (gr){ amGrupo = gr.dataset.amGr; renderAudMeses(); return; }
     var av = e.target.closest('[data-am-av]'); if (av){ amAv = amAv === av.dataset.amAv ? '' : av.dataset.amAv; renderAudMeses(); return; }
@@ -9000,7 +9017,7 @@ body,#app,#app .main{background:var(--bg)!important}
     var fo = e.target.closest('[data-fin-forma]'); if (fo){ amForma = fo.dataset.finForma; renderAudMeses(); return; }
     var ff = e.target.closest('[data-fin-fila]'); if (ff){ amFila = amFila === ff.dataset.finFila ? '' : ff.dataset.finFila; renderAudMeses(); return; }
     if (audAcao(e)) return;
-    if (e.target.closest('[data-am-volta]')){ audMes = ''; audDia = ''; renderAudMeses(); return; }
+    if (e.target.closest('[data-am-volta]')){ audMes = ''; audDia = ''; try { sessionStorage.removeItem('qe-aud-pg'); } catch(e2){} renderAudMeses(); return; }
     var d = e.target.closest('[data-am-dia]'); if (d){ audDia = d.dataset.amDia; renderAudMeses(); return; }
     // clicar na linha do cliente (fora de botões/campos) abre a ficha do cliente
     var lin = e.target.closest('.am-list .am-row:not(.am-head), .am-list .am-frow');
@@ -9763,7 +9780,7 @@ body,#app,#app .main{background:var(--bg)!important}
     f: ['Financeiro', 'Depois da audiência: condenações, previsão de pagamento, honorários e repasse'],
     r: ['Nova ação', 'Base de todos os clientes protocolados · quando cada um pode entrar com a nova ação (5 meses depois do protocolo)'],
     t: ['Audiências', 'Contestações: teses da Âmbar e resultado de cada cliente das audiências a lançar'],
-    h: ['Audiências', 'Pauta marcada no PROJUDI, avisos e resultados · pagamentos ficam no Financeiro'],
+    h: ['Audiências', 'Cada audiência tem as suas páginas: aviso, resultado e financeiro'],
     e: ['Configurações', 'Equipe e prospectadores'],
     i: ['Integrações', 'LiderHub, tribunal, IA, Asaas, cadastro pelo celular e avisos automáticos']
   };
