@@ -3147,7 +3147,8 @@ body,#app,#app .main{background:var(--bg)!important}
 .proc-pe em{font-style:normal;color:var(--blue)}
 @media (max-width:1100px){ .proc-grid{grid-template-columns:1fr;gap:12px} .proc-seta{display:none} }
 /* ===== Renovar e pagar (Financeiro · Modelo 1 "Mesa de renovação", 12/12) ===== */
-.fa-rp{cursor:pointer;border:0;font:inherit}
+.fa-rp{cursor:pointer;border:0;font-family:inherit;line-height:inherit}
+.fa-mks{overflow:hidden}
 .fa-mk.fa-rp{display:inline-flex;align-items:center;gap:6px}
 .fa-mk.n.fa-rp{background:var(--soft);color:var(--ink-2)}
 .fa-mk.n.fa-rp:hover{background:var(--ink);color:var(--panel)}
@@ -9152,7 +9153,7 @@ button.chip.pend.fa-rp:hover{filter:brightness(.95)}
       return '<div class="fa-mks"><span class="fa-mk ren" title="Já entrou com a nova ação">✓ Renovou</span>' + m(x.proc, 'Procuração', x.proc ? 'Procuração atualizada' : 'Pendente procuração atualizada') + m(x.luz, 'Talão', x.luz ? 'Talão atualizado' : 'Pendente talão de luz') + '</div>';
     }
     if (r.naoRenova) return '<div class="fa-mks"><span class="fa-mk x" title="' + esc(r.naoRenovaMotivo || 'sem motivo') + '">Não quis renovar</span><button type="button" class="fn-link" data-am-nren="' + esc(r.id) + '">alterar</button></div>';
-    return '<div class="fa-mks">' + (possivelNova(r) ? '<button type="button" class="tag-renov tag-poss" data-poss-renov="' + esc(possivelNova(r).id) + '" title="Há um cadastro novo com o mesmo nome e outro CPF. Clique para conferir.">Possível renovação?</button>' : '<button type="button" class="fa-mk n fa-rp" data-rp-abrir="' + esc(r.id) + '" title="Renovar agora: anexar procuração e talão, informar o Pix e pagar">Ainda não renovou<span class="fa-rp-go">Renovar ›</span></button>') + '<button type="button" class="fn-link" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar e informar o motivo">não quis renovar</button></div>';
+    return '<div class="fa-mks">' + (possivelNova(r) ? '<button type="button" class="tag-renov tag-poss" data-poss-renov="' + esc(possivelNova(r).id) + '" title="Há um cadastro novo com o mesmo nome e outro CPF. Clique para conferir.">Possível renovação?</button>' : '<button type="button" class="fa-mk n fa-rp" data-rp-abrir="' + esc(r.id) + '" title="Renovar agora: anexar procuração e talão, informar o Pix e pagar">Ainda não renovou<span class="fa-rp-go">Renovar ›</span></button>') + '<button type="button" class="fn-link" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar e informar o motivo">não quis</button></div>';
   }
   function faPixCurto(r){
     if (emDinheiro(r)) return '<div class="fa-pxc" data-am-pix="' + esc(r.id) + '" title="Trocar a forma de receber"><span class="t">Receber em</span><b>Dinheiro em mãos</b></div>';
@@ -9176,9 +9177,10 @@ button.chip.pend.fa-rp:hover{filter:brightness(.95)}
     ['docs', 'Falta documento', 'renovou, falta procuração ou talão atualizado'],
     ['pend', 'Pendências', 'não pagar até resolver'],
     ['nren', 'Não renovou', 'ainda sem a nova ação ou não quis renovar'],
-    ['pagos', 'Pagos', 'do mais recente para o mais antigo']
+    ['pagos', 'Pagos', 'do mais recente para o mais antigo'],
+    ['pdoc', 'Pagos com documento pendente', 'já receberam; falta arrumar a documentação da renovação', 'Pagos · docs pendentes']
   ];
-  var FA_COR = { pagos: 'var(--green)', pagar: 'var(--ink)', semforma: 'var(--amber)', docs: 'hsl(42 92% 72%)', pend: 'var(--red)', nren: 'hsl(215 14% 78%)' };
+  var FA_COR = { pagos: 'var(--green)', pagar: 'var(--ink)', semforma: 'var(--amber)', docs: 'hsl(42 92% 72%)', pend: 'var(--red)', nren: 'hsl(215 14% 78%)', pdoc: 'hsl(152 35% 62%)' };
   // pago, mas a renovação ainda não tem procuração e talão atualizados (ou não renovou e não disse que não quer)
   function faPagoDocPend(r){ return fnPago(r) && !r.naoRenova && !renovOk(r); }
   function renderFinAud(box, rows, opt){
@@ -9186,7 +9188,7 @@ button.chip.pend.fa-rp:hover{filter:brightness(.95)}
     var base = rows.filter(function(r){ return resAud(r) === 'procedente'; }).filter(finNoPeriodo);
     var N = base.length, nT = {}, sT = {};
     FA_SEC.forEach(function(t){ nT[t[0]] = 0; sT[t[0]] = 0; });
-    base.forEach(function(r){ var k = fnFila(r); nT[k]++; sT[k] += fnVal(r); });
+    base.forEach(function(r){ var k = fnFila(r); nT[k]++; sT[k] += fnVal(r); if (faPagoDocPend(r)){ nT.pdoc++; sT.pdoc += fnVal(r); } });
     var buscando = !!String(amQ || '').trim(), lista = base;
     if (buscando){ var qq = norm(amQ.trim()), qn = digits(amQ); lista = base.filter(function(r){ return norm(r.nome).indexOf(qq) >= 0 || (qn.length >= 3 && (digits(r.cpf).indexOf(qn) >= 0 || digits(r.processo).indexOf(qn) >= 0)); }); }
     var hoje = iso(new Date());
@@ -9199,9 +9201,7 @@ button.chip.pend.fa-rp:hover{filter:brightness(.95)}
     var faPagosPend = function(jp){ var com = jp.filter(jaRenovou), sem = jp.filter(function(r){ return !jaRenovou(r); });
       return sub('Já pagos · renovação sem documento', 'falta procuração ou talão atualizado na renovação', com, 'docs') + sub('Já pagos · ainda não renovaram', 'receberam sem a nova ação: renovar e anexar os documentos', sem, 'docs'); };
     var secoes = FA_SEC.map(function(t){
-      var k = t[0], l = lista.filter(function(r){ return fnFila(r) === k; });
-      if (k === 'docs' && !l.length && lista.some(faPagoDocPend)){ var jp0 = lista.filter(faPagoDocPend).sort(porAud), ab0 = buscando || faAberto[k] !== false;
-        return '<section class="fa-sec" id="fa-docs"><div class="fa-sh"><i style="background:' + FA_COR[k] + '"></i><h3>' + t[1] + '</h3><small>' + nCli(jp0.length) + ' já pagos · renovação sem procuração ou talão atualizado</small><span class="fa-ln"></span>' + (buscando ? '' : '<button type="button" class="fn-link" data-fa-abre="docs">' + (ab0 ? 'Esconder' : 'Mostrar') + '</button>') + '</div>' + (ab0 ? faPagosPend(jp0) : '') + '</section>'; }
+      var k = t[0], l = k === 'pdoc' ? lista.filter(faPagoDocPend) : lista.filter(function(r){ return fnFila(r) === k; });
       if (!l.length && (buscando || k === 'pend')) return '';
       if (!l.length) return '<section class="fa-sec vazia" id="fa-' + k + '"><div class="fa-sh"><i style="background:' + FA_COR[k] + '"></i><h3>' + t[1] + '</h3><small>ninguém agora</small><span class="fa-ln"></span></div></section>';
       var aberto = buscando || faAberto[k] !== false, corpo = '';
@@ -9220,8 +9220,9 @@ button.chip.pend.fa-rp:hover{filter:brightness(.95)}
         corpo = sub('Ainda não renovou', 'renovar e pagar', ainda, k) + sub('Não quis renovar', 'com o motivo', nq, k);
       } else if (k === 'docs'){
         // documento pendente da renovação: não pagos (pagar depois de arrumar) e já pagos (arrumar a pasta)
-        var jp = lista.filter(faPagoDocPend).sort(porAud);
-        corpo = (jp.length ? sub('Não pagos', 'arrumar o documento e pagar', l.sort(porAud), k) + faPagosPend(jp) : linhas(l.sort(porAud), k));
+        corpo = linhas(l.sort(porAud), k);
+      } else if (k === 'pdoc'){
+        corpo = faPagosPend(l.sort(porAud));
       } else corpo = linhas(l.sort(porAud), k);
       return '<section class="fa-sec' + (k === 'pend' ? ' r' : '') + '" id="fa-' + k + '"><div class="fa-sh"><i style="background:' + FA_COR[k] + '"></i><h3>' + t[1] + '</h3><small>' + nCli(l.length) + ' · ' + brl(soma(l)) + ' · ' + t[2] + '</small><span class="fa-ln"></span>' +
         (buscando ? '' : '<button type="button" class="fn-link" data-fa-abre="' + k + '">' + (aberto ? 'Esconder' : 'Mostrar') + '</button>') + '</div>' + (aberto ? corpo : '') + '</section>';
@@ -9248,7 +9249,7 @@ button.chip.pend.fa-rp:hover{filter:brightness(.95)}
     var resumo = '<button type="button" class="fa-resumo" data-fa-recolhe="0" title="Mostrar os gráficos">' + mini + '<b class="tnum">' + pct + '% pagos</b>' +
       '<span class="fa-rfl">' + E.map(function(e, i){ return (i ? '<i>›</i>' : '') + '<span>' + e[0] + ' <b class="tnum">' + e[1] + '</b></span>'; }).join('') + '</span>' +
       '<span class="fa-rtot">Pago <b class="tnum">' + brl(sT.pagos) + '</b> · Falta <b class="tnum fa-w">' + brl(soma(base) - sT.pagos) + '</b></span><span class="fa-rabre">Mostrar gráficos ▾</span></button>';
-    var atalhos = '<div class="fn-seg fa-ir" role="navigation" aria-label="Ir para">' + FA_SEC.filter(function(t){ return t[0] !== 'pend' || nT.pend; }).map(function(t){ return '<button type="button" data-fa-ir="' + t[0] + '" class="' + (t[0] === 'pend' ? 'r' : '') + '">' + t[1] + ' <small class="tnum">' + nT[t[0]] + '</small></button>'; }).join('') + '</div>';
+    var atalhos = '<div class="fn-seg fa-ir" role="navigation" aria-label="Ir para">' + FA_SEC.filter(function(t){ return t[0] !== 'pend' || nT.pend; }).map(function(t){ return '<button type="button" data-fa-ir="' + t[0] + '" class="' + (t[0] === 'pend' ? 'r' : '') + '">' + (t[3] || t[1]) + ' <small class="tnum">' + nT[t[0]] + '</small></button>'; }).join('') + '</div>';
     var modoSeg = '<div class="fn-seg" role="tablist" aria-label="Como mostrar a lista">' + [['compacta', 'Compacta'], ['detalhada', 'Detalhada']].map(function(o){ return '<button type="button" role="tab" data-fa-modo="' + o[0] + '" aria-selected="' + (faModo === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
     box.innerHTML = opt.topo + '<div class="fn-etapa-h"><div>' + (opt.dias || '') + '</div><div class="fn-ph-ac"><span class="fn-dr"></span></div></div>' +
       (faRecolhido ? resumo : '<div class="fa-top">' + rosca + fluxo + '<button type="button" class="fa-recolher" data-fa-recolhe="1" title="Recolher os gráficos para ver a lista mais perto">Recolher ▴</button></div>') +
