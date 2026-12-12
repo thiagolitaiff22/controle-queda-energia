@@ -3032,6 +3032,23 @@ body,#app,#app .main{background:var(--bg)!important}
 .am-ir em{font-style:normal;color:var(--ink-3);font-size:18px;line-height:1}
 .fn-ph-mes{font-weight:500;color:var(--ink-3)}
 .fn-pgs small.w{color:var(--amber);font-weight:700}
+
+/* procedimento da audiência: as 3 etapas lado a lado; clicar abre a página da etapa */
+.proc-grid{display:grid;grid-template-columns:1fr 28px 1fr 28px 1fr;align-items:stretch;margin-top:8px}
+.proc-seta{display:grid;place-items:center;color:var(--ink-3);font-size:26px}
+.proc-card{display:flex;flex-direction:column;gap:10px;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}
+.proc-card:hover{border-color:var(--ink-3);box-shadow:0 10px 30px -16px rgba(0,0,0,.35);transform:translateY(-1px)}
+.proc-top{display:flex;align-items:center;justify-content:space-between}
+.proc-n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--soft);color:var(--ink)}
+.proc-card.ok .proc-n{background:var(--green);color:#fff}.proc-card.pend .proc-n{background:var(--amber-soft);color:var(--amber)}
+.proc-ic{width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--ink-3)}
+.proc-card h3{margin:4px 0 0;font-size:19px;font-weight:700}.proc-card p{margin:0;font-size:13px;color:var(--ink-3);line-height:1.45;min-height:38px}
+.proc-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.proc-nums span{display:flex;flex-direction:column}.proc-nums b{font-size:20px;font-weight:700}.proc-nums b.w{color:var(--amber)}.proc-nums b.ok{color:var(--green)}.proc-nums b.r{color:var(--red)}.proc-nums small{font-size:12px;color:var(--ink-3)}
+.proc-bar{height:6px;border-radius:6px;background:var(--soft);overflow:hidden}.proc-bar i{display:block;height:100%;background:var(--green);border-radius:6px}
+.proc-pe{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600}.proc-pe .w{color:var(--amber)}.proc-pe .ok{color:var(--green)}.proc-pe span{color:var(--ink-3)}
+.proc-pe em{font-style:normal;color:var(--blue)}
+@media (max-width:1100px){ .proc-grid{grid-template-columns:1fr;gap:12px} .proc-seta{display:none} }
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -8320,7 +8337,7 @@ body,#app,#app .main{background:var(--bg)!important}
   var amRen = {};  // filtros de renovação do Financeiro (balões combináveis)
   var AVULSOS = null;
   var finGlobal = false, finMes = '', amRes = '', audPg0 = null; try { audPg0 = JSON.parse(sessionStorage.getItem('qe-aud-pg') || 'null'); } catch(e){} // 12/12: Financeiro fica dentro de cada audiência (sem card próprio no menu)
-  var audModo = 'meses', pautaAberta = {}, audMes = (audPg0 && audPg0.mes) || '', audDia = '', audEtapa = (audPg0 && audPg0.et) || 'aviso', amGrupo = '', amFin = 'apagar', amFila = '', amForma = '', amQ = '', amSoLista = false, amQT = 0;
+  var audModo = 'meses', pautaAberta = {}, audMes = (audPg0 && audPg0.mes) || '', audDia = '', audEtapa = audPg0 ? (audPg0.et || '') : 'aviso', amGrupo = '', amFin = 'apagar', amFila = '', amForma = '', amQ = '', amSoLista = false, amQT = 0;
   function pintarAudModo(){
     var v = state.view === 't' ? 'ct' : state.view === 'c' ? 'av' : audModo;
     Array.prototype.forEach.call(document.querySelectorAll('.aud-sub [data-aus]'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.aus === v)); });
@@ -8395,13 +8412,10 @@ body,#app,#app .main{background:var(--bg)!important}
         if (falt) tags += '<span class="cad-sit crit">' + falt + (falt === 1 ? ' faltou' : ' faltaram') + '</span>';
         var aPg = rs.filter(function(r){ return resAud(r) === 'procedente' && !(r.repasse && r.repasse.data); }).length;
         if (aPg) tags += '<span class="cad-sit">' + aPg + ' a pagar</span>';
-        var procM = rs.filter(function(r){ return resAud(r) === 'procedente'; }), pagM = procM.filter(function(r){ return r.repasse && r.repasse.data; }).length;
-        var ir = function(et, ic, t, st, tom){ return '<button type="button" class="am-ir" data-am-mes="' + k + '" data-am-ir="' + et + '"><svg class="i"><use href="#' + ic + '"/></svg><b>' + t + '</b><span class="' + tom + '">' + st + '</span><em>›</em></button>'; };
-        return '<div class="am-mes am-mes2' + (fut.length && !pas ? ' futuro' : '') + '"><h3>' + nomeMes(k) + '</h3><span class="am-q tnum">' + rs.length + '</span>' +
+        var aPgM = rs.filter(function(r){ return resAud(r) === 'procedente' && !(r.repasse && r.repasse.data); }).length;
+        return '<button type="button" class="am-mes' + (fut.length && !pas ? ' futuro' : '') + '" data-am-mes="' + k + '"><h3>' + nomeMes(k) + '</h3><span class="am-q tnum">' + rs.length + '</span>' +
           '<span class="am-d">clientes · ' + dl.length + (dl.length === 1 ? ' dia de audiência (' + d1 + ')' : ' dias de audiência (' + d1 + ' a ' + d2 + ')') + '</span>' +
-          '<div class="am-irs">' + ir('aviso', 'i-users', 'Aviso', aAvisar ? aAvisar + ' a avisar' : fut.length ? 'todos avisados' : 'concluído', aAvisar ? 'w' : 'ok') +
-            ir('res', 'i-scale', 'Audiência e resultado', !pas ? 'ainda não aconteceu' : semRes ? semRes + ' sem resultado' : 'todos lançados', semRes ? 'w' : pas ? 'ok' : '') +
-            (isAdmin() ? ir('fin', 'i-cash', 'Financeiro', !procM.length ? 'nenhum procedente' : procM.length - pagM ? (procM.length - pagM) + ' a pagar' : 'todos pagos', procM.length - pagM ? 'w' : procM.length ? 'ok' : '') : '') + '</div></div>';
+          '<span class="am-tags">' + tags + '</span><span class="am-bar"><i style="width:' + pct + '%"></i></span></button>';
       }).join('') + '</div>';
       return;
     }
@@ -8588,7 +8602,7 @@ body,#app,#app .main{background:var(--bg)!important}
     var cont = {}; rs.forEach(function(r){ var d = r.audData.slice(0, 10); cont[d] = (cont[d] || 0) + 1; });
     var dias = Object.keys(cont).sort();
     if (audDia && !cont[audDia]) audDia = '';
-    if (['aviso', 'res', 'fin'].indexOf(audEtapa) < 0) audEtapa = 'aviso';
+    if (['', 'aviso', 'res', 'fin'].indexOf(audEtapa) < 0) audEtapa = '';
     if (audEtapa === 'fin' && !isAdmin()) audEtapa = 'res';
     var doDia = rs.filter(function(r){ return !audDia || r.audData.slice(0, 10) === audDia; }).sort(amOrdem);
     var fut = doDia.filter(function(r){ return !jaRealizada(r); }), aAvisar = fut.filter(function(r){ return !r.avisado; }).length;
@@ -8601,8 +8615,23 @@ body,#app,#app .main{background:var(--bg)!important}
       ['fin', '3', 'Financeiro', pagos + ' de ' + proc.length + ' pagos', !proc.length ? 'nenhum procedente' : aPagar ? aPagar + ' a pagar' : 'todos pagos', aPagar ? 'w' : proc.length ? 'ok' : '']
     ].filter(function(x){ return x[0] !== 'fin' || isAdmin(); });
     var d1 = fmtDate(dias[0]).slice(0, 5), d2 = fmtDate(dias[dias.length - 1]).slice(0, 5);
+    if (!audEtapa){
+      $('au-count').textContent = rs.length + ' clientes';
+      var pctE = function(a, b){ return b ? Math.round(a * 100 / b) : 0; };
+      var INFO = {
+        aviso: ['i-users', 'Avisar os clientes da audiência e gerar os convites de quem não tem contato.', [['A avisar', aAvisar, aAvisar ? 'w' : ''], ['Avisados', avisados, 'ok'], ['Sem contato', fut.filter(function(r){ return sit(r) === 'sem_contato'; }).length, '']], pctE(avisados, doDia.length)],
+        res: ['i-scale', 'Grupos do cartório e o resultado de cada cliente no dia da audiência.', [['Sem resultado', semRes, semRes ? 'w' : ''], ['Procedentes', proc.length, 'ok'], ['Faltaram', realiz.filter(function(r){ return resAud(r) === 'faltou'; }).length, realiz.some(function(r){ return resAud(r) === 'faltou'; }) ? 'r' : '']], pctE(realiz.length - semRes, realiz.length)],
+        fin: ['i-cash', 'Pagamento da indenização dos procedentes, por Pix ou em dinheiro.', [['A pagar', aPagar, aPagar ? 'w' : ''], ['Pagos', pagos, 'ok'], ['Valor a pagar', brl(proc.filter(function(r){ return !(r.repasse && r.repasse.data); }).reduce(function(t, r){ return t + valorCond(r) * (1 - FIN_ESCRITORIO); }, 0)), '']], pctE(pagos, proc.length)]
+      };
+      box.innerHTML = pagDupBanner() + '<div class="fn-ph"><div><button type="button" class="am-volta" data-am-volta>‹ Audiências</button><h2>Audiência de ' + nomeMes(audMes) + '</h2><p>' + rs.length + ' clientes · ' + dias.length + (dias.length === 1 ? ' dia de audiência (' + d1 + ')' : ' dias de audiência (' + d1 + ' a ' + d2 + ')') + ' · escolha a etapa para trabalhar</p></div></div>' +
+        '<div class="proc-grid">' + SET.map(function(x, i){ var inf = INFO[x[0]];
+          return '<button type="button" class="proc-card' + (x[5] === 'ok' ? ' ok' : x[5] === 'w' ? ' pend' : '') + '" data-am-et="' + x[0] + '"><div class="proc-top"><span class="proc-n">' + (x[5] === 'ok' ? '✓' : i + 1) + '</span><span class="proc-ic"><svg class="i"><use href="#' + inf[0] + '"/></svg></span></div>' +
+            '<h3>' + x[2] + '</h3><p>' + inf[1] + '</p><div class="proc-nums">' + inf[2].map(function(n){ return '<span><b class="tnum ' + n[2] + '">' + n[1] + '</b><small>' + n[0] + '</small></span>'; }).join('') + '</div>' +
+            '<div class="proc-bar"><i style="width:' + inf[3] + '%"></i></div><div class="proc-pe"><span class="' + x[5] + '">' + x[4] + '</span><em>Abrir ›</em></div></button>' + (i < SET.length - 1 ? '<span class="proc-seta" aria-hidden="true">›</span>' : ''); }).join('') + '</div>';
+      return;
+    }
     var etA2 = SET.filter(function(x){ return x[0] === audEtapa; })[0];
-    var topo = pagDupBanner() + '<div class="fn-ph"><div><button type="button" class="am-volta" data-am-volta>‹ Audiências</button><h2>' + etA2[2] + ' <span class="fn-ph-mes">· ' + nomeMes(audMes) + '</span></h2><p>' + etA2[3] + ' · ' + etA2[4] + ' · ' + rs.length + ' clientes, ' + dias.length + (dias.length === 1 ? ' dia de audiência (' + d1 + ')' : ' dias de audiência (' + d1 + ' a ' + d2 + ')') + '</p></div>' +
+    var topo = pagDupBanner() + '<div class="fn-ph"><div><button type="button" class="am-volta" data-am-et="">‹ ' + nomeMes(audMes) + '</button><h2>' + etA2[2] + ' <span class="fn-ph-mes">· ' + nomeMes(audMes) + '</span></h2><p>' + etA2[3] + ' · ' + etA2[4] + ' · ' + rs.length + ' clientes, ' + dias.length + (dias.length === 1 ? ' dia de audiência (' + d1 + ')' : ' dias de audiência (' + d1 + ' a ' + d2 + ')') + '</p></div>' +
         '<div class="fn-ph-ac"><div class="fn-seg fn-pgs" role="tablist" aria-label="Páginas desta audiência">' + SET.map(function(x){ return '<button type="button" role="tab" data-am-et="' + x[0] + '" aria-selected="' + (audEtapa === x[0]) + '">' + x[2].replace('Audiência e resultado', 'Resultado') + (x[5] === 'w' ? ' <small class="w">' + x[4].split(' ')[0] + '</small>' : '') + '</button>'; }).join('') + '</div></div></div>';
     var diasSeg = dias.length > 1 ? '<div class="fn-seg"><button type="button" data-am-dia="" aria-pressed="' + !audDia + '">Todos os dias</button>' + dias.map(function(d){ return '<button type="button" class="tnum" data-am-dia="' + d + '" aria-pressed="' + (audDia === d) + '">' + fmtDate(d).slice(0, 5) + ' <small>' + cont[d] + '</small></button>'; }).join('') + '</div>' : '';
     if (audEtapa === 'fin'){ renderFinNovo(box, doDia, null, null, { topo: topo, dias: diasSeg }); return; }
@@ -8992,8 +9021,8 @@ body,#app,#app .main{background:var(--bg)!important}
   function amAud(r){ return '<span class="tnum">' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + (r.audHora ? ' · ' + esc(r.audHora) : '') + '</span>' + (r.online ? ' <span class="pt-tag">online</span>' : ''); }
   $('au-pauta').addEventListener('click', function(e){
     if (audModo !== 'meses') return;
-    var m = e.target.closest('[data-am-mes]'); if (m){ audMes = m.dataset.amMes; audDia = ''; amGrupo = ''; amRes = ''; amAv = ''; amQ = ''; amFila = ''; amFilaAuto = true; amForma = ''; var rsM = audMesRows().filter(function(x){ return x.audData.slice(0, 7) === audMes; }); audEtapa = m.dataset.amIr ? m.dataset.amIr : rsM.some(function(x){ return !jaRealizada(x) && !x.avisado; }) ? 'aviso' : rsM.some(function(x){ return jaRealizada(x) && !resAud(x); }) || !isAdmin() ? 'res' : 'fin'; renderAudMeses(); window.scrollTo({ top: 0 }); return; }
-    var et = e.target.closest('[data-am-et]'); if (et){ audEtapa = et.dataset.amEt; amGrupo = ''; amRes = ''; amAv = ''; amQ = ''; amFila = ''; amFilaAuto = true; amForma = ''; renderAudMeses(); return; }
+    var m = e.target.closest('[data-am-mes]'); if (m){ audMes = m.dataset.amMes; audDia = ''; amGrupo = ''; amRes = ''; amAv = ''; amQ = ''; amFila = ''; amFilaAuto = true; amForma = ''; var rsM = audMesRows().filter(function(x){ return x.audData.slice(0, 7) === audMes; }); audEtapa = m.dataset.amIr || ''; renderAudMeses(); window.scrollTo({ top: 0 }); return; }
+    var et = e.target.closest('[data-am-et]'); if (et){ audEtapa = et.dataset.amEt; window.scrollTo({ top: 0 }); amGrupo = ''; amRes = ''; amAv = ''; amQ = ''; amFila = ''; amFilaAuto = true; amForma = ''; renderAudMeses(); return; }
     var gr = e.target.closest('[data-am-gr]'); if (gr){ amGrupo = gr.dataset.amGr; renderAudMeses(); return; }
     var av = e.target.closest('[data-am-av]'); if (av){ amAv = amAv === av.dataset.amAv ? '' : av.dataset.amAv; renderAudMeses(); return; }
     if (e.target.closest('[data-mes-limpar]')){ amAv = ''; amRes = ''; amGrupo = ''; amQ = ''; renderAudMeses(); return; }
