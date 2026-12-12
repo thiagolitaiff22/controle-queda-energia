@@ -1969,6 +1969,38 @@ a.rep-st.ok{text-decoration:none}
 .fn-link{border:0;background:none;color:var(--blue);font:inherit;font-size:12.5px;cursor:pointer;padding:0}
 .fn-vazio{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:40px;text-align:center;color:var(--ink-3);margin-top:16px}
 @media (max-width:1300px){ .fn-row{grid-template-columns:36px minmax(160px,1fr) 340px minmax(170px,1fr) 90px 150px;gap:12px} .fn-p{width:64px} .fn-l{width:54px;margin:10px -24px 0} }
+/* ===== Financeiro da audiência: rosca + fluxo + seções ===== */
+.fa-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:16px;margin-bottom:18px}
+.fa-pn{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px}
+.fa-pt h4{margin:0;font-size:14.5px;font-weight:650}.fa-pt small{display:block;color:var(--ink-3);font-size:12.5px;margin-top:2px}
+.fa-rc{display:flex;align-items:center;gap:18px;margin-top:10px}
+.fa-svg{width:128px;height:128px;flex:none}.fa-c1{font-size:7.4px;font-weight:700;fill:var(--ink)}.fa-c2{font-size:3.3px;fill:var(--ink-3)}
+.fa-leg{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.fa-leg button{display:grid;grid-template-columns:10px 1fr auto 78px;gap:9px;align-items:center;border:0;background:none;font:inherit;font-size:13px;color:var(--ink-2);padding:4px 6px;border-radius:7px;cursor:pointer;text-align:left}
+.fa-leg button:hover{background:var(--hover)}.fa-leg i{width:10px;height:10px;border-radius:3px}.fa-leg b{font-weight:650;color:var(--ink)}.fa-leg em{font-style:normal;color:var(--ink-3);font-size:12px;text-align:right}
+.fa-fl{display:flex;align-items:stretch;gap:6px;margin-top:12px}
+.fa-et{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:10px 12px;font:inherit;text-align:left;color:var(--ink);cursor:pointer}
+.fa-et:disabled{cursor:default}.fa-et:not(:disabled):hover{border-color:var(--line-2);background:var(--hover)}
+.fa-et small{font-size:12px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fa-et b{font-size:22px;font-weight:700;line-height:1.15}
+.fa-et em{font-style:normal;font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fa-et.fim b{color:var(--green)}
+.fa-bar{height:5px;border-radius:9px;background:var(--soft);overflow:hidden;margin:3px 0 1px}.fa-bar i{display:block;height:100%;background:var(--ink);border-radius:9px}.fa-et.fim .fa-bar i{background:var(--green)}
+.fa-seta{align-self:center;color:var(--ink-3);font-size:18px}
+.fa-tot{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;margin-top:12px;padding-top:11px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3)}
+.fa-tot b{color:var(--ink);font-weight:650}.fa-tot i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}.fa-tot .fa-falta{margin-left:auto}.fa-tot .fa-falta b{color:var(--amber)}
+.fa-ctl{position:sticky;top:var(--fn-cab-top,56px);z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0 12px;flex-wrap:wrap}
+.fa-q{display:block;flex:0 1 420px;width:420px;max-width:420px;height:40px;padding:0;border-radius:10px;cursor:text}
+.fa-q:focus-within{border-color:var(--ink)!important;box-shadow:0 0 0 3px var(--soft)}
+.fa-q input{outline:0;font:inherit;font-size:14px;color:var(--ink);width:100%;height:38px;padding:0 12px 0 36px!important}
+.fa-ir button.r small{color:var(--red);font-weight:700}
+.fa-sec{margin-top:18px;scroll-margin-top:120px}
+.fa-sh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.fa-sh i{width:10px;height:10px;border-radius:3px;flex:none}
+.fa-sh h3{margin:0;font-size:16px;font-weight:650;white-space:nowrap}.fa-sh small{color:var(--ink-3);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fa-sh .fa-ln{flex:1;border-top:1px solid var(--line);min-width:20px}.fa-sec.r h3{color:var(--red)}
+.fa-sub{display:flex;align-items:baseline;gap:8px;margin:12px 0 6px;font-size:13.5px}.fa-sub small{color:var(--ink-3);font-size:12.5px}
+.fa-sh + .fa-sub{margin-top:0}
+.fa-sec.vazia{margin-top:10px}.fa-sec.vazia .fa-sh{margin-bottom:0;opacity:.75}.fa-sec.vazia h3{font-size:14.5px;font-weight:600}
+@media (max-width:1300px){ .fa-top{grid-template-columns:1fr} }
 /* cabeçalho da lista do Financeiro: a busca fica na coluna do nome (fixa ao rolar) */
 .fn-cab{display:grid;grid-template-columns:36px minmax(180px,1.1fr) 360px minmax(190px,1fr) 96px 170px;align-items:center;gap:16px;padding:10px 18px;margin-top:14px;position:sticky;top:var(--fn-cab-top,62px);z-index:5;background:var(--bg, var(--canvas));border-bottom:1px solid var(--line)}
 .fn-cab>span{font-size:12px;font-weight:600;color:var(--ink-3);text-transform:none}.fn-cab>span.r{text-align:right}
@@ -8650,7 +8682,7 @@ body,#app,#app .main{background:var(--bg)!important}
     var topo = pagDupBanner() + '<div class="fn-ph"><div><button type="button" class="am-volta" data-am-et="">‹ ' + nomeMes(audMes) + '</button><h2>' + etA2[2] + ' <span class="fn-ph-mes">· ' + nomeMes(audMes) + '</span></h2><p>' + etA2[3] + ' · ' + etA2[4] + ' · ' + rs.length + ' clientes, ' + dias.length + (dias.length === 1 ? ' dia de audiência (' + d1 + ')' : ' dias de audiência (' + d1 + ' a ' + d2 + ')') + '</p></div>' +
         '<div class="fn-ph-ac"><div class="fn-seg fn-pgs" role="tablist" aria-label="Páginas desta audiência">' + SET.map(function(x){ return '<button type="button" role="tab" data-am-et="' + x[0] + '" aria-selected="' + (audEtapa === x[0]) + '">' + x[2].replace('Audiência e resultado', 'Resultado') + (x[5] === 'w' ? ' <small class="w">' + x[4].split(' ')[0] + '</small>' : '') + '</button>'; }).join('') + '</div></div></div>';
     var diasSeg = dias.length > 1 ? '<div class="fn-seg"><button type="button" data-am-dia="" aria-pressed="' + !audDia + '">Todos os dias</button>' + dias.map(function(d){ return '<button type="button" class="tnum" data-am-dia="' + d + '" aria-pressed="' + (audDia === d) + '">' + fmtDate(d).slice(0, 5) + ' <small>' + cont[d] + '</small></button>'; }).join('') + '</div>' : '';
-    if (audEtapa === 'fin'){ renderFinNovo(box, doDia, null, null, { topo: topo, dias: diasSeg }); return; }
+    if (audEtapa === 'fin'){ renderFinAud(box, doDia, { topo: topo, dias: diasSeg }); return; }
     var cards = '', barra = '', grupos = [], acoes = '', lista;
     var porDia = function(l){ var pd = {}; l.forEach(function(r){ var d = r.audData.slice(0, 10); (pd[d] = pd[d] || []).push(r); }); return Object.keys(pd).sort().map(function(d){ return [d, pd[d].sort(amOrdem)]; }); };
     var linha;
@@ -8731,6 +8763,82 @@ body,#app,#app .main{background:var(--bg)!important}
       '<div class="fn-nm"><b class="am-abre" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '<span class="cli-copiar" role="button" tabindex="0" data-pix-copiar="' + esc(r.nome || '') + '" title="Copiar o nome"><svg class="i"><use href="#i-copy"/></svg></span></b><small>Audiência ' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + ' · ' + MESES_N[+r.audData.slice(5, 7) - 1] + (r.processo ? ' · ' + esc(r.processo) : '') + '</small></div>' +
       fnEtapas(r) + '<div class="fn-meio">' + meio + '</div><div class="fn-val tnum">' + brl(fnVal(r)) + '</div><div class="fn-ac">' + fnAcao(r) + '</div></div>';
   }
+
+  // ===== Financeiro da audiência (12/12): rosca + fluxo no topo; lista única por seções, sem filtro; busca colada no nome =====
+  var faAberto = { nren: false, pagos: false };
+  var FA_SEC = [
+    ['pagar', 'Pagar já', 'procuração e talão OK, sem pendência'],
+    ['semforma', 'Falta o Pix', 'renovou com os documentos OK, falta a chave Pix (ou dinheiro)'],
+    ['docs', 'Falta documento', 'renovou, falta procuração ou talão atualizado'],
+    ['pend', 'Pendências', 'não pagar até resolver'],
+    ['nren', 'Não renovou', 'ainda sem a nova ação ou não quis renovar'],
+    ['pagos', 'Pagos', 'do mais recente para o mais antigo']
+  ];
+  var FA_COR = { pagos: 'var(--green)', pagar: 'var(--ink)', semforma: 'var(--amber)', docs: 'hsl(42 92% 72%)', pend: 'var(--red)', nren: 'hsl(215 14% 78%)' };
+  function renderFinAud(box, rows, opt){
+    if (!isAdmin()){ box.innerHTML = '<div class="am-vazio">O financeiro é só para administradores.</div>'; return; }
+    var base = rows.filter(function(r){ return resAud(r) === 'procedente'; }).filter(finNoPeriodo);
+    var N = base.length, nT = {}, sT = {};
+    FA_SEC.forEach(function(t){ nT[t[0]] = 0; sT[t[0]] = 0; });
+    base.forEach(function(r){ var k = fnFila(r); nT[k]++; sT[k] += fnVal(r); });
+    var buscando = !!String(amQ || '').trim(), lista = base;
+    if (buscando){ var qq = norm(amQ.trim()), qn = digits(amQ); lista = base.filter(function(r){ return norm(r.nome).indexOf(qq) >= 0 || (qn.length >= 3 && (digits(r.cpf).indexOf(qn) >= 0 || digits(r.processo).indexOf(qn) >= 0)); }); }
+    var hoje = iso(new Date());
+    var porNome = function(a, b){ return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); };
+    var porAud = function(a, b){ return String(a.audData).slice(0, 10).localeCompare(String(b.audData).slice(0, 10)) || porNome(a, b); };
+    var soma = function(l){ return l.reduce(function(t, r){ return t + fnVal(r); }, 0); };
+    var nCli = function(n){ return n + (n === 1 ? ' cliente' : ' clientes'); };
+    var linhas = function(l, k){ return '<div class="fn-list">' + l.map(function(r){ return fnLinha(r, k); }).join('') + '</div>'; };
+    var sub = function(t, d, l, k){ return l.length ? '<div class="fa-sub"><b>' + t + '</b><small>' + (d ? d + ' · ' : '') + nCli(l.length) + ' · ' + brl(soma(l)) + '</small></div>' + linhas(l, k) : ''; };
+    var secoes = FA_SEC.map(function(t){
+      var k = t[0], l = lista.filter(function(r){ return fnFila(r) === k; });
+      if (!l.length && (buscando || k === 'pend')) return '';
+      if (!l.length) return '<section class="fa-sec vazia" id="fa-' + k + '"><div class="fa-sh"><i style="background:' + FA_COR[k] + '"></i><h3>' + t[1] + '</h3><small>ninguém agora</small><span class="fa-ln"></span></div></section>';
+      var aberto = buscando || faAberto[k] !== false, corpo = '';
+      if (k === 'pagar'){
+        var pix = l.filter(function(r){ return !emDinheiro(r); }), din = l.filter(emDinheiro);
+        var ant = pix.filter(function(r){ var d = dataLocal(r.pixEm); return !d || d < hoje; }).sort(function(a, b){ return dataLocal(a.pixEm).localeCompare(dataLocal(b.pixEm)) || porNome(a, b); });
+        var hj = pix.filter(function(r){ var d = dataLocal(r.pixEm); return d && d >= hoje; }).sort(porNome);
+        corpo = sub('Pix', 'informado até ontem, pagar primeiro', ant, k) + sub('Pix', 'informado hoje, pagar amanhã', hj, k) + sub('Dinheiro', 'pago em mãos, com recibo', din.sort(porNome), k);
+      } else if (k === 'pagos'){
+        var pd = {}; l.forEach(function(r){ var d = dataLocal(r.repasse.data); (pd[d] = pd[d] || []).push(r); });
+        corpo = Object.keys(pd).sort().reverse().map(function(d){ var x = pd[d], np = x.filter(function(r){ return fnForma(r) === 'pix'; }).length; return sub('Pagos em ' + fmtDate(d).slice(0, 5), np + ' no Pix · ' + (x.length - np) + ' em dinheiro', x.sort(porNome), k); }).join('');
+      } else corpo = linhas(l.sort(porAud), k);
+      return '<section class="fa-sec' + (k === 'pend' ? ' r' : '') + '" id="fa-' + k + '"><div class="fa-sh"><i style="background:' + FA_COR[k] + '"></i><h3>' + t[1] + '</h3><small>' + nCli(l.length) + ' · ' + brl(soma(l)) + ' · ' + t[2] + '</small><span class="fa-ln"></span>' +
+        (buscando ? '' : '<button type="button" class="fn-link" data-fa-abre="' + k + '">' + (aberto ? 'Esconder' : 'Mostrar') + '</button>') + '</div>' + (aberto ? corpo : '') + '</section>';
+    }).join('');
+    if (buscando && !lista.length) secoes = '<div class="fn-vazio">Nenhum cliente desta audiência com "' + esc(amQ) + '". <button type="button" class="fn-link" data-fin-limpar>Limpar busca</button></div>';
+    $('au-count').textContent = nCli(buscando ? lista.length : N);
+    var listaViva = amSoLista && box.querySelector('.fn-corpo');
+    if (listaViva){ listaViva.innerHTML = secoes; return; }
+    // rosca: onde estão os procedentes
+    var ordem = ['pagos', 'pagar', 'semforma', 'docs', 'pend', 'nren'], ac = 0;
+    var arcos = ordem.map(function(k){ var p = N ? nT[k] * 100 / N : 0, a = p ? '<circle r="15.915" cx="21" cy="21" stroke="' + FA_COR[k] + '" stroke-dasharray="' + p.toFixed(2) + ' ' + (100 - p).toFixed(2) + '" stroke-dashoffset="' + (-ac).toFixed(2) + '"/>' : ''; ac += p; return a; }).join('');
+    var pct = N ? Math.round(nT.pagos * 100 / N) : 0;
+    var nome = { pagos: 'Pagos', pagar: 'Pagar já', semforma: 'Falta o Pix', docs: 'Falta documento', pend: 'Pendências', nren: 'Não renovou' };
+    var rosca = '<div class="fa-pn fa-rosca"><div class="fa-pt"><h4>Onde estão os ' + N + ' procedentes</h4><small>clique para ir até a lista</small></div><div class="fa-rc"><svg viewBox="0 0 42 42" class="fa-svg"><g transform="rotate(-90 21 21)" fill="none" stroke-width="5.2"><circle r="15.915" cx="21" cy="21" stroke="var(--soft)"/>' + arcos + '</g><text x="21" y="21.4" text-anchor="middle" class="fa-c1">' + pct + '%</text><text x="21" y="26.6" text-anchor="middle" class="fa-c2">pagos</text></svg>' +
+      '<div class="fa-leg">' + ['pagar', 'semforma', 'docs', 'pend', 'nren', 'pagos'].filter(function(k){ return k !== 'pend' || nT.pend; }).map(function(k){ return '<button type="button" data-fa-ir="' + k + '"><i style="background:' + FA_COR[k] + '"></i><span>' + nome[k] + '</span><b class="tnum">' + nT[k] + '</b><em class="tnum">' + brl(sT[k]) + '</em></button>'; }).join('') + '</div></div></div>';
+    // fluxo do pagamento: quantos já passaram de cada etapa
+    var pas = { ren: 0, docs: 0, pix: 0 }, nPix = 0, nDin = 0;
+    base.forEach(function(r){ var pg = fnPago(r), x = renovSit(r); if (pg || x.ren) pas.ren++; if (pg || (x.ren && x.proc && x.luz)) pas.docs++; if (pg || (x.ren && x.proc && x.luz && prontoPagar(r) && !pixErrado(r))) pas.pix++; if (pg){ if (fnForma(r) === 'dinheiro') nDin++; else nPix++; } });
+    var E = [['Procedente', N, 'audiência ganha', ''], ['Renovou', pas.ren, 'entrou com a nova ação', 'nren'], ['Documentos', pas.docs, 'procuração e talão OK', 'docs'], ['Pix ou dinheiro', pas.pix, 'forma de receber informada', 'semforma'], ['Pago', nT.pagos, 'baixa dada no sistema', 'pagar']];
+    var fluxo = '<div class="fa-pn fa-fluxo"><div class="fa-pt"><h4>Fluxo do pagamento</h4><small>quantos clientes já passaram de cada etapa</small></div><div class="fa-fl">' +
+      E.map(function(e, i){ var p = N ? Math.round(e[1] * 100 / N) : 0, falta = N - e[1]; return (i ? '<span class="fa-seta">›</span>' : '') + '<button type="button" class="fa-et' + (i === E.length - 1 ? ' fim' : '') + '"' + (e[3] && falta ? ' data-fa-ir="' + e[3] + '"' : ' disabled') + '><small>' + e[0] + '</small><b class="tnum">' + e[1] + '</b><span class="fa-bar"><i style="width:' + p + '%"></i></span><em>' + (i && falta ? 'faltam ' + falta : e[2]) + '</em></button>'; }).join('') + '</div>' +
+      '<div class="fa-tot"><span>Pago <b class="tnum">' + brl(sT.pagos) + '</b></span><span><i style="background:var(--ink)"></i>Pix <b class="tnum">' + nPix + '</b></span><span><i style="background:var(--green)"></i>Dinheiro <b class="tnum">' + nDin + '</b></span><span class="fa-falta">Falta pagar <b class="tnum">' + brl(soma(base) - sT.pagos) + '</b></span></div></div>';
+    var atalhos = '<div class="fn-seg fa-ir" role="navigation" aria-label="Ir para">' + FA_SEC.filter(function(t){ return t[0] !== 'pend' || nT.pend; }).map(function(t){ return '<button type="button" data-fa-ir="' + t[0] + '" class="' + (t[0] === 'pend' ? 'r' : '') + '">' + t[1] + ' <small class="tnum">' + nT[t[0]] + '</small></button>'; }).join('') + '</div>';
+    box.innerHTML = opt.topo + '<div class="fn-etapa-h"><div>' + (opt.dias || '') + '</div><div class="fn-ph-ac"><span class="fn-dr"></span></div></div>' +
+      '<div class="fa-top">' + rosca + fluxo + '</div>' +
+      '<div class="fa-ctl"><label class="search fa-q"><svg class="i"><use href="#i-search"/></svg><input type="search" data-am-busca autocomplete="off" placeholder="Pesquisar cliente (nome, CPF ou processo)" aria-label="Pesquisar cliente desta audiência" value="' + esc(amQ) + '"></label>' + atalhos + '</div>' +
+      '<div class="fn-corpo">' + secoes + '</div>';
+    var dr = box.querySelector('.fn-dr'); if (dr) dr.appendChild(finDr());
+  }
+  document.addEventListener('click', function(e){
+    var ab = e.target.closest('[data-fa-abre]'); if (ab){ e.stopPropagation(); var k = ab.dataset.faAbre; faAberto[k] = faAberto[k] === false ? true : false; renderAudMeses(); return; }
+    var ir = e.target.closest('[data-fa-ir]'); if (!ir) return;
+    e.stopPropagation(); var k2 = ir.dataset.faIr;
+    if (faAberto[k2] === false){ faAberto[k2] = true; renderAudMeses(); }
+    var el = document.getElementById('fa-' + k2); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, true);
   function renderFinNovo(box, rows, g, ks, opt){
     if (!isAdmin()){ box.innerHTML = '<div class="am-vazio">O financeiro é só para administradores.</div>'; return; }
     var base = (opt ? rows : finMes ? g[finMes] : rows).filter(function(r){ return resAud(r) === 'procedente'; }).filter(finNoPeriodo);
