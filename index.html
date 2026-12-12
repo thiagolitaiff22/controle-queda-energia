@@ -1981,6 +1981,16 @@ body:has(#view-aud.am-dentro:not([hidden])) #app .content{padding-top:14px!impor
 #view-aud .fn-ph{margin-bottom:12px!important;align-items:center!important}
 #view-aud .fn-etapa-h{margin-bottom:12px!important}
 /* ===== Financeiro da audiência: rosca + fluxo + seções ===== */
+.fn-row.fa-row,.fa-row.fa-head{grid-template-columns:36px minmax(190px,1fr) minmax(250px,1.15fr) minmax(220px,1fr) 86px 128px}
+.fa-row.fa-head{display:grid;gap:16px;padding:9px 18px;font-size:12.5px;color:var(--ink-3);background:var(--panel-2,var(--soft));border-bottom:1px solid var(--line)}
+.fa-row.fa-head .r{text-align:right}
+.fa-head + .fn-row{border-top:0}
+.fa-ren{gap:6px}.fa-ren .chip{font-size:12px;border:0!important;padding:3px 10px!important;border-radius:999px!important;font-weight:550}
+.fa-ren .chip.ok{background:var(--green-soft)!important;color:var(--green)!important}
+.fa-ren .chip.pend{background:var(--amber-soft)!important;color:var(--amber)!important}
+.fa-c-ren,.fa-c-pix{min-width:0}
+@media (max-width:1320px){ .fn-row.fa-row,.fa-row.fa-head{grid-template-columns:32px minmax(170px,1fr) minmax(220px,1.1fr) minmax(190px,1fr) 80px 112px;gap:12px} }
+
 .fa-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:16px;margin-bottom:18px;position:relative}
 .fa-recolher{position:absolute;right:14px;top:12px;border:0;background:none;font:inherit;font-size:12.5px;color:var(--blue);cursor:pointer;padding:4px 6px;border-radius:6px}.fa-recolher:hover{background:var(--hover)}
 .fa-resumo{display:flex;align-items:center;gap:14px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 16px;margin-bottom:8px;font:inherit;font-size:13px;color:var(--ink-2);cursor:pointer;text-align:left;white-space:nowrap}
@@ -8787,6 +8797,18 @@ body,#app,#app .main{background:var(--bg)!important}
       fnEtapas(r) + '<div class="fn-meio">' + meio + '</div><div class="fn-val tnum">' + brl(fnVal(r)) + '</div><div class="fn-ac">' + fnAcao(r) + '</div></div>';
   }
 
+
+  // linha do Financeiro da audiência (12/12, pedido): etiquetas Renovou · Procuração · Talão e, ao lado, o Pix
+  function faRenHtml(r){
+    if (jaRenovou(r)) return '<div class="fn-ren fa-ren"><span class="chip ok">Renovou</span>' + renovStatusHtml(r) + '</div>';
+    return fnRenHtml(r);
+  }
+  function faLinha(r){
+    var pix = (prontoPagar(r) || pixErrado(r) || emDinheiro(r) || r.pixChave) ? pixHtml(r) : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ Pix ou dinheiro</button>';
+    return '<div class="fn-row am-frow fa-row">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'fn-av') +
+      '<div class="fn-nm"><b class="am-abre" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '<span class="cli-copiar" role="button" tabindex="0" data-pix-copiar="' + esc(r.nome || '') + '" title="Copiar o nome"><svg class="i"><use href="#i-copy"/></svg></span></b><small>Audiência ' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + (r.processo ? ' · ' + esc(r.processo) : '') + '</small></div>' +
+      '<div class="fa-c-ren">' + faRenHtml(r) + '</div><div class="fn-meio fa-c-pix">' + pix + '</div><div class="fn-val tnum">' + brl(fnVal(r)) + '</div><div class="fn-ac">' + fnAcao(r) + '</div></div>';
+  }
   // ===== Financeiro da audiência (12/12): rosca + fluxo no topo; lista única por seções, sem filtro; busca colada no nome =====
   var faAberto = { nren: false, pagos: false };
   var faRecolhido = (function(){ try { return localStorage.getItem('qe-fin-recolhe') === '1'; } catch(e){ return false; } })();
@@ -8812,7 +8834,7 @@ body,#app,#app .main{background:var(--bg)!important}
     var porAud = function(a, b){ return String(a.audData).slice(0, 10).localeCompare(String(b.audData).slice(0, 10)) || porNome(a, b); };
     var soma = function(l){ return l.reduce(function(t, r){ return t + fnVal(r); }, 0); };
     var nCli = function(n){ return n + (n === 1 ? ' cliente' : ' clientes'); };
-    var linhas = function(l, k){ return '<div class="fn-list">' + l.map(function(r){ return fnLinha(r, k); }).join('') + '</div>'; };
+    var linhas = function(l){ return '<div class="fn-list">' + (l.length ? '<div class="fa-row fa-head"><span></span><span>Cliente</span><span>Renovação</span><span>Pix ou dinheiro</span><span class="r">Valor</span><span class="r">Pagamento</span></div>' : '') + l.map(faLinha).join('') + '</div>'; };
     var sub = function(t, d, l, k){ return l.length ? '<div class="fa-sub"><b>' + t + '</b><small>' + (d ? d + ' · ' : '') + nCli(l.length) + ' · ' + brl(soma(l)) + '</small></div>' + linhas(l, k) : ''; };
     var secoes = FA_SEC.map(function(t){
       var k = t[0], l = lista.filter(function(r){ return fnFila(r) === k; });
@@ -9208,7 +9230,7 @@ body,#app,#app .main{background:var(--bg)!important}
     if (e.target.closest('[data-am-volta]')){ audMes = ''; audDia = ''; try { sessionStorage.removeItem('qe-aud-pg'); } catch(e2){} renderAudMeses(); return; }
     var d = e.target.closest('[data-am-dia]'); if (d){ audDia = d.dataset.amDia; renderAudMeses(); return; }
     // clicar na linha do cliente (fora de botões/campos) abre a ficha do cliente
-    var lin = e.target.closest('.am-list .am-row:not(.am-head), .am-list .am-frow');
+    var lin = e.target.closest('.am-list .am-row:not(.am-head), .am-list .am-frow, .fn-list .am-frow');
     if (lin && !e.target.closest('button,a,input,select,textarea,label,[data-act],[data-rep],[data-res],[data-am-pix],[data-am-nren],[data-pix-copiar],[data-pix-err]')){
       var nm = lin.querySelector('[data-am-cpf]'); if (!nm) return;
       if (!abrirCardDe(nm.dataset.amCpf, nm.dataset.amNome, nm.dataset.amId)) toast('Não achei o card deste cliente.');
