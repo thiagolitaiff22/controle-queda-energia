@@ -1981,6 +1981,29 @@ body:has(#view-aud.am-dentro:not([hidden])) #app .content{padding-top:14px!impor
 #view-aud .fn-ph{margin-bottom:12px!important;align-items:center!important}
 #view-aud .fn-etapa-h{margin-bottom:12px!important}
 /* ===== Financeiro da audiência: rosca + fluxo + seções ===== */
+.fa-ren .chip.ren{background:hsl(214 80% 52%/.12)!important;color:hsl(214 75% 44%)!important}
+[data-theme="dark"] .fa-ren .chip.ren{color:hsl(214 90% 72%)!important}
+.fa-ctl-e{display:flex;align-items:center;gap:10px;flex:0 1 auto;min-width:0}.fa-ctl-e .fa-q{flex:0 1 380px;width:380px}
+.fn-row.fa-row.fa-lc{grid-template-columns:28px minmax(190px,1fr) 300px minmax(220px,1fr) 70px 172px;min-height:46px;padding-top:6px;padding-bottom:6px;gap:14px}
+.fa-row.fa-head{grid-template-columns:36px minmax(190px,1fr) minmax(250px,1.15fr) minmax(220px,1fr) 86px 128px}
+.fn-list:has(.fa-lc) .fa-row.fa-head{grid-template-columns:28px minmax(190px,1fr) 300px minmax(220px,1fr) 70px 172px;gap:14px;padding:7px 18px}
+.fa-lc .fn-av{width:28px;height:28px;font-size:10.5px}
+.fa-nm{display:flex;align-items:baseline;gap:6px;min-width:0;white-space:nowrap}.fa-nm b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.fa-nm small{color:var(--ink-3);font-size:12px;flex:none}.fa-nm .cli-copiar{flex:none;opacity:0;transition:opacity .12s}.fa-lc:hover .fa-nm .cli-copiar{opacity:1}
+.fa-mks{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:nowrap;white-space:nowrap}
+.fa-mk{font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.fa-mk.ren{background:hsl(214 80% 52%/.12);color:hsl(214 75% 44%)}.fa-mk.k{background:var(--green-soft);color:var(--green)}.fa-mk.f{background:var(--amber-soft);color:var(--amber)}.fa-mk.x{background:var(--red-soft);color:var(--red)}.fa-mk.n{background:var(--soft);color:var(--ink-3)}
+[data-theme="dark"] .fa-mk.ren{color:hsl(214 90% 72%)}
+.fa-mks .fn-link{font-size:12px;white-space:nowrap}
+.fa-c-pix{min-width:0}
+.fa-pxc{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;font-size:13px;cursor:pointer}
+.fa-pxc .t{color:var(--ink-3);font-size:11.5px;flex:none}.fa-pxc b{font-weight:600;display:inline-flex;align-items:center;gap:4px;flex:none}.fa-pxc b .i{width:13px;height:13px;color:var(--ink-3)}
+.fa-pxc.err b{color:var(--red);text-decoration:line-through}
+.fa-q2{font-style:normal;font-size:11px;font-weight:600;border-radius:999px;padding:1px 7px;flex:none}.fa-q2.c{background:var(--green-soft);color:var(--green)}.fa-q2.t{background:var(--blue-soft);color:var(--blue)}.fa-q2.e{background:var(--red-soft);color:var(--red)}
+.fa-tit{color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fa-pend{border:0;background:none;font:inherit;font-size:11.5px;color:var(--ink-3);cursor:pointer;padding:0 2px;opacity:0;flex:none}.fa-lc:hover .fa-pend,.fa-pxc.err .fa-pend{opacity:1}.fa-pend:hover{color:var(--blue)}
+.fa-lc .fn-ac{flex-wrap:nowrap}.fa-lc .fn-val{font-size:14px}.fa-lc .fn-ac .fn-et{font-size:11.5px;padding:2px 8px}.fa-lc .fn-btn{height:30px;padding:0 12px}
+@media (max-width:1320px){ .fn-row.fa-row.fa-lc,.fn-list:has(.fa-lc) .fa-row.fa-head{grid-template-columns:26px minmax(160px,1fr) 270px minmax(180px,1fr) 64px 162px;gap:10px} .fa-mk{padding:2px 7px;font-size:11px} }
+
 .fn-row.fa-row,.fa-row.fa-head{grid-template-columns:36px minmax(190px,1fr) minmax(250px,1.15fr) minmax(220px,1fr) 86px 128px}
 .fa-row.fa-head{display:grid;gap:16px;padding:9px 18px;font-size:12.5px;color:var(--ink-3);background:var(--panel-2,var(--soft));border-bottom:1px solid var(--line)}
 .fa-row.fa-head .r{text-align:right}
@@ -8800,7 +8823,7 @@ body,#app,#app .main{background:var(--bg)!important}
 
   // linha do Financeiro da audiência (12/12, pedido): etiquetas Renovou · Procuração · Talão e, ao lado, o Pix
   function faRenHtml(r){
-    if (jaRenovou(r)) return '<div class="fn-ren fa-ren"><span class="chip ok">Renovou</span>' + renovStatusHtml(r) + '</div>';
+    if (jaRenovou(r)) return '<div class="fn-ren fa-ren"><span class="chip ren">Renovou</span>' + renovStatusHtml(r) + '</div>';
     return fnRenHtml(r);
   }
   function faLinha(r){
@@ -8808,6 +8831,30 @@ body,#app,#app .main{background:var(--bg)!important}
     return '<div class="fn-row am-frow fa-row">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'fn-av') +
       '<div class="fn-nm"><b class="am-abre" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '<span class="cli-copiar" role="button" tabindex="0" data-pix-copiar="' + esc(r.nome || '') + '" title="Copiar o nome"><svg class="i"><use href="#i-copy"/></svg></span></b><small>Audiência ' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + (r.processo ? ' · ' + esc(r.processo) : '') + '</small></div>' +
       '<div class="fa-c-ren">' + faRenHtml(r) + '</div><div class="fn-meio fa-c-pix">' + pix + '</div><div class="fn-val tnum">' + brl(fnVal(r)) + '</div><div class="fn-ac">' + fnAcao(r) + '</div></div>';
+  }
+
+  // linha COMPACTA (12/12, Modelo A aprovado): uma linha por cliente; marcas Renovou (azul) · Procuração · Talão; Pix numa linha
+  var faModo = (function(){ try { return localStorage.getItem('qe-fin-modo') || 'compacta'; } catch(e){ return 'compacta'; } })();
+  function faMarcas(r){
+    if (jaRenovou(r)){
+      var x = renovSit(r), m = function(ok, a, t){ return '<span class="fa-mk ' + (ok ? 'k' : 'f') + '" title="' + t + '">' + (ok ? '✓ ' : '✗ ') + a + '</span>'; };
+      return '<div class="fa-mks"><span class="fa-mk ren" title="Já entrou com a nova ação">✓ Renovou</span>' + m(x.proc, 'Procuração', x.proc ? 'Procuração atualizada' : 'Pendente procuração atualizada') + m(x.luz, 'Talão', x.luz ? 'Talão atualizado' : 'Pendente talão de luz') + '</div>';
+    }
+    if (r.naoRenova) return '<div class="fa-mks"><span class="fa-mk x" title="' + esc(r.naoRenovaMotivo || 'sem motivo') + '">Não quis renovar</span><button type="button" class="fn-link" data-am-nren="' + esc(r.id) + '">alterar</button></div>';
+    return '<div class="fa-mks">' + (possivelNova(r) ? '<button type="button" class="tag-renov tag-poss" data-poss-renov="' + esc(possivelNova(r).id) + '" title="Há um cadastro novo com o mesmo nome e outro CPF. Clique para conferir.">Possível renovação?</button>' : '<span class="fa-mk n">Ainda não renovou</span>') + '<button type="button" class="fn-link" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar e informar o motivo">não quis renovar</button></div>';
+  }
+  function faPixCurto(r){
+    if (emDinheiro(r)) return '<div class="fa-pxc" data-am-pix="' + esc(r.id) + '" title="Trocar a forma de receber"><span class="t">Receber em</span><b>Dinheiro em mãos</b></div>';
+    if (!r.pixChave) return '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ Pix ou dinheiro</button>';
+    var er = pixErrado(r), ter = pixTerceiro(r);
+    return '<div class="fa-pxc' + (er ? ' err' : '') + '" data-am-pix="' + esc(r.id) + '" title="' + (er ? 'Pendência: ' + esc(r.pixErradoMotivo || 'Pix errado') + '. Clique para corrigir a chave.' : 'Trocar a chave Pix') + '"><span class="t">' + esc(PIX_TIPOS[r.pixTipo] || 'Chave') + '</span><b class="tnum pix-num" role="button" tabindex="0" data-pix-copiar="' + esc(pixCopia(r)) + '" title="Clique para copiar a chave Pix">' + esc(r.pixChave) + '<svg class="i"><use href="#i-copy"/></svg></b>' +
+      (er ? '<i class="fa-q2 e">Pix errado</i>' : '<i class="fa-q2 ' + (ter ? 't' : 'c') + '">' + (ter ? 'Terceiro' : 'Cliente') + '</i>' + (ter ? '<span class="fa-tit" title="Titular: ' + esc(pixTitularTxt(r)) + '">' + esc(pixTitularTxt(r)) + '</span>' : '')) +
+      '<button type="button" class="fa-pend" data-pix-err="' + esc(r.id) + '" title="' + (er ? 'Ver ou resolver a pendência' : 'Marcar pendência neste Pix (ex.: Pix errado)') + '">' + (er ? 'alterar' : '+ pendência') + '</button></div>';
+  }
+  function faLinhaC(r){
+    return '<div class="fn-row am-frow fa-row fa-lc">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'fn-av') +
+      '<div class="fa-nm"><b class="am-abre" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '" title="' + esc((r.nome || '') + (r.processo ? ' · ' + r.processo : '')) + '">' + esc(r.nome || '') + '</b><span class="cli-copiar" role="button" tabindex="0" data-pix-copiar="' + esc(r.nome || '') + '" title="Copiar o nome"><svg class="i"><use href="#i-copy"/></svg></span><small>Aud. ' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + '</small></div>' +
+      faMarcas(r) + '<div class="fa-c-pix">' + faPixCurto(r) + '</div><div class="fn-val tnum">' + brl(fnVal(r)).replace(/R\$\s*/, '') + '</div><div class="fn-ac">' + fnAcao(r) + '</div></div>';
   }
   // ===== Financeiro da audiência (12/12): rosca + fluxo no topo; lista única por seções, sem filtro; busca colada no nome =====
   var faAberto = { nren: false, pagos: false };
@@ -8834,7 +8881,7 @@ body,#app,#app .main{background:var(--bg)!important}
     var porAud = function(a, b){ return String(a.audData).slice(0, 10).localeCompare(String(b.audData).slice(0, 10)) || porNome(a, b); };
     var soma = function(l){ return l.reduce(function(t, r){ return t + fnVal(r); }, 0); };
     var nCli = function(n){ return n + (n === 1 ? ' cliente' : ' clientes'); };
-    var linhas = function(l){ return '<div class="fn-list">' + (l.length ? '<div class="fa-row fa-head"><span></span><span>Cliente</span><span>Renovação</span><span>Pix ou dinheiro</span><span class="r">Valor</span><span class="r">Pagamento</span></div>' : '') + l.map(faLinha).join('') + '</div>'; };
+    var linhas = function(l){ return '<div class="fn-list">' + (l.length ? '<div class="fa-row fa-head"><span></span><span>Cliente</span><span>Renovação</span><span>Pix ou dinheiro</span><span class="r">Valor</span><span class="r">Pagamento</span></div>' : '') + l.map(faModo === 'detalhada' ? faLinha : faLinhaC).join('') + '</div>'; };
     var sub = function(t, d, l, k){ return l.length ? '<div class="fa-sub"><b>' + t + '</b><small>' + (d ? d + ' · ' : '') + nCli(l.length) + ' · ' + brl(soma(l)) + '</small></div>' + linhas(l, k) : ''; };
     var secoes = FA_SEC.map(function(t){
       var k = t[0], l = lista.filter(function(r){ return fnFila(r) === k; });
@@ -8876,13 +8923,15 @@ body,#app,#app .main{background:var(--bg)!important}
       '<span class="fa-rfl">' + E.map(function(e, i){ return (i ? '<i>›</i>' : '') + '<span>' + e[0] + ' <b class="tnum">' + e[1] + '</b></span>'; }).join('') + '</span>' +
       '<span class="fa-rtot">Pago <b class="tnum">' + brl(sT.pagos) + '</b> · Falta <b class="tnum fa-w">' + brl(soma(base) - sT.pagos) + '</b></span><span class="fa-rabre">Mostrar gráficos ▾</span></button>';
     var atalhos = '<div class="fn-seg fa-ir" role="navigation" aria-label="Ir para">' + FA_SEC.filter(function(t){ return t[0] !== 'pend' || nT.pend; }).map(function(t){ return '<button type="button" data-fa-ir="' + t[0] + '" class="' + (t[0] === 'pend' ? 'r' : '') + '">' + t[1] + ' <small class="tnum">' + nT[t[0]] + '</small></button>'; }).join('') + '</div>';
-    box.innerHTML = opt.topo + '<div class="fn-etapa-h"><div>' + (opt.dias || '') + '</div><div class="fn-ph-ac"><span class="fn-dr"></span></div></div>' +
+    var modoSeg = '<div class="fn-seg" role="tablist" aria-label="Como mostrar a lista">' + [['compacta', 'Compacta'], ['detalhada', 'Detalhada']].map(function(o){ return '<button type="button" role="tab" data-fa-modo="' + o[0] + '" aria-selected="' + (faModo === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
+    box.innerHTML = opt.topo + '<div class="fn-etapa-h"><div>' + (opt.dias || '') + '</div><div class="fn-ph-ac">' + modoSeg + '<span class="fn-dr"></span></div></div>' +
       (faRecolhido ? resumo : '<div class="fa-top">' + rosca + fluxo + '<button type="button" class="fa-recolher" data-fa-recolhe="1" title="Recolher os gráficos para ver a lista mais perto">Recolher ▴</button></div>') +
-      '<div class="fa-ctl"><label class="search fa-q"><svg class="i"><use href="#i-search"/></svg><input type="search" data-am-busca autocomplete="off" placeholder="Pesquisar cliente (nome, CPF ou processo)" aria-label="Pesquisar cliente desta audiência" value="' + esc(amQ) + '"></label>' + atalhos + '</div>' +
+      '<div class="fa-ctl"><div class="fa-ctl-e"><label class="search fa-q"><svg class="i"><use href="#i-search"/></svg><input type="search" data-am-busca autocomplete="off" placeholder="Pesquisar cliente (nome, CPF ou processo)" aria-label="Pesquisar cliente desta audiência" value="' + esc(amQ) + '"></label></div>' + atalhos + '</div>' +
       '<div class="fn-corpo">' + secoes + '</div>';
     var dr = box.querySelector('.fn-dr'); if (dr) dr.appendChild(finDr());
   }
   document.addEventListener('click', function(e){
+    var md = e.target.closest('[data-fa-modo]'); if (md){ e.stopPropagation(); faModo = md.dataset.faModo; try { localStorage.setItem('qe-fin-modo', faModo); } catch(e3){} renderAudMeses(); return; }
     var rc = e.target.closest('[data-fa-recolhe]'); if (rc){ e.stopPropagation(); faRecolhido = rc.dataset.faRecolhe === '1'; try { localStorage.setItem('qe-fin-recolhe', faRecolhido ? '1' : '0'); } catch(e2){} renderAudMeses(); return; }
     var ab = e.target.closest('[data-fa-abre]'); if (ab){ e.stopPropagation(); var k = ab.dataset.faAbre; faAberto[k] = faAberto[k] === false ? true : false; renderAudMeses(); return; }
     var ir = e.target.closest('[data-fa-ir]'); if (!ir) return;
