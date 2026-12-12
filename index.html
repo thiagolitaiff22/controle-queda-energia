@@ -2961,20 +2961,40 @@ body,#app,#app .main{background:var(--bg)!important}
 @media (prefers-color-scheme:light){
   :root:not([data-theme="dark"]) #app .topbar{background:var(--chrome)!important;backdrop-filter:none!important;border-bottom:1px solid var(--line)!important}
   :root:not([data-theme="dark"]) #app .topbar .side-foot{background:var(--panel)!important;border:1px solid var(--line)!important;color:var(--ink)}
-  :root:not([data-theme="dark"]) #app .side{background:var(--bg)!important;border-right:0!important}
-  :root:not([data-theme="dark"]) #app .side .nav{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;margin:6px 8px;box-shadow:var(--shadow);flex:0 0 auto!important}
-  :root:not([data-theme="dark"]) #app .side .nav button[aria-selected=true]{background:var(--active)!important}
-  :root:not([data-theme="dark"]) #app .side .nav button[aria-selected=true]::before{display:none}
   :root:not([data-theme="dark"]) ::-webkit-scrollbar-thumb{border-color:var(--bg)!important}
 }
 
   :root[data-theme="light"] #app .topbar{background:var(--chrome)!important;backdrop-filter:none!important;border-bottom:1px solid var(--line)!important}
   :root[data-theme="light"] #app .topbar .side-foot{background:var(--panel)!important;border:1px solid var(--line)!important;color:var(--ink)}
-  :root[data-theme="light"] #app .side{background:var(--bg)!important;border-right:0!important}
-  :root[data-theme="light"] #app .side .nav{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;margin:6px 8px;box-shadow:var(--shadow);flex:0 0 auto!important}
-  :root[data-theme="light"] #app .side .nav button[aria-selected=true]{background:var(--active)!important}
-  :root[data-theme="light"] #app .side .nav button[aria-selected=true]::before{display:none}
   :root[data-theme="light"] ::-webkit-scrollbar-thumb{border-color:var(--bg)!important}
+
+/* Menu igual ao BI do escritório (11/12/2026): sem faixa lateral; uma pílula flutua à esquerda, presa no alto,
+   e abre para o lado ao passar o mouse, por cima da tela (a página não se mexe). Logo vai para o topo. */
+#app .top-marca{display:none}
+@media (min-width:901px){
+  #app .top-marca{display:flex;align-items:center;color:var(--ink);flex:none;width:150px;margin-right:12px}
+  #app .top-marca .logo-mask,#app.collapsed .top-marca .logo-mask{width:150px;max-width:150px;height:auto;aspect-ratio:900/138;-webkit-mask-image:url(img/logo-rl-horizontal.png);mask-image:url(img/logo-rl-horizontal.png)}
+  #app .main,#app.side-largo .main{margin-left:0!important}
+  #app .content{padding-left:88px!important}
+  #app .topbar{padding-left:22px!important}
+  #app .side{position:fixed!important;left:8px!important;top:calc(56px + 16px)!important;bottom:auto!important;height:auto!important;max-height:calc((100vh / var(--z, 1)) - 56px - 32px)!important;
+    width:46px!important;padding:4px!important;border:1px solid var(--line)!important;border-radius:16px!important;background:var(--panel)!important;z-index:50!important;
+    overflow-y:auto!important;overflow-x:hidden!important;transition:width .2s ease-out,box-shadow .2s ease-out!important;contain:none!important;
+    box-shadow:0 8px 24px -10px rgba(0,0,0,.35)!important}
+  #app:not(.collapsed) .side{width:240px!important;box-shadow:0 18px 44px -12px rgba(0,0,0,.45)!important}
+  #app .side-top{display:none!important}
+  #app .side .nav{padding:0!important;margin:0!important;gap:0!important;background:none!important;border:0!important;box-shadow:none!important}
+  #app .side .nav > .tab:first-child{margin-top:0!important}
+  #app .side .nav button,#app.collapsed .side .nav button{height:30px!important;padding:0!important;gap:0!important;justify-content:flex-start!important;border-radius:9px!important;font-size:14px!important;width:100%;white-space:nowrap}
+  #app .side .nav button svg{width:20px!important;height:20px!important;margin:0 8px!important;flex:none}
+  #app .side .nav button span,#app.collapsed .side .nav button span{display:inline!important;padding:0 12px 0 6px;opacity:1;transition:opacity .2s ease .075s}
+  #app.collapsed .side .nav button span{opacity:0;transition:opacity .1s ease}
+  #app .side .nav button[aria-selected=true]{background:var(--active)!important;color:var(--ink)!important;font-weight:600!important}
+  #app .side .nav button[aria-selected=true]::before{display:none!important}
+  #app .side .nav button:hover{background:var(--hover)!important}
+  #app .nav-lbl,#app.collapsed .nav-lbl{display:block!important;font-size:0!important;height:0;margin:4px 2px!important;padding:0!important;border-top:1px solid var(--line)}
+  #app .nav > .nav-lbl:nth-of-type(1){display:none!important}
+}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -3072,6 +3092,7 @@ body,#app,#app .main{background:var(--bg)!important}
   <div class="main">
     <header class="topbar">
         <button class="icon-btn" id="btn-menu" type="button" aria-label="Abrir o menu" title="Abrir o menu"><svg class="i"><use href="#i-panel"/></svg></button>
+        <a class="top-marca" href="#" id="top-marca" title="Rodrigues Litaiff Advogados Associados"><span class="logo-mask" role="img" aria-label="Rodrigues Litaiff Advogados Associados"></span></a>
         <div class="gbusca" id="gbusca">
           <svg class="i"><use href="#i-search"/></svg>
           <input id="g-q" type="search" autocomplete="off" placeholder="Digite / para pesquisar" aria-label="Buscar cliente em toda a base">
@@ -10448,8 +10469,8 @@ body,#app,#app .main{background:var(--bg)!important}
       else { aplicar0(true); tmrL = setTimeout(function(){ if (app.classList.contains('collapsed')) app.classList.remove('side-largo'); }, 230); }
     };
     aplicar(true);
-    function abrir(){ clearTimeout(tmr); tmr = setTimeout(function(){ if (mq.matches) aplicar(false); }, 150); }
-    function fechar(){ clearTimeout(tmr); tmr = setTimeout(function(){ aplicar(true); }, 250); }
+    function abrir(){ clearTimeout(tmr); tmr = setTimeout(function(){ if (mq.matches) aplicar(false); }, 90); }
+    function fechar(){ clearTimeout(tmr); tmr = setTimeout(function(){ aplicar(true); }, 180); }
     side.addEventListener('mouseenter', abrir);
     side.addEventListener('mouseleave', fechar);
     side.addEventListener('focusin', abrir);
@@ -10467,6 +10488,7 @@ body,#app,#app .main{background:var(--bg)!important}
     $('side-scrim').addEventListener('click', fechar);
     Array.prototype.forEach.call(document.querySelectorAll('#side .nav button'), function(b){ b.addEventListener('click', fechar); });
     $('side-marca').addEventListener('click', function(e){ e.preventDefault(); showTab('c'); fechar(); });
+    $('top-marca').addEventListener('click', function(e){ e.preventDefault(); showTab('l'); });
 
     var q = $('g-q'), lista = $('g-lista'), achados = [], sel = -1;
     function onde(r){
