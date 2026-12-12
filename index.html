@@ -3155,6 +3155,7 @@ body,#app,#app .main{background:var(--bg)!important}
 .fa-mk.f.fa-rp:hover{filter:brightness(.95);box-shadow:0 0 0 1px currentColor inset}
 .fa-rp-go{font-weight:650;color:var(--ink);font-size:11px}
 .fa-mk.n.fa-rp:hover .fa-rp-go{color:inherit}
+.fa-mks .fa-canc{font-size:11.5px;color:var(--ink-3);margin-left:2px}.fa-mks .fa-canc:hover,.fn-ren .fa-canc:hover{color:var(--red);text-decoration:underline}
 .fa-mk.fa-mot{min-width:0;max-width:170px;overflow:hidden;text-overflow:ellipsis;display:inline-block}
 .fa-mk.x.fa-rp:hover{filter:brightness(.95);box-shadow:0 0 0 1px currentColor inset}
 button.fn-et.fa-rp:hover{background:var(--ink);color:var(--panel)}button.fn-et.fa-rp:hover .fa-rp-go{color:inherit}
@@ -9193,7 +9194,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
 
   // linha do Financeiro da audiência (12/12, pedido): etiquetas Renovou · Procuração · Talão e, ao lado, o Pix
   function faRenHtml(r){
-    if (jaRenovou(r)) return '<div class="fn-ren fa-ren"><span class="chip ren">Renovou</span>' + renovStatusHtml(r) + '</div>';
+    if (jaRenovou(r)) return '<div class="fn-ren fa-ren"><span class="chip ren">Renovou</span>' + renovStatusHtml(r) + '<button type="button" class="fn-link fa-canc" data-am-nren="' + esc(r.id) + '" title="O cliente renovou mas desistiu: cancelar a renovação (passa para Não quis renovar)">cancelar</button>' + '</div>';
     return fnRenHtml(r);
   }
   function faLinha(r){
@@ -9208,7 +9209,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
   function faMarcas(r){
     if (jaRenovou(r)){
       var x = renovSit(r), m = function(ok, a, t){ return ok ? '<span class="fa-mk k" title="' + t + '">✓ ' + a + '</span>' : '<button type="button" class="fa-mk f fa-rp" data-rp-abrir="' + esc(r.id) + '" title="' + t + ': clique para anexar">✗ ' + a + '</button>'; };
-      return '<div class="fa-mks"><span class="fa-mk ren" title="Já entrou com a nova ação">✓ Renovou</span>' + m(x.proc, 'Procuração', x.proc ? 'Procuração atualizada' : 'Pendente procuração atualizada') + m(x.luz, 'Talão', x.luz ? 'Talão atualizado' : 'Pendente talão de luz') + '</div>';
+      return '<div class="fa-mks"><span class="fa-mk ren" title="Já entrou com a nova ação">✓ Renovou</span>' + m(x.proc, 'Procuração', x.proc ? 'Procuração atualizada' : 'Pendente procuração atualizada') + m(x.luz, 'Talão', x.luz ? 'Talão atualizado' : 'Pendente talão de luz') + '<button type="button" class="fn-link fa-canc" data-am-nren="' + esc(r.id) + '" title="O cliente renovou mas desistiu: cancelar a renovação (passa para Não quis renovar)">cancelar</button>' + '</div>';
     }
     // 12/12 (Thiago): "não quis renovar" no mesmo formato das marcas de quem renovou: ✗ Não quis renovar + o motivo ao lado (clicar troca o motivo ou desfaz)
     if (r.naoRenova){ var mot = String(r.naoRenovaMotivo || '').trim();
@@ -9558,16 +9559,31 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
       dl._marcar = marcar;
       $('nren-ops').addEventListener('click', function(e){ var b = e.target.closest('[data-nren-m]'); if (!b) return; dl._m = dl._m === b.dataset.nrenM ? '' : b.dataset.nrenM; marcar(); });
       $('nren-cancel').addEventListener('click', function(){ dl.close(); });
-      $('nren-desf').addEventListener('click', async function(){ try { await patchRow(dl._r.id, { naoRenova: false, naoRenovaMotivo: '', atualizadoEm: new Date().toISOString() }); toast('Desfeito · ' + (dl._r.nome || '')); dl.close(); } catch(err){ $('nren-st').textContent = errMsg(err); } });
+      $('nren-desf').addEventListener('click', async function(){
+        try {
+          // renovação cancelada aqui: volta a renovação (sai dos descartados) e o cliente volta a "Renovou"
+          var cid = dl._r.naoRenovaCanceladaId; if (cid && todasRows().some(function(x){ return x.id === cid && x.descartado; })) await patchRow(cid, { descartado: false, descarteMotivo: '', descartadoEm: '', renovacaoCancelada: false, atualizadoEm: new Date().toISOString() });
+          await patchRow(dl._r.id, { naoRenova: false, naoRenovaMotivo: '', naoRenovaCanceladaId: '', atualizadoEm: new Date().toISOString() }); limparCacheCpf(); toast((cid ? 'Renovação reativada · ' : 'Desfeito · ') + (dl._r.nome || '')); dl.close();
+        } catch(err){ $('nren-st').textContent = errMsg(err); } });
       $('nren-ok').addEventListener('click', async function(){
         var t = $('nren-txt').value.trim(), mot = [dl._m, t].filter(Boolean).join(' · ');
         if (!mot){ $('nren-st').textContent = 'Escolha ou escreva o motivo.'; return; }
         this.disabled = true;
-        try { await patchRow(dl._r.id, { naoRenova: true, naoRenovaMotivo: mot, naoRenovaEm: iso(new Date()), atualizadoEm: new Date().toISOString() }); toast('Não quis renovar · ' + (dl._r.nome || '') + ' · ' + mot); dl.close(); }
+        try {
+          // 12/12 (Thiago): renovou mas desistiu → a renovação vai para Descartados (com o motivo) e o cliente passa a "Não quis renovar"
+          var ren = dl._ren, extra = {};
+          if (ren){ await patchRow(ren.id, { descartado: true, descarteMotivo: 'Desistiu da renovação · ' + mot, descartadoEm: iso(new Date()), renovacaoCancelada: true, atualizadoEm: new Date().toISOString() }); extra.naoRenovaCanceladaId = ren.id; limparCacheCpf(); }
+          await patchRow(dl._r.id, Object.assign({ naoRenova: true, naoRenovaMotivo: mot, naoRenovaEm: iso(new Date()), atualizadoEm: new Date().toISOString() }, extra));
+          toast((ren ? 'Renovação cancelada · ' : 'Não quis renovar · ') + (dl._r.nome || '') + ' · ' + mot); dl.close(); }
         catch(err){ $('nren-st').textContent = errMsg(err); } finally { this.disabled = false; }
       });
     }
-    dl._r = r; $('nren-t').textContent = 'Não quis renovar · ' + (r.nome || '');
+    var ren = acaoRenovacao(r);
+    if (ren && String(ren.processo || '').trim()){ toast('A renovação de ' + (r.nome || '') + ' já foi protocolada (processo ' + ren.processo + '). Não dá para cancelar por aqui.'); return; }
+    dl._r = r; dl._ren = ren || null; $('nren-t').textContent = (ren ? 'Cancelar renovação · ' : 'Não quis renovar · ') + (r.nome || '');
+    dl.querySelector('.pix-corpo > .am-sub').textContent = ren ? 'O cliente renovou mas desistiu. Por quê? A renovação sai do Cadastro (fica em Descartados) e o cliente passa para "Não quis renovar".' : 'Por que o cliente não quis renovar?';
+    $('nren-ok').textContent = ren ? 'Cancelar a renovação' : 'Salvar';
+    $('nren-cancel').textContent = ren ? 'Voltar' : 'Cancelar';
     var atual = String(r.naoRenovaMotivo || ''), pre = NREN_MOT.filter(function(m){ return atual === m || atual.indexOf(m + ' · ') === 0; })[0] || '';
     dl._m = pre; $('nren-txt').value = pre ? atual.slice(pre.length).replace(/^ · /, '') : atual; $('nren-st').textContent = ''; $('nren-desf').hidden = !r.naoRenova;
     dl._marcar(); dl.showModal();
