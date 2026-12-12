@@ -1970,7 +1970,13 @@ a.rep-st.ok{text-decoration:none}
 .fn-vazio{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:40px;text-align:center;color:var(--ink-3);margin-top:16px}
 @media (max-width:1300px){ .fn-row{grid-template-columns:36px minmax(160px,1fr) 340px minmax(170px,1fr) 90px 150px;gap:12px} .fn-p{width:64px} .fn-l{width:54px;margin:10px -24px 0} }
 /* ===== Financeiro da audiência: rosca + fluxo + seções ===== */
-.fa-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:16px;margin-bottom:18px}
+.fa-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:16px;margin-bottom:18px;position:relative}
+.fa-recolher{position:absolute;right:14px;top:12px;border:0;background:none;font:inherit;font-size:12.5px;color:var(--blue);cursor:pointer;padding:4px 6px;border-radius:6px}.fa-recolher:hover{background:var(--hover)}
+.fa-resumo{display:flex;align-items:center;gap:14px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 16px;margin-bottom:8px;font:inherit;font-size:13px;color:var(--ink-2);cursor:pointer;text-align:left;white-space:nowrap}
+.fa-resumo:hover{border-color:var(--line-2)}.fa-resumo b{color:var(--ink);font-weight:650}
+.fa-svg-mini{width:26px;height:26px;flex:none}
+.fa-rfl{display:flex;align-items:center;gap:8px;color:var(--ink-3);min-width:0;overflow:hidden}.fa-rfl i{font-style:normal;color:var(--ink-3)}
+.fa-rtot{margin-left:auto;color:var(--ink-3)}.fa-rtot .fa-w{color:var(--amber)}.fa-rabre{color:var(--blue);font-size:12.5px}
 .fa-pn{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px}
 .fa-pt h4{margin:0;font-size:14.5px;font-weight:650}.fa-pt small{display:block;color:var(--ink-3);font-size:12.5px;margin-top:2px}
 .fa-rc{display:flex;align-items:center;gap:18px;margin-top:10px}
@@ -2000,7 +2006,13 @@ a.rep-st.ok{text-decoration:none}
 .fa-sub{display:flex;align-items:baseline;gap:8px;margin:12px 0 6px;font-size:13.5px}.fa-sub small{color:var(--ink-3);font-size:12.5px}
 .fa-sh + .fa-sub{margin-top:0}
 .fa-sec.vazia{margin-top:10px}.fa-sec.vazia .fa-sh{margin-bottom:0;opacity:.75}.fa-sec.vazia h3{font-size:14.5px;font-weight:600}
-@media (max-width:1300px){ .fa-top{grid-template-columns:1fr} }
+@media (max-width:1000px){ .fa-top{grid-template-columns:1fr} }
+.fa-top{grid-template-columns:minmax(330px,.85fr) minmax(0,1.6fr)}
+.fa-pn{padding:14px 18px}.fa-rc{gap:14px;margin-top:6px}.fa-svg{width:104px;height:104px}
+.fa-leg{max-width:330px}.fa-leg button{grid-template-columns:10px 1fr 34px 68px;padding:2px 6px;font-size:12.5px}
+.fa-fl{margin-top:10px;gap:4px}.fa-et{padding:8px 10px}.fa-et b{font-size:20px}
+.fa-tot{margin-top:10px;padding-top:9px}
+@media (max-width:1320px){ .fa-et em{font-size:11px} .fa-seta{font-size:15px} .fa-leg em{display:none} .fa-leg button{grid-template-columns:10px 1fr 34px} .fa-top{grid-template-columns:minmax(270px,.75fr) minmax(0,1.6fr)} }
 /* cabeçalho da lista do Financeiro: a busca fica na coluna do nome (fixa ao rolar) */
 .fn-cab{display:grid;grid-template-columns:36px minmax(180px,1.1fr) 360px minmax(190px,1fr) 96px 170px;align-items:center;gap:16px;padding:10px 18px;margin-top:14px;position:sticky;top:var(--fn-cab-top,62px);z-index:5;background:var(--bg, var(--canvas));border-bottom:1px solid var(--line)}
 .fn-cab>span{font-size:12px;font-weight:600;color:var(--ink-3);text-transform:none}.fn-cab>span.r{text-align:right}
@@ -8766,6 +8778,7 @@ body,#app,#app .main{background:var(--bg)!important}
 
   // ===== Financeiro da audiência (12/12): rosca + fluxo no topo; lista única por seções, sem filtro; busca colada no nome =====
   var faAberto = { nren: false, pagos: false };
+  var faRecolhido = (function(){ try { return localStorage.getItem('qe-fin-recolhe') === '1'; } catch(e){ return false; } })();
   var FA_SEC = [
     ['pagar', 'Pagar já', 'procuração e talão OK, sem pendência'],
     ['semforma', 'Falta o Pix', 'renovou com os documentos OK, falta a chave Pix (ou dinheiro)'],
@@ -8825,14 +8838,19 @@ body,#app,#app .main{background:var(--bg)!important}
     var fluxo = '<div class="fa-pn fa-fluxo"><div class="fa-pt"><h4>Fluxo do pagamento</h4><small>quantos clientes já passaram de cada etapa</small></div><div class="fa-fl">' +
       E.map(function(e, i){ var p = N ? Math.round(e[1] * 100 / N) : 0, falta = N - e[1]; return (i ? '<span class="fa-seta">›</span>' : '') + '<button type="button" class="fa-et' + (i === E.length - 1 ? ' fim' : '') + '"' + (e[3] && falta ? ' data-fa-ir="' + e[3] + '"' : ' disabled') + '><small>' + e[0] + '</small><b class="tnum">' + e[1] + '</b><span class="fa-bar"><i style="width:' + p + '%"></i></span><em>' + (i && falta ? 'faltam ' + falta : e[2]) + '</em></button>'; }).join('') + '</div>' +
       '<div class="fa-tot"><span>Pago <b class="tnum">' + brl(sT.pagos) + '</b></span><span><i style="background:var(--ink)"></i>Pix <b class="tnum">' + nPix + '</b></span><span><i style="background:var(--green)"></i>Dinheiro <b class="tnum">' + nDin + '</b></span><span class="fa-falta">Falta pagar <b class="tnum">' + brl(soma(base) - sT.pagos) + '</b></span></div></div>';
+    var mini = '<svg viewBox="0 0 42 42" class="fa-svg-mini"><g transform="rotate(-90 21 21)" fill="none" stroke-width="7"><circle r="15.915" cx="21" cy="21" stroke="var(--soft)"/>' + arcos + '</g></svg>';
+    var resumo = '<button type="button" class="fa-resumo" data-fa-recolhe="0" title="Mostrar os gráficos">' + mini + '<b class="tnum">' + pct + '% pagos</b>' +
+      '<span class="fa-rfl">' + E.map(function(e, i){ return (i ? '<i>›</i>' : '') + '<span>' + e[0] + ' <b class="tnum">' + e[1] + '</b></span>'; }).join('') + '</span>' +
+      '<span class="fa-rtot">Pago <b class="tnum">' + brl(sT.pagos) + '</b> · Falta <b class="tnum fa-w">' + brl(soma(base) - sT.pagos) + '</b></span><span class="fa-rabre">Mostrar gráficos ▾</span></button>';
     var atalhos = '<div class="fn-seg fa-ir" role="navigation" aria-label="Ir para">' + FA_SEC.filter(function(t){ return t[0] !== 'pend' || nT.pend; }).map(function(t){ return '<button type="button" data-fa-ir="' + t[0] + '" class="' + (t[0] === 'pend' ? 'r' : '') + '">' + t[1] + ' <small class="tnum">' + nT[t[0]] + '</small></button>'; }).join('') + '</div>';
     box.innerHTML = opt.topo + '<div class="fn-etapa-h"><div>' + (opt.dias || '') + '</div><div class="fn-ph-ac"><span class="fn-dr"></span></div></div>' +
-      '<div class="fa-top">' + rosca + fluxo + '</div>' +
+      (faRecolhido ? resumo : '<div class="fa-top">' + rosca + fluxo + '<button type="button" class="fa-recolher" data-fa-recolhe="1" title="Recolher os gráficos para ver a lista mais perto">Recolher ▴</button></div>') +
       '<div class="fa-ctl"><label class="search fa-q"><svg class="i"><use href="#i-search"/></svg><input type="search" data-am-busca autocomplete="off" placeholder="Pesquisar cliente (nome, CPF ou processo)" aria-label="Pesquisar cliente desta audiência" value="' + esc(amQ) + '"></label>' + atalhos + '</div>' +
       '<div class="fn-corpo">' + secoes + '</div>';
     var dr = box.querySelector('.fn-dr'); if (dr) dr.appendChild(finDr());
   }
   document.addEventListener('click', function(e){
+    var rc = e.target.closest('[data-fa-recolhe]'); if (rc){ e.stopPropagation(); faRecolhido = rc.dataset.faRecolhe === '1'; try { localStorage.setItem('qe-fin-recolhe', faRecolhido ? '1' : '0'); } catch(e2){} renderAudMeses(); return; }
     var ab = e.target.closest('[data-fa-abre]'); if (ab){ e.stopPropagation(); var k = ab.dataset.faAbre; faAberto[k] = faAberto[k] === false ? true : false; renderAudMeses(); return; }
     var ir = e.target.closest('[data-fa-ir]'); if (!ir) return;
     e.stopPropagation(); var k2 = ir.dataset.faIr;
