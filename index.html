@@ -9209,7 +9209,8 @@ button.chip.pend.fa-rp:hover{filter:brightness(.95)}
         var pix = l.filter(function(r){ return !emDinheiro(r); }), din = l.filter(emDinheiro);
         var ant = pix.filter(function(r){ var d = dataLocal(r.pixEm); return !d || d < hoje; }).sort(function(a, b){ return dataLocal(a.pixEm).localeCompare(dataLocal(b.pixEm)) || porNome(a, b); });
         var hj = pix.filter(function(r){ var d = dataLocal(r.pixEm); return d && d >= hoje; }).sort(porNome);
-        corpo = sub('Pix', 'informado até ontem, pagar primeiro', ant, k) + sub('Pix', 'informado hoje, pagar amanhã', hj, k) + sub('Dinheiro', 'pago em mãos, com recibo', din.sort(porNome), k);
+        // Pix numa lista só (os informados antes primeiro); dinheiro à parte, porque é pago em mãos
+        corpo = sub('Pix', '', ant.concat(hj), k) + sub('Dinheiro', 'pago em mãos, com recibo', din.sort(porNome), k);
       } else if (k === 'pagos'){
         var pd = {}; l.forEach(function(r){ var d = dataLocal(r.repasse.data); (pd[d] = pd[d] || []).push(r); });
         corpo = Object.keys(pd).sort().reverse().map(function(d){ var x = pd[d], np = x.filter(function(r){ return fnForma(r) === 'pix'; }).length; return sub('Pagos em ' + fmtDate(d).slice(0, 5), np + ' no Pix · ' + (x.length - np) + ' em dinheiro', x.sort(porNome), k); }).join('');
