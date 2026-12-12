@@ -3199,7 +3199,7 @@ dialog.vimg::backdrop{background:rgba(0,0,0,.6)}
 .rp-dc{min-width:0}.rp-dc h4{margin:2px 0 4px;font-size:13.5px;font-weight:650}.rp-dc p{margin:0 0 8px;font-size:12px;color:var(--ink-3);line-height:1.4}.rp-dc p.ok{color:var(--green)}.rp-dc p .rp-i{width:12px;height:12px;stroke-width:2.6;vertical-align:-1px;margin-right:3px}
 .rp-ac{display:flex;gap:6px;flex-wrap:wrap}
 .rp-b{height:38px;border-radius:10px;padding:0 15px;font:600 13px/1 inherit;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line-2);background:var(--panel);color:var(--ink);cursor:pointer;white-space:nowrap}
-a.rp-b{text-decoration:none}.rp-b:hover{background:var(--hover)}.rp-b:disabled{opacity:.45;cursor:not-allowed}
+a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:var(--hover)}.rp-b:disabled{opacity:.45;cursor:not-allowed}
 .rp-b.sm{height:30px;font-size:12px;padding:0 10px;border-radius:8px}.rp-b.sm .rp-i{width:14px;height:14px}
 .rp-b.p{background:var(--ink);border-color:var(--ink);color:var(--panel)}.rp-b.p:hover{filter:brightness(1.12)}
 .rp-b.gh{border-color:transparent;background:transparent;color:var(--ink-3)}.rp-b.gh:hover{color:var(--ink);background:var(--soft)}
@@ -6368,8 +6368,7 @@ a.rp-b{text-decoration:none}.rp-b:hover{background:var(--hover)}.rp-b:disabled{o
             '<div class="rp-ac">' + (img ? '<button type="button" class="rp-b sm" data-rp-aj="' + k + '">' + rpI('crop') + 'Ajustar recorte</button>' : '') + '<button type="button" class="rp-b sm gh" data-rp-tira="' + k + '">Remover</button></div></div></div>';
         }
         if (tem) return '<div class="rp-doc ok"><span class="rp-th rp-ic g">' + rpI('ok') + '</span><div class="rp-dc"><h4>' + d[1] + '</h4><p class="ok">' + rpI('ok') + 'Já está na pasta da renovação.</p><div class="rp-ac"><button type="button" class="rp-b sm gh" data-rp-anexar="' + k + '">Anexar outro</button></div></div></div>';
-        return '<div class="rp-doc falta"><span class="rp-th rp-ic a">' + rpI('file') + '</span><div class="rp-dc"><h4>' + d[1] + '</h4><p>' + d[2] + '</p><div class="rp-ac"><button type="button" class="rp-b sm p" data-rp-anexar="' + k + '" data-rp-cam="1">' + rpI('cam') + 'Tirar foto</button><button type="button" class="rp-b sm" data-rp-anexar="' + k + '">' + rpI('up') + 'Anexar</button>' +
-          (k === 'procuracao' && rpPastaUrl(r) ? '<a class="rp-b sm" href="' + esc(rpPastaUrl(r)) + '" target="_blank" rel="noopener" title="Abre a pasta do cliente no Google Drive (ex.: pegar a procuração assinada no ZapSign)">' + rpI('pasta') + 'Pasta do Drive</a>' : '') + '</div></div></div>';
+        return '<div class="rp-doc falta"><span class="rp-th rp-ic a">' + rpI('file') + '</span><div class="rp-dc"><h4>' + d[1] + '</h4><p>' + d[2] + '</p><div class="rp-ac"><button type="button" class="rp-b sm p" data-rp-anexar="' + k + '" data-rp-cam="1">' + rpI('cam') + 'Tirar foto</button><button type="button" class="rp-b sm" data-rp-anexar="' + k + '">' + rpI('up') + 'Anexar</button></div></div></div>';
       }).join('');
       var tipos = Object.keys(PIX_TIPOS).map(function(k){ return '<option value="' + k + '"' + (k === rp.tipo ? ' selected' : '') + '>' + PIX_TIPOS[k] + '</option>'; }).join('');
       var rec = '<div class="rp-seg" role="group" aria-label="Como vai receber"><button type="button" data-rp-forma="pix" aria-pressed="' + (rp.forma === 'pix') + '">' + rpI('pix') + 'Pix</button><button type="button" data-rp-forma="dinheiro" aria-pressed="' + (rp.forma === 'dinheiro') + '">' + rpI('cash') + 'Dinheiro em mãos</button></div>' +
@@ -6381,7 +6380,8 @@ a.rp-b{text-decoration:none}.rp-b:hover{background:var(--hover)}.rp-b:disabled{o
       var ct = n ? '<div class="rp-ct">' + rpI('ok', 'g') + '<span>Renovação já criada' + (n.criadoEm ? ' em ' + fmtDate(String(n.criadoEm).slice(0, 10)).slice(0, 5) : '') + (String(n.processo || '').trim() ? ' · processo ' + esc(n.processo) : ' · no Cadastro') + '</span></div>' :
         rp.editar ? '<div class="rp-ed"><label>Celular (WhatsApp)<input id="rp-tel" class="rp-txt" autocomplete="off" value="' + esc(rp.tel) + '"></label><div class="rp-end">' + endCamposHtml('rp-end') + '</div></div>' :
         '<div class="rp-ct">' + rpI('ok', 'g') + '<span>Veio da ação anterior</span>' + (rp.tel ? '<span class="rp-cs">' + esc(rp.tel.replace(/^\+55\s*/, '')) + '</span>' : '') + '<span class="rp-cs rp-cl" title="' + esc(r.endereco || '') + '">' + rpI('pin') + esc(r.endereco || 'sem endereço') + '</span><button type="button" class="rp-lk" data-rp-editar="1">editar</button></div>';
-      $('rp-bd').innerHTML = '<div class="rp-h"><i>1</i>Documentos da renovação <small>RG e CPF já estão no processo anterior</small></div><div class="rp-docs">' + docs + '</div>' +
+      $('rp-bd').innerHTML = '<div class="rp-h"><i>1</i>Documentos da renovação <small>RG e CPF já estão no processo anterior</small>' +
+        (rpPastaUrl(r) ? '<a class="rp-b sm rp-pasta" href="' + esc(rpPastaUrl(r)) + '" target="_blank" rel="noopener" title="Abre a pasta do cliente no Google Drive">' + rpI('pasta') + 'Pasta do cliente</a>' : '<button type="button" class="rp-b sm rp-pasta" disabled title="Este cliente ainda não tem pasta ligada no Drive">' + rpI('pasta') + 'Sem pasta</button>') + '</div><div class="rp-docs">' + docs + '</div>' +
         '<div class="rp-h"><i>2</i>Como vai receber</div>' + rec + ct;
       var fim = $('rp-hd').querySelector('[data-rp-foto]'); if (fim) fotoDe(fim.dataset.rpFoto).then(function(f){ fim.src = f; fim.parentNode.classList.add('ok'); }, function(){});
       if (rp.editar && !n){ endPor('rp-end', r.endereco || ''); }
