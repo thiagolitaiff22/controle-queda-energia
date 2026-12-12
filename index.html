@@ -6393,8 +6393,8 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
       var it = [['ok', 'Procedente', ''], ['ren', 'Renovação', n ? 'já criada' : 'criada ao confirmar']].concat(RP_DOCS.map(function(d){ return [rpDocOk(r, d[0]) ? 'ok' : 'f', d[0] === 'luz' ? 'Talão atualizado' : 'Procuração atualizada', '']; })).concat([[rpFormaOk() ? 'ok' : 'f', rpFormaOk() ? fp : rpPixErr() ? 'Pix errado: trocar a chave' : 'Chave Pix', '']]);
       var pr = it.filter(function(x){ return x[0] !== 'f'; }).length, fl = rpFalta(r), falta = fl.map(function(d){ return d[0] === 'luz' ? 'o talão' : 'a procuração'; }).concat(rpFormaOk() ? [] : [rpPixErr() ? 'trocar a chave Pix' : rp.forma === 'pix' && rp.chave.trim() ? 'o nome do titular' : 'a chave Pix']);
       var C = 94.25, pago = fnPago(r);
-      var liberar = !fl.length && rpFormaOk();
-      var tit = pago ? 'Já pago' : liberar ? 'Tudo pronto para pagar' : 'Falta ' + (falta.length > 1 ? falta.slice(0, -1).join(', ') + ' e ' + falta[falta.length - 1] : falta[0]);
+      var liberar = rpDocOk(r, 'luz') && rpFormaOk();   // para pagar basta o talão; a procuração pode vir depois
+      var tit = pago ? 'Já pago' : liberar ? (fl.length ? 'Pronto para pagar · a procuração pode vir depois' : 'Tudo pronto para pagar') : 'Falta ' + (falta.length > 1 ? falta.slice(0, -1).join(', ') + ' e ' + falta[falta.length - 1] : falta[0]);
       var desc = (r.nome || '') + (r.processo ? ' - Processo nº ' + r.processo : '');
       var b1 = pago ? (n ? 'Salvar os documentos' : 'Criar a renovação') : n ? (liberar ? 'Salvar e liberar para pagar' : 'Salvar') : liberar ? 'Renovar e liberar para pagar' : fl.length ? 'Renovar sem ' + (fl.length > 1 ? 'os documentos' : fl[0][0] === 'luz' ? 'o talão' : 'a procuração') : 'Renovar (falta o Pix)';
       $('rp-r').innerHTML = '<button type="button" class="rp-x" data-rp-fechar="1" aria-label="Fechar" title="Fechar">' + rpI('x') + '</button>' +
@@ -6404,7 +6404,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
         (rp.forma === 'pix' ? '<div class="rp-ds"><div class="rp-k">Descrição do Pix</div><div class="rp-dv">' + esc(desc) + ' <button type="button" class="rp-cp" data-rp-copiar="' + esc(desc) + '" title="Copiar a descrição">' + rpI('copy') + '</button></div></div>' : '') +
         '<div class="rp-go">' + (rp.erro ? '<p class="rp-erro">' + esc(rp.erro) + '</p>' : '') + (rp.passo ? '<p class="rp-passo">' + esc(rp.passo) + '</p>' : '') +
         '<button type="button" class="rp-b g" data-rp-ok="1"' + (rp.enviando ? ' disabled' : '') + '>' + rpI('ren') + esc(b1) + '</button>' +
-        (pago ? '' : '<button type="button" class="rp-b o" data-rp-ok="pagar"' + (rp.enviando || !liberar ? ' disabled title="Libera quando procuração, talão e Pix (ou dinheiro) estiverem prontos"' : '') + '>' + (n ? 'Salvar e marcar como pago' : 'Renovar e marcar como pago') + '</button>') +
+        (pago ? '' : '<button type="button" class="rp-b o" data-rp-ok="pagar"' + (rp.enviando || !liberar ? ' disabled title="Libera quando o talão e o Pix (ou dinheiro) estiverem prontos"' : '') + '>' + (n ? 'Salvar e marcar como pago' : 'Renovar e marcar como pago') + '</button>') +
         '<button type="button" class="rp-fic" data-rp-ficha="1">Abrir a ficha completa do cliente</button>' +
         '<p class="rp-nt">' + (pago ? 'Cliente já recebeu. Aqui é só para deixar a renovação com a procuração e o talão atualizados na pasta.' : n ? 'Os documentos anexados vão para a pasta da renovação e o Pix (ou dinheiro) fica salvo nesta ação.' : 'Cria a nova ação com os mesmos dados, salva os documentos na pasta do Drive e leva o cliente para <b>Pagar já</b>.') + '</p></div>';
       var jr = [['ok', 'Procedente', rpAud(r)], [n ? 'ok' : 'cur', 'Renovação', n ? 'criada' : 'agora'], [fl.length ? '' : 'ok', 'Documentos', fl.length ? (2 - fl.length) + ' de 2' : 'ok'], [rpFormaOk() ? 'ok' : '', 'Recebimento', rp.forma === 'dinheiro' ? 'dinheiro' : 'Pix'], [pago ? 'ok' : '', 'Pago', brl(fnVal(r))]];
@@ -6477,7 +6477,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
       rp.erro = '';
       if (rp.forma === 'pix' && ch && rp.tipo === 'cpf' && !cpfValido(ch)) return erro('Esta chave não é um CPF válido. Confira os números ou troque o tipo da chave.');
       if (rp.forma === 'pix' && ch && rp.ter && !rp.titular.trim()) return erro('Informe o nome de quem vai receber o Pix.');
-      if (pagar && (fl.length || !rpFormaOk())) return erro('Para pagar agora, precisa da procuração, do talão e do Pix (ou dinheiro).');
+      if (pagar && (!rpDocOk(r, 'luz') || !rpFormaOk())) return erro('Para pagar agora, precisa do talão atualizado e do Pix (ou dinheiro).');
       var tel = r.contato || '', end = r.endereco || '';
       if (!n && rp.editar){
         tel = rp.tel.trim(); if (tel && !/^\+55 \(\d{2}\) \d{4,5}-\d{4}$/.test(tel)) return erro('O celular está incompleto. Use DDD e número.');
@@ -8977,8 +8977,8 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
         var pPix = lPag.filter(function(r){ return !pgDin(r); }), pDin = lPag.filter(pgDin);
         var aPix = lAP.filter(function(r){ return formaDe(r) === 'pix'; }), aDin = lAP.filter(function(r){ return formaDe(r) === 'dinheiro'; }), aSem = lAP.filter(function(r){ return formaDe(r) === 'sem'; });
         var soma = function(l, fv){ return l.reduce(function(t, r){ return t + fv(r); }, 0); };
-        var FILA = [['pagar', 'Pagar já', 'procuração e talão OK + Pix ou dinheiro', 'ok'], ['semforma', 'Docs OK, falta o Pix', 'procuração e talão OK, sem forma de receber', 'warn'], ['docs', 'Falta procuração ou talão', 'renovou, falta documento atualizado', 'warn'], ['nren', 'Ainda não renovou', 'sem nova ação', 'neu'], ['nquis', 'Não quis renovar', 'com o motivo', 'bad'], ['pend', 'Pix errado', 'corrigir a chave antes de pagar', 'bad']];
-        var filaDe = function(r){ if (pixErrado(r)) return 'pend'; var x = renovSit(r); if (x.ren && x.proc && x.luz) return prontoPagar(r) ? 'pagar' : 'semforma'; if (x.ren) return 'docs'; return r.naoRenova ? 'nquis' : 'nren'; };
+        var FILA = [['pagar', 'Pagar já', 'talão OK + Pix ou dinheiro', 'ok'], ['semforma', 'Talão OK, falta o Pix', 'talão OK, sem forma de receber', 'warn'], ['docs', 'Falta o talão', 'renovou, falta o talão atualizado', 'warn'], ['nren', 'Ainda não renovou', 'sem nova ação', 'neu'], ['nquis', 'Não quis renovar', 'com o motivo', 'bad'], ['pend', 'Pix errado', 'corrigir a chave antes de pagar', 'bad']];
+        var filaDe = function(r){ if (pixErrado(r)) return 'pend'; var x = renovSit(r); if (x.ren && x.luz) return prontoPagar(r) ? 'pagar' : 'semforma'; if (x.ren) return 'docs'; return r.naoRenova ? 'nquis' : 'nren'; };
         var ordF = {}; FILA.forEach(function(f, i){ ordF[f[0]] = i; });
         var nF = {}; lAP.forEach(function(r){ var k = filaDe(r); nF[k] = (nF[k] || 0) + 1; });
         var pct = tot ? Math.round(lPag.length * 100 / tot) : 0;
@@ -9160,7 +9160,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
   var amFilaAuto = true;
   var FN_TABS = [['pagar', 'Pagar já'], ['semforma', 'Falta o Pix'], ['docs', 'Falta documento'], ['nren', 'Não renovou'], ['pend', 'Pendências'], ['pagos', 'Pagos']];
   function fnPago(r){ return !!(r.repasse && r.repasse.data); }
-  function fnFila(r){ if (fnPago(r)) return 'pagos'; if (pixErrado(r)) return 'pend'; var x = renovSit(r); if (x.ren && x.proc && x.luz) return prontoPagar(r) ? 'pagar' : 'semforma'; if (x.ren) return 'docs'; return 'nren'; }
+  function fnFila(r){ if (fnPago(r)) return 'pagos'; if (pixErrado(r)) return 'pend'; var x = renovSit(r); if (x.ren && x.luz) return prontoPagar(r) ? 'pagar' : 'semforma'; if (x.ren) return 'docs'; return 'nren'; }
   function fnVal(r){ return fnPago(r) ? (Number(r.repasse.valor) || valorCond(r) * (1 - FIN_ESCRITORIO)) : valorCond(r) * (1 - FIN_ESCRITORIO); }
   function fnForma(r){ return fnPago(r) ? ((r.repasse && r.repasse.forma) === 'dinheiro' ? 'dinheiro' : 'pix') : emDinheiro(r) ? 'dinheiro' : r.pixChave ? 'pix' : 'sem'; }
   function fnEtapas(r){
@@ -9233,9 +9233,9 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
   var faAberto = { nren: false, pagos: false };
   var faRecolhido = (function(){ try { return localStorage.getItem('qe-fin-recolhe') === '1'; } catch(e){ return false; } })();
   var FA_SEC = [
-    ['pagar', 'Pagar já', 'procuração e talão OK, sem pendência'],
-    ['semforma', 'Falta o Pix', 'renovou com os documentos OK, falta a chave Pix (ou dinheiro)'],
-    ['docs', 'Falta documento', 'renovou, falta procuração ou talão atualizado'],
+    ['pagar', 'Pagar já', 'talão OK + Pix ou dinheiro (a procuração pode vir depois)'],
+    ['semforma', 'Falta o Pix', 'renovou com o talão OK, falta a chave Pix (ou dinheiro)'],
+    ['docs', 'Falta documento', 'renovou, falta o talão atualizado'],
     ['pend', 'Pendências', 'não pagar até resolver'],
     ['nren', 'Não renovou', 'ainda sem a nova ação ou não quis renovar'],
     ['pagos', 'Pagos', 'do mais recente para o mais antigo'],
@@ -9301,7 +9301,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
       '<div class="fa-leg">' + ['pagar', 'semforma', 'docs', 'pend', 'nren', 'pagos'].filter(function(k){ return k !== 'pend' || nT.pend; }).map(function(k){ return '<button type="button" data-fa-ir="' + k + '"><i style="background:' + FA_COR[k] + '"></i><span>' + nome[k] + '</span><b class="tnum">' + nT[k] + '</b><em class="tnum">' + brl(sT[k]) + '</em></button>'; }).join('') + '</div></div></div>';
     // fluxo do pagamento: quantos já passaram de cada etapa
     var pas = { ren: 0, docs: 0, pix: 0 }, nPix = 0, nDin = 0;
-    base.forEach(function(r){ var pg = fnPago(r), x = renovSit(r); if (pg || x.ren) pas.ren++; if (pg || (x.ren && x.proc && x.luz)) pas.docs++; if (pg || (x.ren && x.proc && x.luz && prontoPagar(r) && !pixErrado(r))) pas.pix++; if (pg){ if (fnForma(r) === 'dinheiro') nDin++; else nPix++; } });
+    base.forEach(function(r){ var pg = fnPago(r), x = renovSit(r); if (pg || x.ren) pas.ren++; if (pg || (x.ren && x.proc && x.luz)) pas.docs++; if (pg || (x.ren && x.luz && prontoPagar(r) && !pixErrado(r))) pas.pix++; if (pg){ if (fnForma(r) === 'dinheiro') nDin++; else nPix++; } });
     var E = [['Procedente', N, 'audiência ganha', ''], ['Renovou', pas.ren, 'entrou com a nova ação', 'nren'], ['Documentos', pas.docs, 'procuração e talão OK', 'docs'], ['Pix ou dinheiro', pas.pix, 'forma de receber informada', 'semforma'], ['Pago', nT.pagos, 'baixa dada no sistema', 'pagar']];
     var fluxo = '<div class="fa-pn fa-fluxo"><div class="fa-pt"><h4>Fluxo do pagamento</h4><small>quantos clientes já passaram de cada etapa</small></div><div class="fa-fl">' +
       E.map(function(e, i){ var p = N ? Math.round(e[1] * 100 / N) : 0, falta = N - e[1]; return (i ? '<span class="fa-seta">›</span>' : '') + '<button type="button" class="fa-et' + (i === E.length - 1 ? ' fim' : '') + '"' + (e[3] && falta ? ' data-fa-ir="' + e[3] + '"' : ' disabled') + '><small>' + e[0] + '</small><b class="tnum">' + e[1] + '</b><span class="fa-bar"><i style="width:' + p + '%"></i></span><em>' + (i && falta ? 'faltam ' + falta : e[2]) + '</em></button>'; }).join('') + '</div>' +
@@ -9373,7 +9373,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
       '<div class="fn-cards">' +
         card('pagar', 'i-wallet', 'Pagar já', nT.pagar, 'docs OK + Pix ou dinheiro · ' + brl(sT.pagar), nT.pagar ? 'g' : '') +
         card('semforma', 'i-cash', 'Falta o Pix', nT.semforma, 'renovou com docs OK', nT.semforma ? 'w' : '') +
-        card('docs', 'i-file', 'Falta documento', nT.docs, 'procuração ou talão atualizado', nT.docs ? 'w' : '') +
+        card('docs', 'i-file', 'Falta documento', nT.docs, 'falta o talão atualizado', nT.docs ? 'w' : '') +
         card('nren', 'i-clock', 'Não renovou', nT.nren, (nT.nren - nQuis) + ' sem nova ação · ' + nQuis + ' não ' + (nQuis === 1 ? 'quis' : 'quiseram')) +
         card('pagos', 'i-check', 'Pagos', nT.pagos, brl(sT.pagos) + ' · ' + pct + '% do total') +
       '</div>' +
@@ -9521,9 +9521,11 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
     return { ren: true, proc: !!t.procuracao, luz: !!t.luz };
   }
   function renovOk(r){ var s = renovSit(r); return s.ren && s.proc && s.luz; }
+  // para PAGAR basta renovar com o talão atualizado; a procuração pode vir depois (12/12, pedido do Thiago)
+  function renovPagavel(r){ var s = renovSit(r); return s.ren && s.luz; }
   // [id, rótulo, grupo (no mesmo grupo só um fica ligado), teste, dica, cor da bolinha]; ligados juntos = precisa atender a todos
   var FIN_REN = [
-    ['pagar', 'Pagar já', 'pagar', function(r){ return renovOk(r) && prontoPagar(r) && !(r.repasse && r.repasse.data); }, 'Renovou com procuração e talão atualizados e tem Pix ou dinheiro', 'lib'],
+    ['pagar', 'Pagar já', 'pagar', function(r){ return renovPagavel(r) && prontoPagar(r) && !(r.repasse && r.repasse.data); }, 'Renovou com o talão atualizado e tem Pix ou dinheiro (a procuração pode vir depois)', 'lib'],
     ['ren', 'Renovou', 'ren', function(r){ return renovSit(r).ren; }, 'Já entrou com a nova ação', 'ren'],
     ['nren', 'Ainda não renovou', 'ren', function(r){ return !renovSit(r).ren && !r.naoRenova; }, 'Ainda sem nova ação e não marcado como "não quis renovar"', 'sem'],
     ['nquis', 'Não quis renovar', 'ren', function(r){ return !renovSit(r).ren && !!r.naoRenova; }, 'Marcados como "não quis renovar" (com o motivo)', 'nquis'],
