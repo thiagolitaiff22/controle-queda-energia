@@ -9145,7 +9145,7 @@ button.chip.pend.fa-rp:hover{filter:brightness(.95)}
   }
 
   // linha COMPACTA (12/12, Modelo A aprovado): uma linha por cliente; marcas Renovou (azul) · Procuração · Talão; Pix numa linha
-  var faModo = (function(){ try { return localStorage.getItem('qe-fin-modo') || 'compacta'; } catch(e){ return 'compacta'; } })();
+  var faModo = 'compacta';   // 12/12: só a linha compacta (o botão Compacta | Detalhada saiu a pedido)
   function faMarcas(r){
     if (jaRenovou(r)){
       var x = renovSit(r), m = function(ok, a, t){ return ok ? '<span class="fa-mk k" title="' + t + '">✓ ' + a + '</span>' : '<button type="button" class="fa-mk f fa-rp" data-rp-abrir="' + esc(r.id) + '" title="' + t + ': clique para anexar">✗ ' + a + '</button>'; };
@@ -9245,7 +9245,7 @@ button.chip.pend.fa-rp:hover{filter:brightness(.95)}
       '<span class="fa-rtot">Pago <b class="tnum">' + brl(sT.pagos) + '</b> · Falta <b class="tnum fa-w">' + brl(soma(base) - sT.pagos) + '</b></span><span class="fa-rabre">Mostrar gráficos ▾</span></button>';
     var atalhos = '<div class="fn-seg fa-ir" role="navigation" aria-label="Ir para">' + FA_SEC.filter(function(t){ return t[0] !== 'pend' || nT.pend; }).map(function(t){ return '<button type="button" data-fa-ir="' + t[0] + '" class="' + (t[0] === 'pend' ? 'r' : '') + '">' + t[1] + ' <small class="tnum">' + nT[t[0]] + '</small></button>'; }).join('') + '</div>';
     var modoSeg = '<div class="fn-seg" role="tablist" aria-label="Como mostrar a lista">' + [['compacta', 'Compacta'], ['detalhada', 'Detalhada']].map(function(o){ return '<button type="button" role="tab" data-fa-modo="' + o[0] + '" aria-selected="' + (faModo === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
-    box.innerHTML = opt.topo + '<div class="fn-etapa-h"><div>' + (opt.dias || '') + '</div><div class="fn-ph-ac">' + modoSeg + '<span class="fn-dr"></span></div></div>' +
+    box.innerHTML = opt.topo + '<div class="fn-etapa-h"><div>' + (opt.dias || '') + '</div><div class="fn-ph-ac"><span class="fn-dr"></span></div></div>' +
       (faRecolhido ? resumo : '<div class="fa-top">' + rosca + fluxo + '<button type="button" class="fa-recolher" data-fa-recolhe="1" title="Recolher os gráficos para ver a lista mais perto">Recolher ▴</button></div>') +
       '<div class="fa-ctl"><div class="fa-ctl-e"><label class="search fa-q"><svg class="i"><use href="#i-search"/></svg><input type="search" data-am-busca autocomplete="off" placeholder="Pesquisar cliente (nome, CPF ou processo)" aria-label="Pesquisar cliente desta audiência" value="' + esc(amQ) + '"></label></div>' + atalhos + '</div>' +
       '<div class="fn-corpo">' + secoes + '</div>';
