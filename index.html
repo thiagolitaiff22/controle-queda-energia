@@ -9214,6 +9214,10 @@ button.chip.pend.fa-rp:hover{filter:brightness(.95)}
       } else if (k === 'pagos'){
         var pd = {}; l.forEach(function(r){ var d = dataLocal(r.repasse.data); (pd[d] = pd[d] || []).push(r); });
         corpo = Object.keys(pd).sort().reverse().map(function(d){ var x = pd[d], np = x.filter(function(r){ return fnForma(r) === 'pix'; }).length; return sub('Pagos em ' + fmtDate(d).slice(0, 5), np + ' no Pix · ' + (x.length - np) + ' em dinheiro', x.sort(porNome), k); }).join('');
+      } else if (k === 'nren'){
+        // "ainda não renovou" (dá para renovar) e "não quis renovar" (com o motivo) são situações diferentes
+        var ainda = l.filter(function(r){ return !r.naoRenova; }).sort(porAud), nq = l.filter(function(r){ return !!r.naoRenova; }).sort(porAud);
+        corpo = sub('Ainda não renovou', 'renovar e pagar', ainda, k) + sub('Não quis renovar', 'com o motivo', nq, k);
       } else if (k === 'docs'){
         // documento pendente da renovação: não pagos (pagar depois de arrumar) e já pagos (arrumar a pasta)
         var jp = lista.filter(faPagoDocPend).sort(porAud);
