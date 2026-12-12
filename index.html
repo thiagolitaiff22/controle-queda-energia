@@ -8626,7 +8626,7 @@ body,#app,#app .main{background:var(--bg)!important}
     var corpo = porDia(lista).map(function(x){
       var lote = audEtapa === 'res' ? x[1].filter(function(r){ return jaRealizada(r) && !resAud(r); }) : [];
       if (lote.length) state.resLoteDia[x[0]] = lote;
-      return '<div class="fn-grp"><b>' + nomeDia(x[0]) + '</b><small>' + x[1].length + (x[1].length === 1 ? ' cliente' : ' clientes') + (lote.length ? ' · ' + lote.length + ' sem resultado' : '') + '</small>' + (lote.length ? '<button type="button" class="fn-link fn-grp-ac" data-res-lote="' + x[0] + '">Marcar ' + (lote.length === 1 ? 'o que falta como procedente' : 'os ' + lote.length + ' que faltam como procedentes') + '</button>' : '') + '</div><div class="fn-list">' + x[1].map(linha).join('') + '</div>';
+      return '<div class="fn-grp"><b>' + nomeDia(x[0]) + '</b><small>' + x[1].length + (x[1].length === 1 ? ' cliente' : ' clientes') + (lote.length ? ' · ' + lote.length + ' sem resultado' : '') + '</small>' + (lote.length ? (resLoteConf && resLoteConf.k === x[0] && Date.now() - resLoteConf.t < 6000 ? '<button type="button" class="fn-link fn-grp-ac confirmar" data-res-lote="' + x[0] + '">Clique de novo para confirmar: ' + lote.length + (lote.length === 1 ? ' procedente' : ' procedentes') + '</button>' : '<button type="button" class="fn-link fn-grp-ac" data-res-lote="' + x[0] + '">Marcar ' + (lote.length === 1 ? 'o que falta como procedente' : 'os ' + lote.length + ' que faltam como procedentes') + '</button>') : '') + '</div><div class="fn-list">' + x[1].map(linha).join('') + '</div>';
     }).join('') || '<div class="fn-vazio">' + (amQ ? 'Nenhum cliente encontrado com "' + esc(amQ) + '".' : 'Ninguém aqui.') + ' <button type="button" class="fn-link" data-mes-limpar>Mostrar todos</button></div>';
     $('au-count').textContent = lista.length + (lista.length === 1 ? ' cliente' : ' clientes');
     var listaViva = amSoLista && box.querySelector('.fn-corpo');
@@ -9010,15 +9010,17 @@ body,#app,#app .main{background:var(--bg)!important}
     }
   });
   // Resultado em lote: 1º clique pede confirmação no próprio botão; o 2º marca todos como procedentes (com Desfazer)
-  var resLoteT = 0;
+  var resLoteT = 0, resLoteConf = null;
   async function resLote(btn){
     var l = ((btn.dataset.resLote && state.resLoteDia ? state.resLoteDia[btn.dataset.resLote] : state.resLote) || []).slice(); if (!l.length) return;
-    if (!btn.classList.contains('confirmar')){
+    var chave = btn.dataset.resLote || '*', conf = resLoteConf && resLoteConf.k === chave && Date.now() - resLoteConf.t < 6000;
+    if (!btn.classList.contains('confirmar') && !conf){
+      resLoteConf = { k: chave, t: Date.now() };
       var txt0 = btn.textContent; btn.classList.add('confirmar'); btn.textContent = 'Clique de novo para confirmar: ' + l.length + (l.length === 1 ? ' procedente' : ' procedentes');
       clearTimeout(resLoteT); resLoteT = setTimeout(function(){ if (btn.isConnected){ btn.classList.remove('confirmar'); btn.textContent = txt0; } }, 5000);
       return;
     }
-    clearTimeout(resLoteT); btn.disabled = true; btn.textContent = 'Marcando…';
+    resLoteConf = null; clearTimeout(resLoteT); btn.disabled = true; btn.textContent = 'Marcando…';
     var feitos = [], erro = null;
     for (var i = 0; i < l.length; i++){
       var r = l[i], antes = { resultado: r.resultado || '', concluso: !!r.concluso, comparecimento: r.comparecimento || '' };
