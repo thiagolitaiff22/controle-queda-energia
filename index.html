@@ -1969,6 +1969,17 @@ a.rep-st.ok{text-decoration:none}
 .fn-link{border:0;background:none;color:var(--blue);font:inherit;font-size:12.5px;cursor:pointer;padding:0}
 .fn-vazio{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:40px;text-align:center;color:var(--ink-3);margin-top:16px}
 @media (max-width:1300px){ .fn-row{grid-template-columns:36px minmax(160px,1fr) 340px minmax(170px,1fr) 90px 150px;gap:12px} .fn-p{width:64px} .fn-l{width:54px;margin:10px -24px 0} }
+/* páginas de etapa da audiência: cabeçalho compacto (o conteúdo sobe) */
+body:has(#view-aud.am-dentro:not([hidden])) #app .content{padding-top:14px!important}
+#view-aud.am-dentro{padding-top:0!important}
+#view-aud .fn-ph-t{display:flex;align-items:center;gap:12px}
+#view-aud .fn-ph .fn-ph-t .am-volta{display:inline-flex!important;align-items:center;margin:0!important;height:30px;padding:0 11px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:var(--panel)!important;color:var(--ink-2)!important;font-size:12.5px!important;font-weight:500;white-space:nowrap}
+#view-aud .fn-ph .fn-ph-t .am-volta:hover{border-color:var(--line-2)!important;color:var(--ink)!important}
+#view-aud .fn-ph h2{font-size:23px!important;margin:0!important;line-height:1.2}
+#view-aud .fn-ph p{margin:4px 0 0!important;font-size:13px}
+#view-aud .fn-ph.sem-p p{display:none}
+#view-aud .fn-ph{margin-bottom:12px!important;align-items:center!important}
+#view-aud .fn-etapa-h{margin-bottom:12px!important}
 /* ===== Financeiro da audiência: rosca + fluxo + seções ===== */
 .fa-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:16px;margin-bottom:18px;position:relative}
 .fa-recolher{position:absolute;right:14px;top:12px;border:0;background:none;font:inherit;font-size:12.5px;color:var(--blue);cursor:pointer;padding:4px 6px;border-radius:6px}.fa-recolher:hover{background:var(--hover)}
@@ -8691,7 +8702,7 @@ body,#app,#app .main{background:var(--bg)!important}
       return;
     }
     var etA2 = SET.filter(function(x){ return x[0] === audEtapa; })[0];
-    var topo = pagDupBanner() + '<div class="fn-ph"><div><button type="button" class="am-volta" data-am-et="">‹ ' + nomeMes(audMes) + '</button><h2>' + etA2[2] + ' <span class="fn-ph-mes">· ' + nomeMes(audMes) + '</span></h2><p>' + etA2[3] + ' · ' + etA2[4] + ' · ' + rs.length + ' clientes, ' + dias.length + (dias.length === 1 ? ' dia de audiência (' + d1 + ')' : ' dias de audiência (' + d1 + ' a ' + d2 + ')') + '</p></div>' +
+    var topo = pagDupBanner() + '<div class="fn-ph' + (audEtapa === 'fin' ? ' sem-p' : '') + '"><div><div class="fn-ph-t"><button type="button" class="am-volta" data-am-et="" title="Voltar para o procedimento da audiência de ' + nomeMes(audMes) + '">‹ Voltar</button><h2>' + etA2[2] + ' <span class="fn-ph-mes">· ' + nomeMes(audMes) + '</span></h2></div><p>' + etA2[3] + ' · ' + etA2[4] + ' · ' + rs.length + ' clientes, ' + dias.length + (dias.length === 1 ? ' dia de audiência (' + d1 + ')' : ' dias de audiência (' + d1 + ' a ' + d2 + ')') + '</p></div>' +
         '<div class="fn-ph-ac"><div class="fn-seg fn-pgs" role="tablist" aria-label="Páginas desta audiência">' + SET.map(function(x){ return '<button type="button" role="tab" data-am-et="' + x[0] + '" aria-selected="' + (audEtapa === x[0]) + '">' + x[2].replace('Audiência e resultado', 'Resultado') + (x[5] === 'w' ? ' <small class="w">' + x[4].split(' ')[0] + '</small>' : '') + '</button>'; }).join('') + '</div></div></div>';
     var diasSeg = dias.length > 1 ? '<div class="fn-seg"><button type="button" data-am-dia="" aria-pressed="' + !audDia + '">Todos os dias</button>' + dias.map(function(d){ return '<button type="button" class="tnum" data-am-dia="' + d + '" aria-pressed="' + (audDia === d) + '">' + fmtDate(d).slice(0, 5) + ' <small>' + cont[d] + '</small></button>'; }).join('') + '</div>' : '';
     if (audEtapa === 'fin'){ renderFinAud(box, doDia, { topo: topo, dias: diasSeg }); return; }
