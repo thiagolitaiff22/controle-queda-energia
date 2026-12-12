@@ -3146,6 +3146,90 @@ body,#app,#app .main{background:var(--bg)!important}
 .proc-pe{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600}.proc-pe .w{color:var(--amber)}.proc-pe .ok{color:var(--green)}.proc-pe span{color:var(--ink-3)}
 .proc-pe em{font-style:normal;color:var(--blue)}
 @media (max-width:1100px){ .proc-grid{grid-template-columns:1fr;gap:12px} .proc-seta{display:none} }
+/* ===== Renovar e pagar (Financeiro · Modelo 1 "Mesa de renovação", 12/12) ===== */
+.fa-rp{cursor:pointer;border:0;font:inherit}
+.fa-mk.fa-rp{display:inline-flex;align-items:center;gap:6px}
+.fa-mk.n.fa-rp{background:var(--soft);color:var(--ink-2)}
+.fa-mk.n.fa-rp:hover{background:var(--ink);color:var(--panel)}
+.fa-mk.f.fa-rp:hover{filter:brightness(.95);box-shadow:0 0 0 1px currentColor inset}
+.fa-rp-go{font-weight:650;color:var(--ink);font-size:11px}
+.fa-mk.n.fa-rp:hover .fa-rp-go{color:inherit}
+button.fn-et.fa-rp:hover{background:var(--ink);color:var(--panel)}button.fn-et.fa-rp:hover .fa-rp-go{color:inherit}
+button.chip.pend.fa-rp:hover{filter:brightness(.95)}
+.rp-dlg{padding:0!important;border:0!important;border-radius:18px!important;width:980px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow:hidden;background:var(--panel)!important;color:var(--ink);box-shadow:0 30px 80px hsl(0 0% 0% / .45)!important}
+.rp-dlg::backdrop{background:hsl(0 0% 4% / .55);backdrop-filter:blur(2px)}
+.rp-i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.rp-md{display:grid;grid-template-columns:minmax(0,1fr) 318px;min-height:640px;max-height:calc(100vh - 32px)}
+.rp-l{display:flex;flex-direction:column;min-width:0;overflow:auto}
+.rp-hd{display:flex;align-items:center;gap:14px;padding:18px 26px 14px;border-bottom:1px solid var(--line)}
+.rp-av{width:44px;height:44px;border-radius:50%;background:linear-gradient(145deg,hsl(0 0% 24%),hsl(0 0% 6%));color:#fff;display:grid;place-items:center;font-weight:650;font-size:15px;flex:none;box-shadow:0 0 0 3px var(--panel),0 0 0 4px var(--line);background-size:cover;background-position:center}
+.rp-hn{flex:1;min-width:0}.rp-hn h2{margin:0;font-size:19px;font-weight:650;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp-meta{display:flex;gap:14px;margin-top:3px;font-size:12.5px;color:var(--ink-3);flex-wrap:wrap}.rp-meta span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.rp-meta .rp-i{width:13px;height:13px;opacity:.75}
+.rp-pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap}.rp-pill .rp-i{width:12px;height:12px;stroke-width:2.6}.rp-pill.g{background:var(--green-soft);color:var(--green)}
+.rp-jr{display:flex;align-items:center;padding:11px 22px;background:var(--panel-2);border-bottom:1px solid var(--line)}
+.rp-jn{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-3);white-space:nowrap}.rp-jn b{display:block;color:var(--ink);font-weight:600;font-size:12.5px}
+.rp-jn .d{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line-2);background:var(--panel);color:transparent;flex:none}.rp-jn .d .rp-i{width:13px;height:13px;stroke-width:2.6}
+.rp-jn.ok .d{background:var(--green);border-color:var(--green);color:#fff}.rp-jn.cur .d{border-color:var(--ink);color:var(--ink);box-shadow:0 0 0 4px var(--soft)}
+.rp-jl{flex:1;height:2px;background:var(--line-2);margin:0 8px;border-radius:2px;min-width:8px}.rp-perr{margin:8px 0 0;padding:8px 11px;border-radius:9px;background:var(--red-soft);color:var(--red);font-size:12.5px}.rp-jl.ok{background:var(--green)}
+.rp-bd{padding:18px 26px 22px}
+.rp-h{display:flex;align-items:center;gap:9px;font-weight:650;font-size:13.5px;margin:0 0 10px}.rp-h i{font-style:normal;width:22px;height:22px;border-radius:7px;background:var(--soft);color:var(--ink-2);font-size:11.5px;display:grid;place-items:center;font-weight:700}.rp-h small{font-weight:450;color:var(--ink-3);font-size:12px}
+.rp-docs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}.rp-docs>*{min-width:0}
+.rp-doc{border-radius:14px;padding:14px;display:flex;gap:14px;min-height:116px}
+.rp-doc.falta{border:1.5px dashed color-mix(in srgb,var(--amber) 45%,transparent);background:var(--amber-soft)}
+.rp-doc.ok{border:1px solid color-mix(in srgb,var(--green) 30%,transparent);background:var(--green-soft)}
+.rp-th{width:62px;height:84px;border-radius:8px;flex:none;object-fit:cover;border:1px solid var(--line);background:var(--panel)}
+.rp-ic{display:grid;place-items:center;color:var(--ink-3);font-size:12px;font-weight:700}.rp-ic .rp-i{width:24px;height:24px;stroke-width:1.6}.rp-ic.a{color:var(--amber)}.rp-ic.g{color:var(--green)}
+.rp-dc{min-width:0}.rp-dc h4{margin:2px 0 4px;font-size:13.5px;font-weight:650}.rp-dc p{margin:0 0 10px;font-size:12px;color:var(--ink-3);line-height:1.4}.rp-dc p.ok{color:var(--green)}.rp-dc p .rp-i{width:12px;height:12px;stroke-width:2.6;vertical-align:-1px;margin-right:3px}
+.rp-ac{display:flex;gap:6px;flex-wrap:wrap}
+.rp-b{height:38px;border-radius:10px;padding:0 15px;font:600 13px/1 inherit;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line-2);background:var(--panel);color:var(--ink);cursor:pointer;white-space:nowrap}
+.rp-b:hover{background:var(--hover)}.rp-b:disabled{opacity:.45;cursor:not-allowed}
+.rp-b.sm{height:30px;font-size:12px;padding:0 10px;border-radius:8px}.rp-b.sm .rp-i{width:14px;height:14px}
+.rp-b.p{background:var(--ink);border-color:var(--ink);color:var(--panel)}.rp-b.p:hover{filter:brightness(1.12)}
+.rp-b.gh{border-color:transparent;background:transparent;color:var(--ink-3)}.rp-b.gh:hover{color:var(--ink);background:var(--soft)}
+.rp-seg{display:flex;background:var(--soft);border-radius:11px;padding:3px;gap:3px;margin-bottom:12px}
+.rp-seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;font:500 13px inherit;font-family:inherit;color:var(--ink-3);height:34px;border-radius:9px;border:0;background:transparent;cursor:pointer}
+.rp-seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 3px hsl(0 0% 0% / .12),0 0 0 1px var(--line)}
+.rp-inp{display:flex;align-items:center;height:40px;border:1px solid var(--line-2);border-radius:10px;background:var(--panel);overflow:hidden}
+.rp-inp:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+.rp-inp select{height:100%;border:0!important;border-right:1px solid var(--line)!important;border-radius:0!important;background:var(--panel-2)!important;color:var(--ink-2);font:550 12.5px inherit;font-family:inherit;padding:0 10px;box-shadow:none!important;width:auto!important;min-width:0}
+.rp-inp input{flex:1;min-width:0;height:100%;border:0!important;background:transparent!important;box-shadow:none!important;padding:0 12px!important;font:500 13.5px inherit;font-family:inherit;color:var(--ink);outline:0}
+.rp-usa{border:0;background:transparent;color:var(--blue);font:500 12px inherit;font-family:inherit;padding:0 12px;cursor:pointer;white-space:nowrap}
+.rp-tit{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.rp-tit button{border:1px solid var(--line-2);border-radius:11px;padding:9px 12px;display:flex;gap:10px;align-items:center;background:var(--panel);color:var(--ink);text-align:left;font-family:inherit;cursor:pointer;min-width:0}
+.rp-tit button span{min-width:0}.rp-tit b{display:block;font-size:13px;font-weight:600}.rp-tit small{display:block;color:var(--ink-3);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp-tit i{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-2);flex:none}
+.rp-tit button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--soft)}.rp-tit button[aria-pressed=true] i{border:5px solid var(--ink)}
+.rp-txt{width:100%;height:40px;margin-top:10px;border:1px solid var(--line-2)!important;border-radius:10px!important;background:var(--panel)!important;color:var(--ink);padding:0 12px!important;font:500 13.5px inherit;font-family:inherit}
+.rp-din{margin:0;padding:12px 14px;border-radius:10px;background:var(--soft);font-size:13px;color:var(--ink-2)}
+.rp-ct{margin-top:18px;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:var(--soft);font-size:12.5px;color:var(--ink-2);min-width:0}
+.rp-ct>span{white-space:nowrap}.rp-ct .rp-i{width:14px;height:14px}.rp-i.g{color:var(--green);stroke-width:2.6}
+.rp-cs{display:inline-flex;align-items:center;gap:5px;color:var(--ink-3)}.rp-cl{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:1;display:block!important}.rp-cl .rp-i{vertical-align:-2px;margin-right:4px}
+.rp-lk{border:0;background:transparent;color:var(--blue);font:500 12.5px inherit;font-family:inherit;cursor:pointer;margin-left:auto;padding:0}
+.rp-ed{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--soft)}.rp-ed label{display:block;font-size:12px;color:var(--ink-2)}.rp-ed .rp-txt{margin-top:4px}.rp-end{margin-top:10px}
+.rp-r{background:linear-gradient(180deg,hsl(0 0% 10%),hsl(0 0% 5%));color:#fff;padding:22px 22px 20px;display:flex;flex-direction:column;position:relative;overflow:auto}
+:root[data-theme="dark"] .rp-r{background:linear-gradient(180deg,hsl(0 0% 8%),hsl(0 0% 4%));border-left:1px solid var(--line)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rp-r{background:linear-gradient(180deg,hsl(0 0% 8%),hsl(0 0% 4%));border-left:1px solid var(--line)}}
+.rp-x{position:absolute;right:14px;top:14px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:hsl(0 0% 78%);background:hsl(0 0% 100% / .07);border:0;cursor:pointer}.rp-x:hover{background:hsl(0 0% 100% / .14);color:#fff}
+.rp-k{font-size:11.5px;color:hsl(0 0% 72%);font-weight:500}
+.rp-val{font-size:34px;font-weight:650;letter-spacing:-.8px;margin:4px 0 2px}.rp-val small{font-size:16px;font-weight:500;color:hsl(0 0% 75%);margin-right:4px}
+.rp-sub{font-size:12px;color:hsl(0 0% 70%)}
+.rp-rg{display:flex;align-items:center;gap:14px;margin:20px 0 12px;padding:13px 14px;border-radius:14px;background:hsl(0 0% 100% / .05);border:1px solid hsl(0 0% 100% / .08)}
+.rp-rg svg{width:46px;height:46px;flex:none;fill:none;stroke-width:3.4}.rp-rg .t{stroke:hsl(0 0% 100% / .12)}.rp-rg .v{stroke:hsl(152 60% 46%);stroke-linecap:round}
+.rp-rg b{font-size:14px;font-weight:600;display:block}.rp-rg small{font-size:12px;color:hsl(0 0% 74%)}
+.rp-ck{list-style:none;margin:0;padding:0}.rp-ck li{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:13px;border-bottom:1px solid hsl(0 0% 100% / .07)}.rp-ck li:last-child{border:0}
+.rp-ck .o{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:11px;font-weight:800}.rp-ck .o .rp-i{width:11px;height:11px;stroke-width:3}
+.rp-ck .ok .o{background:hsl(152 60% 42%);color:#fff}.rp-ck .f .o{border:1.5px dashed hsl(38 90% 60%);color:hsl(38 90% 62%)}.rp-ck .ren .o{border:1.5px solid hsl(0 0% 70%);color:hsl(0 0% 88%)}
+.rp-ck .f{color:hsl(38 95% 72%)}.rp-ck em{font-style:normal;margin-left:auto;font-size:11.5px;color:hsl(0 0% 66%)}
+.rp-ds{margin-top:14px;padding:11px 13px;border-radius:12px;border:1px dashed hsl(0 0% 100% / .16)}.rp-dv{font-size:12.5px;line-height:1.45;margin-top:4px;color:hsl(0 0% 92%);word-break:break-word}
+.rp-cp{border:0;background:transparent;color:hsl(0 0% 72%);cursor:pointer;padding:0 2px;vertical-align:-3px}.rp-cp .rp-i{width:13px;height:13px}.rp-cp:hover{color:#fff}
+.rp-go{margin-top:auto;padding-top:16px}
+.rp-go .rp-b{width:100%}
+.rp-b.g{height:46px;font-size:14px;border-radius:12px;background:hsl(152 64% 34%);border-color:hsl(152 64% 34%);color:#fff;box-shadow:0 4px 14px hsl(152 64% 25% / .35)}.rp-b.g:hover{background:hsl(152 64% 30%)}
+.rp-b.o{margin-top:8px;background:transparent;border-color:hsl(0 0% 100% / .2);color:#fff;height:40px}.rp-b.o:hover{background:hsl(0 0% 100% / .06)}
+.rp-nt{font-size:11.5px;line-height:1.5;color:hsl(0 0% 70%);margin:10px 2px 0}.rp-nt b{color:#fff}
+.rp-erro{margin:0 0 10px;padding:9px 11px;border-radius:10px;background:hsl(4 80% 60% / .16);color:hsl(4 90% 82%);font-size:12.5px;line-height:1.4}
+.rp-passo{margin:0 0 10px;font-size:12.5px;color:hsl(0 0% 85%)}
+@media (max-width:1100px){ .rp-md{grid-template-columns:minmax(0,1fr) 280px} .rp-docs{grid-template-columns:1fr} .rp-jn span:last-child{display:none} }
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -5597,6 +5681,7 @@ body,#app,#app .main{background:var(--bg)!important}
     sel.innerHTML = '<option value="">Sem prospectador</option>' + (state.prosp || []).slice().sort(function(a, b){ return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'); }).map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.nome) + '</option>'; }).join('');
     sel.value = v;
   }
+  var abrirRenPag = null;   // janela "Renovar e pagar" do Financeiro (montada no módulo do Novo cliente, que tem o recorte e o envio ao Drive)
   (function(){
     var f = $('nc-form'); if (!f) return;
     $('nc-cpf').addEventListener('input', function(){ this.value = ncMascaraCPF(this.value); ncChecarRenov(); });
@@ -6158,6 +6243,225 @@ body,#app,#app .main{background:var(--bg)!important}
         prog.hidden = true; $('nc-falta').hidden = false;
       } finally { enviandoNc = false; $('nc-salvar').disabled = false; $('nc-voltar').disabled = false; }
     });
+    /* ===== Renovar e pagar (Financeiro da audiência, 12/12 · Modelo 1 "Mesa de renovação") =====
+       Clicar em "Ainda não renovou" (ou num documento pendente da renovação) abre uma janela só: anexar a procuração e o talão
+       atualizados, criar a renovação (mesmo caminho do "Novo cliente"), informar Pix ou dinheiro e liberar (ou já marcar) o pagamento. */
+    var rp = null, rpDl = null, rpInp = null;
+    var RP_DOCS = [['procuracao', 'Procuração atualizada', 'Assinada pelo cliente. Foto ou PDF; o sistema recorta e salva na pasta.', 'PROCURAÇÃO ATUALIZADA'], ['luz', 'Talão de luz atualizado', 'Com o gráfico de consumo e a UC.', 'TALÃO DE LUZ ATUALIZADO']];
+    var RP_IC = {
+      ok: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/>',
+      cam: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>', up: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+      pix: '<path d="m12 2 4.5 4.5L12 11 7.5 6.5zM12 13l4.5 4.5L12 22l-4.5-4.5zM2 12l4.5-4.5L11 12l-4.5 4.5zM13 12l4.5-4.5L22 12l-4.5 4.5z"/>', cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+      ren: '<path d="M3 12a9 9 0 0 1 15.5-6.3L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.3L3 16M3 21v-5h5"/>', copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+      lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', scale: '<path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',
+      pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>', crop: '<path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/>', pago: '<path d="M20 6 9 17l-5-5"/>'
+    };
+    function rpI(n, c){ return '<svg class="rp-i' + (c ? ' ' + c : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + RP_IC[n] + '</svg>'; }
+    function rpLinha(id){ return todasRows().filter(function(x){ return x.id === id; })[0] || null; }
+    // documentos: o que já está na pasta da renovação (se ela existe) e o que foi anexado agora nesta janela
+    function rpDocTem(r, k){ var n = acaoRenovacao(r); if (!n) return false; return String(n.processo || '').trim() ? true : !!docsNaPasta(n)[k]; }
+    function rpDocOk(r, k){ return rpDocTem(r, k) || !!(rp.arq[k] || []).length; }
+    function rpFalta(r){ return RP_DOCS.filter(function(d){ return !rpDocOk(r, d[0]); }); }
+    // a chave que está marcada como "Pix errado" não serve: só libera quando trocar a chave
+    function rpPixErr(){ var r = rpLinha(rp.id); return rp.forma === 'pix' && !!r && pixErrado(r) && rp.chave.trim() === String(r.pixChave || '').trim(); }
+    function rpFormaOk(){ return rp.forma === 'dinheiro' || (!!rp.chave.trim() && (!rp.ter || !!rp.titular.trim()) && !rpPixErr()); }
+    function rpDlg(){
+      if (rpDl) return rpDl;
+      rpDl = document.createElement('dialog'); rpDl.className = 'rp-dlg'; rpDl.id = 'dlg-rp';
+      rpDl.innerHTML = '<div class="rp-md"><div class="rp-l"><div class="rp-hd" id="rp-hd"></div><div class="rp-jr" id="rp-jr"></div><div class="rp-bd" id="rp-bd"></div></div><div class="rp-r" id="rp-r"></div></div>';
+      document.body.appendChild(rpDl);
+      rpInp = document.createElement('input'); rpInp.type = 'file'; rpInp.multiple = true; rpInp.hidden = true; document.body.appendChild(rpInp);
+      rpDl.addEventListener('cancel', function(e){ if (rp && rp.enviando){ e.preventDefault(); } });
+      rpDl.addEventListener('click', rpClique);
+      rpDl.addEventListener('input', function(e){
+        var t = e.target; if (!rp) return;
+        if (t.id === 'rp-chave') rp.chave = t.value;
+        else if (t.id === 'rp-titular') rp.titular = t.value;
+        else if (t.id === 'rp-tel') rp.tel = t.value = ncMascaraTel(t.value);
+        else return;
+        var pe = $('rp-perr'); if (pe) pe.hidden = !rpPixErr();
+        rpResumo();
+      });
+      rpDl.addEventListener('change', function(e){ if (e.target.id === 'rp-tipo'){ rp.tipo = e.target.value; rpResumo(); } });
+      rpInp.addEventListener('change', function(){ rpArquivos(this.files); });
+      return rpDl;
+    }
+    abrirRenPag = function(r){
+      if (enviandoNc || ncDlg.open) return toast('Termine ou feche o "Novo cliente" antes.');
+      if (pendOcupado) return toast('Espere terminar o envio anterior.');
+      if (rp && rp.enviando){ rpDlg().showModal(); return; }
+      var ter = pixTerceiro(r);
+      rp = { id: r.id, arq: {}, envio: '', forma: emDinheiro(r) ? 'dinheiro' : 'pix', tipo: r.pixTipo || 'cpf', chave: r.pixChave || '', ter: ter, titular: ter ? String(r.pixTitular).trim() : '',
+        editar: false, tel: r.contato ? ncMascaraTel(r.contato) : '', enviando: false, erro: '', passo: '' };
+      var dl = rpDlg(); rpPintar(); dl.showModal();
+    };
+    function rpPintar(){
+      var r = rpLinha(rp.id); if (!r) return;
+      var n = acaoRenovacao(r), aud = r.audData ? fmtDate(r.audData.slice(0, 10)).slice(0, 5) : '';
+      $('rp-hd').innerHTML = miniHtml(temFoto(r) ? r.id : '', r.nome, 'rp-av') + '<div class="rp-hn"><h2>' + esc(r.nome || '') + '</h2><div class="rp-meta"><span>' + rpI('lock') + 'CPF ' + esc(r.cpf || '—') + '</span>' + (r.processo ? '<span>' + rpI('scale') + esc(r.processo) + '</span>' : '') + '</div></div>' +
+        '<span class="rp-pill g">' + rpI('ok') + 'Procedente' + (aud ? ' · Aud. ' + aud : '') + '</span>';
+      var docs = RP_DOCS.map(function(d){
+        var k = d[0], l = rp.arq[k] || [], tem = rpDocTem(r, k);
+        if (l.length){
+          var img = l.filter(function(a){ return !a.pdf; })[0];
+          return '<div class="rp-doc ok">' + (img ? '<img class="rp-th" src="' + img.url + '" alt="">' : '<span class="rp-th rp-ic">PDF</span>') + '<div class="rp-dc"><h4>' + d[1] + '</h4><p class="ok">' + rpI('ok') + 'Anexado agora' + (l.length > 1 ? ' · ' + l.length + ' arquivos' : '') + '. Vai para a pasta como “' + d[3] + '”.</p>' +
+            '<div class="rp-ac">' + (img ? '<button type="button" class="rp-b sm" data-rp-aj="' + k + '">' + rpI('crop') + 'Ajustar recorte</button>' : '') + '<button type="button" class="rp-b sm gh" data-rp-tira="' + k + '">Remover</button></div></div></div>';
+        }
+        if (tem) return '<div class="rp-doc ok"><span class="rp-th rp-ic g">' + rpI('ok') + '</span><div class="rp-dc"><h4>' + d[1] + '</h4><p class="ok">' + rpI('ok') + 'Já está na pasta da renovação.</p><div class="rp-ac"><button type="button" class="rp-b sm gh" data-rp-anexar="' + k + '">Anexar outro</button></div></div></div>';
+        return '<div class="rp-doc falta"><span class="rp-th rp-ic a">' + rpI('file') + '</span><div class="rp-dc"><h4>' + d[1] + '</h4><p>' + d[2] + '</p><div class="rp-ac"><button type="button" class="rp-b sm p" data-rp-anexar="' + k + '" data-rp-cam="1">' + rpI('cam') + 'Tirar foto</button><button type="button" class="rp-b sm" data-rp-anexar="' + k + '">' + rpI('up') + 'Anexar</button></div></div></div>';
+      }).join('');
+      var tipos = Object.keys(PIX_TIPOS).map(function(k){ return '<option value="' + k + '"' + (k === rp.tipo ? ' selected' : '') + '>' + PIX_TIPOS[k] + '</option>'; }).join('');
+      var rec = '<div class="rp-seg" role="group" aria-label="Como vai receber"><button type="button" data-rp-forma="pix" aria-pressed="' + (rp.forma === 'pix') + '">' + rpI('pix') + 'Pix</button><button type="button" data-rp-forma="dinheiro" aria-pressed="' + (rp.forma === 'dinheiro') + '">' + rpI('cash') + 'Dinheiro em mãos</button></div>' +
+        (rp.forma === 'dinheiro' ? '<p class="rp-din">O cliente recebe ' + esc(brl(fnVal(r))) + ' em dinheiro, em mãos. Depois de entregar, clique em Pago.</p>' :
+        '<div class="rp-inp"><select id="rp-tipo" aria-label="Tipo da chave">' + tipos + '</select><input id="rp-chave" autocomplete="off" placeholder="Chave Pix" value="' + esc(rp.chave) + '">' + (!rp.chave && r.cpf ? '<button type="button" class="rp-usa" data-rp-usacpf="1">usar o CPF do cliente</button>' : '') + '</div>' +
+        (pixErrado(r) ? '<p class="rp-perr" id="rp-perr"' + (rpPixErr() ? '' : ' hidden') + '>Esta chave está marcada como <b>Pix errado</b>' + (r.pixErradoMotivo ? ' (' + esc(r.pixErradoMotivo) + ')' : '') + '. Troque a chave para liberar o pagamento.</p>' : '') +
+        '<div class="rp-tit"><button type="button" data-rp-ter="0" aria-pressed="' + !rp.ter + '"><i></i><span><b>No nome do cliente</b><small>' + esc(r.nome || '') + '</small></span></button><button type="button" data-rp-ter="1" aria-pressed="' + rp.ter + '"><i></i><span><b>De outra pessoa</b><small>' + (rp.ter ? 'nome de quem vai receber' : 'parente ou conta de terceiro') + '</small></span></button></div>' +
+        (rp.ter ? '<input id="rp-titular" class="rp-txt" autocomplete="off" placeholder="Nome do titular da conta" value="' + esc(rp.titular) + '">' : ''));
+      var ct = n ? '<div class="rp-ct">' + rpI('ok', 'g') + '<span>Renovação já criada' + (n.criadoEm ? ' em ' + fmtDate(String(n.criadoEm).slice(0, 10)).slice(0, 5) : '') + (String(n.processo || '').trim() ? ' · processo ' + esc(n.processo) : ' · no Cadastro') + '</span></div>' :
+        rp.editar ? '<div class="rp-ed"><label>Celular (WhatsApp)<input id="rp-tel" class="rp-txt" autocomplete="off" value="' + esc(rp.tel) + '"></label><div class="rp-end">' + endCamposHtml('rp-end') + '</div></div>' :
+        '<div class="rp-ct">' + rpI('ok', 'g') + '<span>Veio da ação anterior</span>' + (rp.tel ? '<span class="rp-cs">' + esc(rp.tel.replace(/^\+55\s*/, '')) + '</span>' : '') + '<span class="rp-cs rp-cl" title="' + esc(r.endereco || '') + '">' + rpI('pin') + esc(r.endereco || 'sem endereço') + '</span><button type="button" class="rp-lk" data-rp-editar="1">editar</button></div>';
+      $('rp-bd').innerHTML = '<div class="rp-h"><i>1</i>Documentos da renovação <small>RG e CPF já estão no processo anterior</small></div><div class="rp-docs">' + docs + '</div>' +
+        '<div class="rp-h"><i>2</i>Como vai receber</div>' + rec + ct;
+      if (rp.editar && !n){ endPor('rp-end', r.endereco || ''); }
+      rpResumo();
+    }
+    function rpResumo(){
+      var r = rpLinha(rp.id); if (!r) return;
+      var n = acaoRenovacao(r), fp = rp.forma === 'dinheiro' ? 'Dinheiro em mãos' : rp.ter ? 'Pix de terceiro' : 'Pix no nome do cliente';
+      var it = [['ok', 'Procedente', ''], ['ren', 'Renovação', n ? 'já criada' : 'criada ao confirmar']].concat(RP_DOCS.map(function(d){ return [rpDocOk(r, d[0]) ? 'ok' : 'f', d[0] === 'luz' ? 'Talão atualizado' : 'Procuração atualizada', '']; })).concat([[rpFormaOk() ? 'ok' : 'f', rpFormaOk() ? fp : rpPixErr() ? 'Pix errado: trocar a chave' : 'Chave Pix', '']]);
+      var pr = it.filter(function(x){ return x[0] !== 'f'; }).length, fl = rpFalta(r), falta = fl.map(function(d){ return d[0] === 'luz' ? 'o talão' : 'a procuração'; }).concat(rpFormaOk() ? [] : [rpPixErr() ? 'trocar a chave Pix' : rp.forma === 'pix' && rp.chave.trim() ? 'o nome do titular' : 'a chave Pix']);
+      var C = 94.25, pago = fnPago(r);
+      var liberar = !fl.length && rpFormaOk();
+      var tit = pago ? 'Já pago' : liberar ? 'Tudo pronto para pagar' : 'Falta ' + (falta.length > 1 ? falta.slice(0, -1).join(', ') + ' e ' + falta[falta.length - 1] : falta[0]);
+      var desc = (r.nome || '') + (r.processo ? ' - Processo nº ' + r.processo : '');
+      var b1 = n ? (liberar ? 'Salvar e liberar para pagar' : 'Salvar') : liberar ? 'Renovar e liberar para pagar' : fl.length ? 'Renovar sem ' + (fl.length > 1 ? 'os documentos' : fl[0][0] === 'luz' ? 'o talão' : 'a procuração') : 'Renovar (falta o Pix)';
+      $('rp-r').innerHTML = '<button type="button" class="rp-x" data-rp-fechar="1" aria-label="Fechar" title="Fechar">' + rpI('x') + '</button>' +
+        '<div class="rp-k">' + (pago ? 'Pago ao cliente' : 'A pagar ao cliente') + '</div><div class="rp-val tnum"><small>R$</small>' + (Number(fnVal(r)) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</div><div class="rp-sub">Indenização da ação anterior</div>' +
+        '<div class="rp-rg"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="v" stroke-dasharray="' + (C * pr / 5).toFixed(1) + ' ' + C + '" transform="rotate(-90 18 18)"/></svg><div><b>' + pr + ' de 5 prontos</b><small>' + esc(tit) + '</small></div></div>' +
+        '<ul class="rp-ck">' + it.map(function(x){ return '<li class="' + x[0] + '"><span class="o">' + (x[0] === 'ok' ? rpI('ok') : x[0] === 'ren' ? rpI('ren') : '!') + '</span>' + esc(x[1]) + (x[2] ? '<em>' + esc(x[2]) + '</em>' : '') + '</li>'; }).join('') + '</ul>' +
+        (rp.forma === 'pix' ? '<div class="rp-ds"><div class="rp-k">Descrição do Pix</div><div class="rp-dv">' + esc(desc) + ' <button type="button" class="rp-cp" data-rp-copiar="' + esc(desc) + '" title="Copiar a descrição">' + rpI('copy') + '</button></div></div>' : '') +
+        '<div class="rp-go">' + (rp.erro ? '<p class="rp-erro">' + esc(rp.erro) + '</p>' : '') + (rp.passo ? '<p class="rp-passo">' + esc(rp.passo) + '</p>' : '') +
+        '<button type="button" class="rp-b g" data-rp-ok="1"' + (rp.enviando ? ' disabled' : '') + '>' + rpI('ren') + esc(b1) + '</button>' +
+        (pago ? '' : '<button type="button" class="rp-b o" data-rp-ok="pagar"' + (rp.enviando || !liberar ? ' disabled title="Libera quando procuração, talão e Pix (ou dinheiro) estiverem prontos"' : '') + '>' + (n ? 'Salvar e marcar como pago' : 'Renovar e marcar como pago') + '</button>') +
+        '<p class="rp-nt">' + (n ? 'Os documentos anexados vão para a pasta da renovação e o Pix (ou dinheiro) fica salvo nesta ação.' : 'Cria a nova ação com os mesmos dados, salva os documentos na pasta do Drive e leva o cliente para <b>Pagar já</b>.') + '</p></div>';
+      var jr = [['ok', 'Procedente', rpAud(r)], [n ? 'ok' : 'cur', 'Renovação', n ? 'criada' : 'agora'], [fl.length ? '' : 'ok', 'Documentos', fl.length ? (2 - fl.length) + ' de 2' : 'ok'], [rpFormaOk() ? 'ok' : '', 'Recebimento', rp.forma === 'dinheiro' ? 'dinheiro' : 'Pix'], [pago ? 'ok' : '', 'Pago', brl(fnVal(r))]];
+      $('rp-jr').innerHTML = jr.map(function(j, i){ return (i ? '<span class="rp-jl' + (j[0] === 'ok' ? ' ok' : '') + '"></span>' : '') + '<span class="rp-jn ' + j[0] + '"><span class="d">' + (j[0] === 'cur' ? rpI('ren') : rpI('ok')) + '</span><span><b>' + j[1] + '</b>' + esc(j[2]) + '</span></span>'; }).join('');
+    }
+    function rpAud(r){ return r.audData ? fmtDate(r.audData.slice(0, 10)).slice(0, 5) : ''; }
+    function rpClique(e){
+      var t = e.target; if (!rp) return;
+      if (t === rpDl){ return; }
+      var b;
+      if (t.closest('[data-rp-fechar]')){ if (rp.enviando) return toast('Espere terminar o envio.'); rpDl.close(); return; }
+      if ((b = t.closest('[data-rp-forma]'))){ rp.forma = b.dataset.rpForma; rp.erro = ''; rpPintar(); if (rp.forma === 'pix') setTimeout(function(){ var c = $('rp-chave'); if (c && !c.value) c.focus(); }, 0); return; }
+      if ((b = t.closest('[data-rp-ter]'))){ rp.ter = b.dataset.rpTer === '1'; rpPintar(); if (rp.ter) setTimeout(function(){ var c = $('rp-titular'); if (c) c.focus(); }, 0); return; }
+      if (t.closest('[data-rp-usacpf]')){ var r0 = rpLinha(rp.id); rp.tipo = 'cpf'; rp.chave = r0 && r0.cpf ? String(r0.cpf) : ''; rpPintar(); return; }
+      if (t.closest('[data-rp-editar]')){ rp.editar = true; rpPintar(); return; }
+      if ((b = t.closest('[data-rp-copiar]'))){ var v = b.dataset.rpCopiar; copiarTexto(v).then(function(){ toast('Copiado: ' + v); }, function(){ toast('Não deu para copiar.'); }); return; }
+      if ((b = t.closest('[data-rp-tira]'))){ (rp.arq[b.dataset.rpTira] || []).forEach(function(x){ if (x.url) URL.revokeObjectURL(x.url); }); delete rp.arq[b.dataset.rpTira]; rpPintar(); return; }
+      if ((b = t.closest('[data-rp-aj]'))){ rpAjustar(b.dataset.rpAj, (rp.arq[b.dataset.rpAj] || []).map(function(x, n){ return x.pdf ? -1 : n; }).filter(function(n){ return n >= 0; })); return; }
+      if ((b = t.closest('[data-rp-anexar]'))){
+        if (rp.enviando) return;
+        rp.alvo = b.dataset.rpAnexar; rpInp.accept = 'image/*,application/pdf';
+        if (b.dataset.rpCam) { rpInp.setAttribute('capture', 'environment'); rpInp.accept = 'image/*'; } else rpInp.removeAttribute('capture');
+        rpInp.value = ''; rpInp.click(); return;
+      }
+      if ((b = t.closest('[data-rp-ok]'))){ rpSalvar(b.dataset.rpOk === 'pagar'); return; }
+    }
+    // foto: recorta sozinho como no "Novo cliente" e abre o editor para conferir
+    function rpArquivos(files){
+      var k = rp && rp.alvo; if (!k) return; rp.alvo = null;
+      var ok = Array.prototype.filter.call(files || [], function(x){ return /^image\//.test(x.type) || x.type === 'application/pdf'; });
+      if (ok.length < (files || []).length) toast('Só fotos (JPG, PNG) ou PDF.');
+      if (!ok.length) return;
+      var novos = [], antes = (rp.arq[k] || []).length;
+      ok.reduce(function(pr, arq){
+        return pr.then(function(){
+          if (arq.type === 'application/pdf'){ (rp.arq[k] = rp.arq[k] || []).push({ pdf: true, file: arq, nome: arq.name }); return; }
+          return ncNovaImagem(k, arq).then(function(it){ (rp.arq[k] = rp.arq[k] || []).push(it); novos.push(antes + novos.length); }, function(err){ toast(err.message); });
+        });
+      }, Promise.resolve()).then(function(){ rpPintar(); rpAjustar(k, novos); });
+    }
+    // o editor de recorte do "Novo cliente" trabalha na lista dele: empresta a lista desta janela enquanto ajusta
+    function rpAjustar(k, fila){
+      fila = fila.slice(); if (!fila.length) return;
+      var guarda = ncArq; ncArq = rp.arq;
+      var prox = function(){ var n = fila.shift(); if (n != null) return ncEditar(k, n, prox); ncArq = guarda; ncPintarDocs(); rpPintar(); };
+      prox();
+    }
+    async function rpPdf(itens, base){
+      var arquivos = [], pdfs = itens.filter(function(x){ return x.pdf; }), imgs = itens.filter(function(x){ return !x.pdf; });
+      pdfs.forEach(function(x, i){ arquivos.push({ nome: base + (pdfs.length > 1 || imgs.length ? ' - anexo ' + (i + 1) : '') + '.pdf', mime: 'application/pdf', blob: x.file }); });
+      if (imgs.length){
+        var JsPDF = await loadJsPDF(), doc = new JsPDF({ unit: 'mm', format: 'a4' }), W = 210, H = 297, M = 8;
+        for (var ii = 0; ii < imgs.length; ii++){
+          var pg = imgs[ii], du = 'data:image/jpeg;base64,' + await ncB64(pg.blob); if (ii) doc.addPage();
+          var kk = Math.min((W - 2 * M) / pg.w, (H - 2 * M) / pg.h), w = pg.w * kk, h = pg.h * kk;
+          doc.addImage(du, 'JPEG', (W - w) / 2, (H - h) / 2, w, h);
+        }
+        arquivos.push({ nome: base + '.pdf', mime: 'application/pdf', blob: doc.output('blob') });
+      }
+      return arquivos;
+    }
+    async function rpSalvar(pagar){
+      if (rp.enviando) return;
+      var r = rpLinha(rp.id); if (!r) return;
+      var n = acaoRenovacao(r), fl = rpFalta(r), ch = rp.chave.trim();
+      var erro = function(m){ rp.erro = m; rpResumo(); };
+      rp.erro = '';
+      if (rp.forma === 'pix' && ch && rp.tipo === 'cpf' && !cpfValido(ch)) return erro('Esta chave não é um CPF válido. Confira os números ou troque o tipo da chave.');
+      if (rp.forma === 'pix' && ch && rp.ter && !rp.titular.trim()) return erro('Informe o nome de quem vai receber o Pix.');
+      if (pagar && (fl.length || !rpFormaOk())) return erro('Para pagar agora, precisa da procuração, do talão e do Pix (ou dinheiro).');
+      var tel = r.contato || '', end = r.endereco || '';
+      if (!n && rp.editar){
+        tel = rp.tel.trim(); if (tel && !/^\+55 \(\d{2}\) \d{4,5}-\d{4}$/.test(tel)) return erro('O celular está incompleto. Use DDD e número.');
+        var ef = endFalta('rp-end'); if (ef){ ef.focus(); return erro('Preencha o endereço: logradouro, número e bairro (sem número, escreva S/N).'); }
+        end = normEnd(endLer('rp-end'));
+      }
+      rp.enviando = true;
+      var passo = function(m){ rp.passo = m; rpResumo(); };
+      var agora = new Date().toISOString(), quem = (state.me && (state.me.nome || state.me.email)) || 'o escritório';
+      try {
+        // 1) como vai receber (só grava o que mudou)
+        var mudou = rp.forma === 'dinheiro' ? !emDinheiro(r) : (ch && (ch !== String(r.pixChave || '') || rp.tipo !== (r.pixTipo || '') || (rp.ter ? rp.titular.trim() : '') !== (pixTerceiro(r) ? String(r.pixTitular).trim() : '') || emDinheiro(r)));
+        if (mudou){
+          passo('Salvando ' + (rp.forma === 'dinheiro' ? 'o dinheiro em mãos' : 'a chave Pix') + '…');
+          if (rp.forma === 'dinheiro') await patchRow(r.id, { formaReceber: 'dinheiro', pixEm: iso(new Date()), atualizadoEm: agora });
+          else await patchRow(r.id, { formaReceber: 'pix', pixChave: ch, pixTipo: rp.tipo, pixTitular: rp.ter ? rp.titular.trim() : '', pixErrado: false, pixErradoMotivo: '', pixEm: iso(new Date()), atualizadoEm: agora });
+        }
+        // 2) documentos e renovação
+        var ks = RP_DOCS.filter(function(d){ return (rp.arq[d[0]] || []).length; });
+        if (n){
+          for (var i = 0; i < ks.length; i++){ passo('Enviando ' + ks[i][1].toLowerCase() + '…'); await pendEnviar(n.id, ks[i][0], rp.arq[ks[i][0]]); }
+        } else {
+          passo('Preparando a renovação…');
+          var url = await urlDoScript();
+          var tk = await SB.rpc('painel_token_envio', { p_prosp: r.responsavelId || null }); if (tk.error) throw dbErr(tk.error);
+          if (!rp.envio) rp.envio = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);   // mesmo envio ao tentar de novo: não duplica
+          var nomePasta = String(r.nome || '').toUpperCase(), arqs = [];
+          for (var j = 0; j < ks.length; j++) arqs = arqs.concat(await rpPdf(rp.arq[ks[j][0]], ks[j][3]));
+          for (var a = 0; a < arqs.length; a++){
+            passo('Enviando ' + arqs[a].nome + ' (' + (a + 1) + ' de ' + arqs.length + ')…');
+            await ncPost(url, { acao: 'arquivo', token: tk.data, envio: rp.envio, completar: '', cliente: nomePasta, nome: arqs[a].nome, mime: arqs[a].mime, b64: await ncB64(arqs[a].blob) });
+          }
+          passo('Criando a renovação…');
+          var d = await ncPost(url, { acao: 'fechar', token: tk.data, envio: rp.envio, atribuirA: '', cliente: nomePasta, contato: tel, cpf: r.cpf || '', rg: '', endereco: end, local: null, docs: ks.map(function(x){ return x[0]; }), faltam: fl.map(function(x){ return x[0]; }), identidade: '', foto: '' });
+          var nid = d.id || ('campo-' + rp.envio);
+          var obs = ['Renovação criada no Financeiro por ' + quem + ' (ação anterior: ' + (r.processo || r.nome) + ').', 'Só a procuração e o talão de luz atualizados são novos; os demais documentos estão na pasta da ação anterior.'];
+          if (fl.length) obs.push('Não foi anexado: ' + fl.map(function(x){ return x[1].toLowerCase(); }).join(', ') + '.');
+          try { await patchRow(nid, { origem: 'sistema', responsavelId: r.responsavelId || '', conferirDados: false, renovacao: true, acaoAnteriorId: r.id, campoDocs: ks.map(function(x){ return x[0]; }), obs: obs.join('\n'), atualizadoEm: new Date().toISOString() }); } catch(e3){}
+          limparCacheCpf();
+        }
+        rp.passo = '';
+        Object.keys(rp.arq).forEach(function(k){ (rp.arq[k] || []).forEach(function(x){ if (x.url) URL.revokeObjectURL(x.url); }); });
+        rp.arq = {}; rp.envio = ''; rp.enviando = false; rpDl.close();
+        toast((n ? 'Salvo' : 'Renovação criada') + ' · ' + (r.nome || '') + (fl.length ? ' · falta ' + fl.map(function(x){ return x[0] === 'luz' ? 'o talão' : 'a procuração'; }).join(' e ') : !rpFormaOk() ? ' · falta o Pix' : pagar ? '' : ' · pronto para pagar'));
+        if (pagar) await marcarPago(rpLinha(r.id) || r);
+      } catch(err){
+        rp.passo = ''; rp.enviando = false;
+        erro('Não terminou: ' + (err && err.message || errMsg(err)) + '. Confira e clique de novo (não duplica).');
+      }
+    }
   })();
   /* Cadastro: endereço editado num quadro com logradouro, número e bairro */
   function abrirEndereco(r){
@@ -8804,7 +9108,7 @@ body,#app,#app .main{background:var(--bg)!important}
   function fnRenHtml(r){
     if (jaRenovou(r)) return '<div class="fn-ren">' + renovStatusHtml(r) + '</div>';
     if (r.naoRenova) return '<div class="fn-ren"><span class="fn-et r">Não quis renovar</span><button type="button" class="fn-link" data-am-nren="' + esc(r.id) + '">alterar</button>' + (r.naoRenovaMotivo ? '<small title="' + esc(r.naoRenovaMotivo) + '">' + esc(r.naoRenovaMotivo) + '</small>' : '<small class="falta">sem motivo</small>') + '</div>';
-    return '<div class="fn-ren">' + (possivelNova(r) ? '<button type="button" class="tag-renov tag-poss" data-poss-renov="' + esc(possivelNova(r).id) + '" title="Há um cadastro novo com o mesmo nome e outro CPF. Clique para conferir.">Possível renovação?</button>' : '<span class="fn-et">Ainda não renovou</span>') + '<button type="button" class="fn-link" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar e informar o motivo">não quis renovar</button></div>';
+    return '<div class="fn-ren">' + (possivelNova(r) ? '<button type="button" class="tag-renov tag-poss" data-poss-renov="' + esc(possivelNova(r).id) + '" title="Há um cadastro novo com o mesmo nome e outro CPF. Clique para conferir.">Possível renovação?</button>' : '<button type="button" class="fn-et fa-rp" data-rp-abrir="' + esc(r.id) + '" title="Renovar agora: anexar procuração e talão, informar o Pix e pagar">Ainda não renovou<span class="fa-rp-go">Renovar ›</span></button>') + '<button type="button" class="fn-link" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar e informar o motivo">não quis renovar</button></div>';
   }
   function fnAcao(r){
     var ch = pagAlertasAbertos(r).length ? '<span class="fn-et r" title="Possível pagamento repetido: confira no aviso vermelho no topo">Pagamento repetido?</span>' : '';
@@ -8837,11 +9141,11 @@ body,#app,#app .main{background:var(--bg)!important}
   var faModo = (function(){ try { return localStorage.getItem('qe-fin-modo') || 'compacta'; } catch(e){ return 'compacta'; } })();
   function faMarcas(r){
     if (jaRenovou(r)){
-      var x = renovSit(r), m = function(ok, a, t){ return '<span class="fa-mk ' + (ok ? 'k' : 'f') + '" title="' + t + '">' + (ok ? '✓ ' : '✗ ') + a + '</span>'; };
+      var x = renovSit(r), m = function(ok, a, t){ return ok ? '<span class="fa-mk k" title="' + t + '">✓ ' + a + '</span>' : '<button type="button" class="fa-mk f fa-rp" data-rp-abrir="' + esc(r.id) + '" title="' + t + ': clique para anexar">✗ ' + a + '</button>'; };
       return '<div class="fa-mks"><span class="fa-mk ren" title="Já entrou com a nova ação">✓ Renovou</span>' + m(x.proc, 'Procuração', x.proc ? 'Procuração atualizada' : 'Pendente procuração atualizada') + m(x.luz, 'Talão', x.luz ? 'Talão atualizado' : 'Pendente talão de luz') + '</div>';
     }
     if (r.naoRenova) return '<div class="fa-mks"><span class="fa-mk x" title="' + esc(r.naoRenovaMotivo || 'sem motivo') + '">Não quis renovar</span><button type="button" class="fn-link" data-am-nren="' + esc(r.id) + '">alterar</button></div>';
-    return '<div class="fa-mks">' + (possivelNova(r) ? '<button type="button" class="tag-renov tag-poss" data-poss-renov="' + esc(possivelNova(r).id) + '" title="Há um cadastro novo com o mesmo nome e outro CPF. Clique para conferir.">Possível renovação?</button>' : '<span class="fa-mk n">Ainda não renovou</span>') + '<button type="button" class="fn-link" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar e informar o motivo">não quis renovar</button></div>';
+    return '<div class="fa-mks">' + (possivelNova(r) ? '<button type="button" class="tag-renov tag-poss" data-poss-renov="' + esc(possivelNova(r).id) + '" title="Há um cadastro novo com o mesmo nome e outro CPF. Clique para conferir.">Possível renovação?</button>' : '<button type="button" class="fa-mk n fa-rp" data-rp-abrir="' + esc(r.id) + '" title="Renovar agora: anexar procuração e talão, informar o Pix e pagar">Ainda não renovou<span class="fa-rp-go">Renovar ›</span></button>') + '<button type="button" class="fn-link" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar e informar o motivo">não quis renovar</button></div>';
   }
   function faPixCurto(r){
     if (emDinheiro(r)) return '<div class="fa-pxc" data-am-pix="' + esc(r.id) + '" title="Trocar a forma de receber"><span class="t">Receber em</span><b>Dinheiro em mãos</b></div>';
@@ -9124,7 +9428,7 @@ body,#app,#app .main{background:var(--bg)!important}
     var n = acaoRenovacao(r); if (!n) return '';
     // mesmo estilo do Cadastro: procuração e talão, cada um verde (chegou) ou amarelo (pendente)
     var t = String(n.processo || '').trim() ? { procuracao: 1, luz: 1 } : docsNaPasta(n);
-    return [['procuracao', 'Procuração atualizada', 'Pendente procuração atualizada'], ['luz', 'Talão atualizado', 'Pendente talão de luz']].map(function(c){ return t[c[0]] ? '<span class="chip ok">' + c[1] + '</span>' : '<span class="chip pend" title="Renovação: cobrar do cliente">' + c[2] + '</span>'; }).join('');
+    return [['procuracao', 'Procuração atualizada', 'Pendente procuração atualizada'], ['luz', 'Talão atualizado', 'Pendente talão de luz']].map(function(c){ return t[c[0]] ? '<span class="chip ok">' + c[1] + '</span>' : '<button type="button" class="chip pend fa-rp" data-rp-abrir="' + esc(r.id) + '" title="Renovação: clique para anexar">' + c[2] + '</button>'; }).join('');
   }
   // situação da renovação para os filtros do Financeiro
   function renovSit(r){
@@ -9269,6 +9573,7 @@ body,#app,#app .main{background:var(--bg)!important}
       else amRen = renCombo(k);
       renderAudMeses(); return;
     }
+    var rpa = e.target.closest('[data-rp-abrir]'); if (rpa){ var rr = todasRows().filter(function(x){ return x.id === rpa.dataset.rpAbrir; })[0]; if (rr && abrirRenPag) abrirRenPag(rr); return; }
     var cv = e.target.closest('[data-am-conv]'); if (cv){ openConv(cv); return; }
     var fi = e.target.closest('[data-am-fin]'); if (fi){ amFin = fi.dataset.amFin; renderAudMeses(); return; }
     var fb = e.target.closest('[data-fin-bal],[data-fin-seg]'); if (fb){ amFin = fb.dataset.finBal || fb.dataset.finSeg; amFila = ''; renderAudMeses(); return; }

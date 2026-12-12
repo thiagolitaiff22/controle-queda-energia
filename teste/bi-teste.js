@@ -169,6 +169,21 @@
     var corpo = {}; try { corpo = JSON.parse((op && op.body) || '{}'); } catch(e){}
     var resp = { ok: true, teste: true, id: 'teste-pasta', url: 'https://drive.google.com/', achou: true, dados: {}, arquivos: [], docs: [], pastaDocs: [], faltaDocs: [] };
     if (corpo.acao === 'peticao') resp.url = 'https://drive.google.com/';
+    // "fechar" (novo cliente ou renovação): cria o cliente no banco falso, como faz o campo_cadastrar do banco de verdade
+    if (corpo.acao === 'fechar' && corpo.envio){
+      var cid = 'campo-' + corpo.envio, ja = db.clientes.filter(function(x){ return x.id === cid; })[0];
+      if (!ja){
+        var dg = String(corpo.cpf || '').replace(/\D/g, ''), ant = dg.length === 11 ? db.clientes.filter(function(x){ return String((x.data || {}).cpf || '').replace(/\D/g, '') === dg && String((x.data || {}).processo || '').trim() && !(x.data || {}).descartado; })
+          .sort(function(a, b){ return String(b.data.protocolo || '').localeCompare(String(a.data.protocolo || '')); })[0] : null;
+        var nomeP = String(corpo.cliente || '').toLowerCase().replace(/(^|\s)(\S)/g, function(m, a, b){ return a + b.toUpperCase(); }).replace(/ (Da|De|Do|Das|Dos|E) /g, function(m){ return m.toLowerCase(); });
+        var falta = (corpo.faltam || []).filter(function(k){ return !ant || k === 'luz'; });
+        var novo = { id: cid, data: { nome: nomeP, cpf: corpo.cpf || '', contato: corpo.contato || '', endereco: corpo.endereco || '', pastaId: 'teste-pasta', pastaUrl: 'https://drive.google.com/',
+          campoDocs: corpo.docs || [], faltaDocs: falta.length ? falta : undefined, responsavelId: '', origem: 'campo', conferirDados: true, renovacao: ant ? true : undefined, acaoAnteriorId: ant ? ant.id : undefined,
+          criadoEm: agora(), atualizadoEm: agora() }, atualizado_em: agora() };
+        db.clientes.push(novo); salvar(); avisar('clientes', 'INSERT', novo);
+      }
+      resp.id = cid;
+    }
     return new Promise(function(res){ setTimeout(function(){ res(new Response(JSON.stringify(resp), { status: 200, headers: { 'Content-Type': 'application/json' } })); }, 400); });
   };
 
