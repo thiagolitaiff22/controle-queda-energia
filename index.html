@@ -3155,6 +3155,8 @@ body,#app,#app .main{background:var(--bg)!important}
 .fa-mk.f.fa-rp:hover{filter:brightness(.95);box-shadow:0 0 0 1px currentColor inset}
 .fa-rp-go{font-weight:650;color:var(--ink);font-size:11px}
 .fa-mk.n.fa-rp:hover .fa-rp-go{color:inherit}
+.fa-mk.fa-mot{min-width:0;max-width:170px;overflow:hidden;text-overflow:ellipsis;display:inline-block}
+.fa-mk.x.fa-rp:hover{filter:brightness(.95);box-shadow:0 0 0 1px currentColor inset}
 button.fn-et.fa-rp:hover{background:var(--ink);color:var(--panel)}button.fn-et.fa-rp:hover .fa-rp-go{color:inherit}
 button.chip.pend.fa-rp:hover{filter:brightness(.95)}
 .rp-dlg{padding:0!important;border:0!important;border-radius:16px!important;width:940px;max-width:calc(100vw - 24px);max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain;background:var(--panel)!important;color:var(--ink);box-shadow:0 30px 80px hsl(0 0% 0% / .45)!important}
@@ -9208,7 +9210,10 @@ a.rp-b{text-decoration:none}.rp-b:hover{background:var(--hover)}.rp-b:disabled{o
       var x = renovSit(r), m = function(ok, a, t){ return ok ? '<span class="fa-mk k" title="' + t + '">✓ ' + a + '</span>' : '<button type="button" class="fa-mk f fa-rp" data-rp-abrir="' + esc(r.id) + '" title="' + t + ': clique para anexar">✗ ' + a + '</button>'; };
       return '<div class="fa-mks"><span class="fa-mk ren" title="Já entrou com a nova ação">✓ Renovou</span>' + m(x.proc, 'Procuração', x.proc ? 'Procuração atualizada' : 'Pendente procuração atualizada') + m(x.luz, 'Talão', x.luz ? 'Talão atualizado' : 'Pendente talão de luz') + '</div>';
     }
-    if (r.naoRenova) return '<div class="fa-mks"><span class="fa-mk x" title="' + esc(r.naoRenovaMotivo || 'sem motivo') + '">Não quis renovar</span><button type="button" class="fn-link" data-am-nren="' + esc(r.id) + '">alterar</button></div>';
+    // 12/12 (Thiago): "não quis renovar" no mesmo formato das marcas de quem renovou: ✗ Não quis renovar + o motivo ao lado (clicar troca o motivo ou desfaz)
+    if (r.naoRenova){ var mot = String(r.naoRenovaMotivo || '').trim();
+      return '<div class="fa-mks"><button type="button" class="fa-mk x fa-rp" data-am-nren="' + esc(r.id) + '" title="Não quis renovar: clique para trocar o motivo ou desfazer">✗ Não quis renovar</button>' +
+        (mot ? '<button type="button" class="fa-mk n fa-rp fa-mot" data-am-nren="' + esc(r.id) + '" title="Motivo: ' + esc(mot) + ' (clique para trocar)">' + esc(mot) + '</button>' : '<button type="button" class="fa-mk f fa-rp" data-am-nren="' + esc(r.id) + '" title="Falta informar o motivo: clique para informar">Sem motivo</button>') + '</div>'; }
     return '<div class="fa-mks">' + (possivelNova(r) ? '<button type="button" class="tag-renov tag-poss" data-poss-renov="' + esc(possivelNova(r).id) + '" title="Há um cadastro novo com o mesmo nome e outro CPF. Clique para conferir.">Possível renovação?</button>' : '<button type="button" class="fa-mk n fa-rp" data-rp-abrir="' + esc(r.id) + '" title="Renovar agora: anexar procuração e talão, informar o Pix e pagar">Ainda não renovou<span class="fa-rp-go">Renovar ›</span></button>') + '<button type="button" class="fn-link" data-am-nren="' + esc(r.id) + '" title="Marcar que o cliente não quis renovar e informar o motivo">não quis</button></div>';
   }
   function faPixCurto(r){
