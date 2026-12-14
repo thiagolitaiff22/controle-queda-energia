@@ -3249,6 +3249,20 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
 .rp-erro{margin:0 0 10px;padding:9px 11px;border-radius:10px;background:hsl(4 80% 60% / .16);color:hsl(4 90% 82%);font-size:12.5px;line-height:1.4}
 .rp-passo{margin:0 0 10px;font-size:12.5px;color:hsl(0 0% 85%)}
 @media (max-width:1100px){ .rp-md{grid-template-columns:minmax(0,1fr) 280px} .rp-docs{grid-template-columns:1fr} .rp-jn span:last-child{display:none} }
+/* saldo da conta (Nubank PJ) no Financeiro */
+.sd-bar{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin-bottom:10px;font-size:13px;color:var(--ink-2);flex-wrap:wrap}
+.sd-ic{width:34px;height:34px;border-radius:50%;background:var(--soft);display:grid;place-items:center;flex:none;color:var(--ink-3)}
+.sd-t,.sd-c{display:flex;flex-direction:column;min-width:0;white-space:nowrap}.sd-t b{font-size:14px;color:var(--ink)}.sd-t small,.sd-c small{font-size:12px;color:var(--ink-3)}
+.sd-c b{font-size:16px;font-weight:650;color:var(--ink)}.sd-esp b{font-size:18px}.sd-op{font-size:16px;color:var(--ink-3)}
+.sd-vz{color:var(--ink-3);font-size:12.5px;flex:1;min-width:220px}
+.sd-st{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--ink-2);white-space:nowrap}
+.sd-st.ok{background:var(--green-soft);color:var(--green)}.sd-st.r{background:var(--red-soft);color:var(--red)}
+.sd-ac{margin-left:auto;display:flex;align-items:center;gap:12px}
+.sd-hist{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 16px;margin:-4px 0 12px;font-size:12.5px}
+.sd-hl{display:grid;grid-template-columns:130px 1fr 120px 120px 1.4fr 80px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.sd-hl:first-child,.sd-hh+.sd-hl{border-top:0}.sd-hh{color:var(--ink-3);font-size:11.5px;border-top:0}.sd-hl .r{text-align:right}.sd-hl small{color:var(--ink-3)}.sd-hv{padding:8px 0;color:var(--ink-3)}
+.fn-link.r{color:var(--red)}
+.sd-tipo{align-self:flex-start}.sd-prev{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.sd-prev small{color:var(--ink-3);font-size:12.5px}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -7700,11 +7714,12 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
   });
   function lerRepasse(){
     return { data: $('rep-data').value || iso(new Date()), valor: moedaNum($('rep-valor').value), forma: $('rep-forma').value, chavePix: $('rep-pix').value.trim(),
-      terceiroNome: $('rep-tnome').value.trim(), terceiroCpf: $('rep-tcpf').value.trim(), terceiroParentesco: $('rep-tpar').value.trim(), testemunha: $('rep-test').value.trim() };
+      terceiroNome: $('rep-tnome').value.trim(), terceiroCpf: $('rep-tcpf').value.trim(), terceiroParentesco: $('rep-tpar').value.trim(), testemunha: $('rep-test').value.trim(), em: ($('rep-data').value || iso(new Date())) === iso(new Date()) ? new Date().toISOString() : undefined };
   }
   $('form-rep').addEventListener('submit', async function(e){
     e.preventDefault(); if (!repCli) return;
     var rp = lerRepasse();
+    if (repCli.repasse && repCli.repasse.em) rp.em = repCli.repasse.em;
     if (!rp.valor){ toast('Informe o valor pago'); return; }
     if (rp.forma === 'pix_terceiro' && (!rp.terceiroNome || !rp.terceiroCpf)){ toast('Informe nome e CPF de quem recebeu'); return; }
     var dados = { repasse: rp, pagamento: 'pago', arquivado: true, arquivadoEm: rp.data, atualizadoEm: new Date().toISOString() };
@@ -9313,7 +9328,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
       '<span class="fa-rtot">Pago <b class="tnum">' + brl(sT.pagos) + '</b> · Falta <b class="tnum fa-w">' + brl(soma(base) - sT.pagos) + '</b></span><span class="fa-rabre">Mostrar gráficos ▾</span></button>';
     var atalhos = '<div class="fn-seg fa-ir" role="navigation" aria-label="Ir para">' + FA_SEC.filter(function(t){ return t[0] !== 'pend' || nT.pend; }).map(function(t){ return '<button type="button" data-fa-ir="' + t[0] + '" class="' + (t[0] === 'pend' ? 'r' : '') + '">' + (t[3] || t[1]) + ' <small class="tnum">' + nT[t[0]] + '</small></button>'; }).join('') + '</div>';
     var modoSeg = '<div class="fn-seg" role="tablist" aria-label="Como mostrar a lista">' + [['compacta', 'Compacta'], ['detalhada', 'Detalhada']].map(function(o){ return '<button type="button" role="tab" data-fa-modo="' + o[0] + '" aria-selected="' + (faModo === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
-    box.innerHTML = opt.topo + '<div class="fn-etapa-h"><div>' + (opt.dias || '') + '</div><div class="fn-ph-ac"><span class="fn-dr"></span></div></div>' +
+    box.innerHTML = opt.topo + '<div class="fn-etapa-h"><div>' + (opt.dias || '') + '</div><div class="fn-ph-ac"><span class="fn-dr"></span></div></div>' + saldoBarra() +
       (faRecolhido ? resumo : '<div class="fa-top">' + rosca + fluxo + '<button type="button" class="fa-recolher" data-fa-recolhe="1" title="Recolher os gráficos para ver a lista mais perto">Recolher ▴</button></div>') +
       '<div class="fa-ctl"><div class="fa-ctl-e"><label class="search fa-q"><svg class="i"><use href="#i-search"/></svg><input type="search" data-am-busca autocomplete="off" placeholder="Pesquisar cliente (nome, CPF ou processo)" aria-label="Pesquisar cliente desta audiência" value="' + esc(amQ) + '"></label></div>' + atalhos + '</div>' +
       '<div class="fn-corpo">' + secoes + '</div>';
@@ -9417,6 +9432,122 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
         '<div class="pagdup-l1">' + esc(pagTxt(al[0].pagoAntes || r.repasse)) + '</div>' + al.map(function(a){ return '<div class="pagdup-l2">' + esc(pagAlertaTxt(a)) + '</div>'; }).join('') + '</div>' +
         '<button type="button" class="btn cad-acao sec" data-pagdup-ok="' + esc(r.id) + '" title="Já conferi: não houve pagamento em dobro (ou já foi resolvido)">Conferido</button></div>'; }).join('') + '</div></details>';
   }
+  // ===== Saldo da conta que paga os Pix (Nubank PJ) =====
+  // tabela conta_saldo: leituras do saldo do banco (tipo 'saldo'), entradas e saídas avulsas.
+  // saldo esperado = última leitura + entradas − saídas − Pix pagos no sistema depois dela (repasse Pix com data/hora)
+  var SALDO = null, sdHist = false, sdCarregando = false;
+  function sdCarregar(){
+    if (sdCarregando || !state.db) return; sdCarregando = true;
+    SB.from('conta_saldo').select('*').order('em', { ascending: false }).limit(300).then(function(q){
+      sdCarregando = false; SALDO = q.error ? { erro: q.error.message, l: [] } : { l: q.data || [] }; renderAudMeses();
+    }, function(){ sdCarregando = false; SALDO = { erro: 'sem conexão', l: [] }; });
+  }
+  // momento do Pix: rp.em (gravado pelo botão Pago) ou data + hora do extrato (horário de Brasília)
+  function sdPixEm(r){
+    var rp = r.repasse; if (!rp || !rp.data || ['pix_cliente', 'pix_terceiro', 'pix'].indexOf(rp.forma) < 0) return 0;
+    if (rp.em){ var a = Date.parse(rp.em); if (!isNaN(a)) return a; }
+    var h = /^\d{1,2}:\d{2}/.test(String(rp.hora || '')) ? String(rp.hora).slice(0, 5).padStart(5, '0') : '23:59';
+    var t = Date.parse(String(rp.data).slice(0, 10) + 'T' + h + ':00-03:00'); return isNaN(t) ? 0 : t;
+  }
+  function sdCalc(ate){
+    var l = (SALDO && SALDO.l) || [], lim = ate || Date.now();
+    var lei = l.filter(function(x){ return x.tipo === 'saldo' && Date.parse(x.em) <= lim; })[0];
+    if (!lei) return null;
+    var de = Date.parse(lei.em), ent = 0, sai = 0, nE = 0, nS = 0;
+    l.forEach(function(x){ var t = Date.parse(x.em); if (t > de && t <= lim){ if (x.tipo === 'entrada'){ ent += Number(x.valor) || 0; nE++; } else if (x.tipo === 'saida'){ sai += Number(x.valor) || 0; nS++; } } });
+    var pix = todasRows().filter(function(r){ var t = sdPixEm(r); return t > de && t <= lim; });
+    var vPix = pix.reduce(function(s, r){ return s + (Number(r.repasse.valor) || 0); }, 0);
+    return { lei: lei, ent: ent, sai: sai, nE: nE, nS: nS, pix: pix, vPix: vPix, esperado: Math.round((Number(lei.valor) + ent - sai - vPix) * 100) / 100 };
+  }
+  function sdQuando(v){ var d = new Date(v); if (isNaN(d)) return ''; var hj = iso(new Date()), di = iso(d), hm = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); return (di === hj ? 'hoje' : fmtDate(di).slice(0, 5)) + ' às ' + hm; }
+  function sdQuem(x){ return x.fonte === 'nubank' ? 'conferido no extrato' : x.por ? String(x.por).replace(/@.*/, '') : ''; }
+  function sdMoeda(v){ return moedaTxt(v); }
+  function saldoBarra(){
+    if (!state.db) return '';
+    if (SALDO === null){ sdCarregar(); return '<div class="sd-bar"><span class="sd-ic"><svg class="i"><use href="#i-wallet"/></svg></span><span class="sd-t"><b>Saldo da conta</b><small>carregando…</small></span></div>'; }
+    var c = sdCalc(), botoes = '<span class="sd-ac"><button type="button" class="btn primary cad-acao" data-sd-novo="saldo" title="Digite o saldo que aparece no Nubank agora: o sistema compara com o que deveria ter">Conferir saldo</button><button type="button" class="fn-link" data-sd-hist>' + (sdHist ? 'Esconder histórico' : 'Histórico') + '</button></span>';
+    if (!c) return '<div class="sd-bar"><span class="sd-ic"><svg class="i"><use href="#i-wallet"/></svg></span><span class="sd-t"><b>Saldo da conta</b><small>Nubank PJ · ' + (SALDO.erro ? 'não consegui ler (' + esc(SALDO.erro) + ')' : 'nenhum saldo informado ainda') + '</small></span><span class="sd-vz">Informe o saldo que aparece no Nubank agora. A partir dele, o sistema desconta cada Pix pago e mostra quanto deve ter na conta.</span>' + botoes + '</div>' + saldoHist();
+    var ult = SALDO.l.filter(function(x){ return x.tipo === 'saldo' && x.diferenca != null; })[0];
+    var st = !ult ? '' : Math.abs(Number(ult.diferenca)) < 0.01 ? '<span class="sd-st ok" title="Última conferência: ' + esc(sdQuando(ult.em)) + '">✓ Bateu na última conferência</span>'
+      : '<span class="sd-st r" title="Na conferência de ' + esc(sdQuando(ult.em)) + ' o banco tinha ' + esc(sdMoeda(ult.valor)) + ' e o esperado era ' + esc(sdMoeda(ult.esperado)) + '">Diferença de ' + (ult.diferenca > 0 ? '+' : '−') + ' ' + sdMoeda(Math.abs(ult.diferenca)) + ' (' + sdQuando(ult.em) + ')</span>';
+    var outros = c.ent - c.sai;
+    return '<div class="sd-bar"><span class="sd-ic"><svg class="i"><use href="#i-wallet"/></svg></span>' +
+      '<span class="sd-t"><b>Saldo da conta</b><small>Nubank PJ · lido ' + sdQuando(c.lei.em) + (sdQuem(c.lei) ? ' · ' + esc(sdQuem(c.lei)) : '') + '</small></span>' +
+      '<span class="sd-c"><small>Saldo lido</small><b class="tnum">' + sdMoeda(c.lei.valor) + '</b></span><span class="sd-op">−</span>' +
+      '<span class="sd-c" title="' + esc(c.pix.length ? c.pix.map(function(r){ return (r.nome || '') + ' · ' + (r.repasse.hora || ''); }).join('\n') : 'Nenhum Pix com baixa depois da leitura') + '"><small>Pix pagos depois · ' + c.pix.length + '</small><b class="tnum">' + sdMoeda(c.vPix) + '</b></span>' +
+      (c.nE || c.nS ? '<span class="sd-op">' + (outros >= 0 ? '+' : '−') + '</span><span class="sd-c"><small>' + (c.nE && c.nS ? 'Entradas e saídas' : c.nE ? 'Entradas · ' + c.nE : 'Outras saídas · ' + c.nS) + '</small><b class="tnum">' + sdMoeda(Math.abs(outros)) + '</b></span>' : '') +
+      '<span class="sd-op">=</span><span class="sd-c sd-esp"><small>Deve ter agora</small><b class="tnum">' + sdMoeda(c.esperado) + '</b></span>' + st + botoes + '</div>' + saldoHist();
+  }
+  function saldoHist(){
+    if (!sdHist) return '';
+    var l = ((SALDO && SALDO.l) || []).slice(0, 25);
+    if (!l.length) return '<div class="sd-hist"><div class="sd-hv">Nada registrado ainda.</div></div>';
+    var T = { saldo: 'Saldo do banco', entrada: 'Entrou', saida: 'Saiu' };
+    return '<div class="sd-hist"><div class="sd-hl sd-hh"><span>Quando</span><span>O quê</span><span class="r">Valor</span><span class="r">Esperado</span><span>Resultado</span><span></span></div>' + l.map(function(x){
+      var res = x.tipo !== 'saldo' ? '<small>' + esc(x.descricao || '') + '</small>' : x.diferenca == null ? '<small>primeira leitura</small>' : Math.abs(Number(x.diferenca)) < 0.01 ? '<span class="sd-st ok">✓ Bateu</span>' : '<span class="sd-st r">' + (x.diferenca > 0 ? 'Sobrou ' : 'Faltou ') + sdMoeda(Math.abs(x.diferenca)) + '</span>' + (x.descricao ? ' <small>' + esc(x.descricao) + '</small>' : '');
+      return '<div class="sd-hl"><span class="tnum">' + sdQuando(x.em) + '</span><span>' + T[x.tipo] + (sdQuem(x) ? ' <small>· ' + esc(sdQuem(x)) + '</small>' : '') + '</span><span class="r tnum">' + (x.tipo === 'saida' ? '− ' : x.tipo === 'entrada' ? '+ ' : '') + sdMoeda(x.valor) + '</span><span class="r tnum">' + (x.esperado != null ? sdMoeda(x.esperado) : '—') + '</span><span>' + res + '</span><span class="r"><button type="button" class="fn-link sd-x" data-sd-apaga="' + x.id + '" title="Apagar este registro">Apagar</button></span></div>';
+    }).join('') + '</div>';
+  }
+  function sdAgoraLocal(){ var d = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); }
+  function sdDialogo(tipo, valor, desc){
+    var dl = $('dlg-saldo');
+    if (!dl){
+      dl = document.createElement('dialog'); dl.id = 'dlg-saldo'; dl.className = 'prot-card pix-dlg';
+      dl.innerHTML = '<h3>Saldo da conta</h3><form method="dialog" class="pix-corpo" id="sd-form">' +
+        '<div class="fn-seg sd-tipo" role="tablist">' + [['saldo', 'Saldo do banco'], ['entrada', 'Entrou dinheiro'], ['saida', 'Saiu (outro)']].map(function(o){ return '<button type="button" role="tab" data-sd-tipo="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+        '<label><span id="sd-lv">Saldo que aparece no Nubank agora</span><input id="sd-valor" type="text" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00"></label>' +
+        '<label>Quando<input id="sd-em" type="datetime-local"></label>' +
+        '<label>Descrição (opcional)<input id="sd-desc" type="text" autocomplete="off" placeholder=""></label>' +
+        '<div class="sd-prev" id="sd-prev"></div></form>' +
+        '<div class="pix-pe"><button type="button" class="btn" id="sd-canc">Cancelar</button><button type="button" class="btn primary" id="sd-ok">Salvar</button></div>';
+      document.body.appendChild(dl);
+      $('sd-canc').addEventListener('click', function(){ dl.close(); });
+      dl.addEventListener('click', function(e){ var b = e.target.closest('[data-sd-tipo]'); if (b){ dl._tipo = b.dataset.sdTipo; sdPintaDlg(); } });
+      $('sd-valor').addEventListener('input', function(){ var n = moedaNum(this.value); this.value = n ? moedaTxt(n) : ''; sdPintaDlg(); });
+      $('sd-em').addEventListener('input', sdPintaDlg);
+      $('sd-ok').addEventListener('click', sdSalvar);
+    }
+    dl._tipo = tipo || 'saldo';
+    $('sd-valor').value = valor ? moedaTxt(valor) : ''; $('sd-em').value = dl._em0 = sdAgoraLocal(); $('sd-desc').value = desc || '';
+    sdPintaDlg(); dl.showModal(); setTimeout(function(){ $('sd-valor').focus(); }, 30);
+  }
+  function sdPintaDlg(){
+    var dl = $('dlg-saldo'), t = dl._tipo;
+    dl.querySelectorAll('[data-sd-tipo]').forEach(function(b){ b.setAttribute('aria-selected', String(b.dataset.sdTipo === t)); });
+    $('sd-lv').textContent = t === 'saldo' ? 'Saldo que aparece no Nubank agora' : t === 'entrada' ? 'Valor que entrou na conta' : 'Valor que saiu (não é Pix de cliente)';
+    $('sd-desc').placeholder = t === 'entrada' ? 'Ex.: transferência da conta do escritório' : t === 'saida' ? 'Ex.: saque para pagar em dinheiro, tarifa' : 'Observação';
+    var v = moedaNum($('sd-valor').value), em = $('sd-em').value === dl._em0 ? Date.now() : Date.parse($('sd-em').value), c = sdCalc(isNaN(em) ? Date.now() : em), p = $('sd-prev');
+    if (t !== 'saldo'){ p.innerHTML = '<small>Entra na conta do saldo esperado a partir desse horário.</small>'; return; }
+    if (!c){ p.innerHTML = '<small>É a primeira leitura: a partir dela o sistema desconta cada Pix pago.</small>'; return; }
+    var txt = '<small>Pelo sistema, nesse horário deveria ter <b class="tnum">' + sdMoeda(c.esperado) + '</b> (lido ' + sdQuando(c.lei.em) + ': ' + sdMoeda(c.lei.valor) + ' − ' + c.pix.length + ' Pix ' + sdMoeda(c.vPix) + (c.nE || c.nS ? (c.ent - c.sai >= 0 ? ' + ' : ' − ') + sdMoeda(Math.abs(c.ent - c.sai)) + ' de entradas/saídas' : '') + ').</small>';
+    if (v){ var d = Math.round((v - c.esperado) * 100) / 100; txt += Math.abs(d) < 0.01 ? '<span class="sd-st ok">✓ Bateu certinho</span>' : '<span class="sd-st r">' + (d > 0 ? 'Tem ' + sdMoeda(d) + ' a mais' : 'Faltam ' + sdMoeda(-d)) + ' do que o esperado</span><small>' + (d > 0 ? 'Se entrou dinheiro (ex.: transferência do escritório), registre em "Entrou dinheiro". Também sobra quando um Pix tem baixa no sistema mas ainda não saiu do banco.' : 'Algum Pix saiu do banco e ainda não tem baixa no sistema, ou houve outra saída (saque, tarifa).') + '</small>'; }
+    p.innerHTML = txt;
+  }
+  async function sdSalvar(){
+    var dl = $('dlg-saldo'), t = dl._tipo, v = moedaNum($('sd-valor').value), em = $('sd-em').value === dl._em0 ? Date.now() : Date.parse($('sd-em').value);
+    if (!v && t !== 'saldo'){ toast('Informe o valor'); return; }
+    if (isNaN(em)){ toast('Informe quando'); return; }
+    var row = { tipo: t, valor: v, em: new Date(em).toISOString(), descricao: $('sd-desc').value.trim() || null, por: (state.me && state.me.email) || '', fonte: 'sistema' };
+    if (t === 'saldo'){ var c = sdCalc(em); if (c){ row.esperado = c.esperado; row.diferenca = Math.round((v - c.esperado) * 100) / 100; } }
+    $('sd-ok').disabled = true;
+    try {
+      var q = await SB.from('conta_saldo').insert(row).select().single(); if (q.error) throw q.error;
+      dl.close(); SALDO.l.push(q.data); SALDO.l.sort(function(a, b){ return Date.parse(b.em) - Date.parse(a.em); });
+      var id = q.data.id;
+      toast(t !== 'saldo' ? 'Registrado: ' + (t === 'entrada' ? 'entrou ' : 'saiu ') + sdMoeda(v) : row.diferenca == null ? 'Saldo registrado: ' + sdMoeda(v) : Math.abs(row.diferenca) < 0.01 ? 'Saldo bateu certinho: ' + sdMoeda(v) : 'Saldo registrado · diferença de ' + sdMoeda(Math.abs(row.diferenca)) + (row.diferenca > 0 ? ' a mais' : ' a menos'), 'Desfazer', function(){ sdApagar(id, true); });
+      renderAudMeses();
+    } catch(err){ toast(errMsg(err)); } finally { $('sd-ok').disabled = false; }
+  }
+  async function sdApagar(id, sil){
+    var q = await SB.from('conta_saldo').delete().eq('id', id);
+    if (q.error){ toast(errMsg(q.error)); return; }
+    SALDO.l = SALDO.l.filter(function(x){ return String(x.id) !== String(id); }); if (!sil) toast('Registro apagado'); renderAudMeses();
+  }
+  document.addEventListener('click', function(e){
+    var n = e.target.closest('[data-sd-novo]'); if (n){ e.stopPropagation(); sdDialogo(n.dataset.sdNovo); return; }
+    var h = e.target.closest('[data-sd-hist]'); if (h){ e.stopPropagation(); sdHist = !sdHist; if (sdHist) sdCarregar(); else renderAudMeses(); return; }
+    var a = e.target.closest('[data-sd-apaga]'); if (a){ e.stopPropagation(); if (a.dataset.conf){ sdApagar(a.dataset.sdApaga); } else { a.dataset.conf = '1'; a.textContent = 'Confirmar?'; a.classList.add('r'); } return; }
+  }, true);
   var pagDupAberto = false;
   document.addEventListener('toggle', function(e){ if (e.target && e.target.classList && e.target.classList.contains('pagdup')) pagDupAberto = e.target.open; }, true);
   document.addEventListener('click', function(e){
@@ -9468,7 +9599,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
   }
   function marcarPago0(r, outro){
     var px = pixDe(r), hoje = iso(new Date());
-    var rp = { data: hoje, valor: Math.round(valorCond(r) * (1 - FIN_ESCRITORIO) * 100) / 100, forma: emDinheiro(r) ? 'dinheiro' : px && px.titular && norm(px.titular) !== norm(r.nome || '') ? 'pix_terceiro' : 'pix_cliente', chavePix: emDinheiro(r) ? '' : px ? px.chave : '', terceiroNome: !emDinheiro(r) && px && px.titular && norm(px.titular) !== norm(r.nome || '') ? px.titular : '', por: (state.me && state.me.email) || '' };
+    var rp = { data: hoje, valor: Math.round(valorCond(r) * (1 - FIN_ESCRITORIO) * 100) / 100, forma: emDinheiro(r) ? 'dinheiro' : px && px.titular && norm(px.titular) !== norm(r.nome || '') ? 'pix_terceiro' : 'pix_cliente', chavePix: emDinheiro(r) ? '' : px ? px.chave : '', terceiroNome: !emDinheiro(r) && px && px.titular && norm(px.titular) !== norm(r.nome || '') ? px.titular : '', por: (state.me && state.me.email) || '', em: new Date().toISOString() };
     var antes = { repasse: r.repasse || null, pagamento: r.pagamento || '', arquivado: !!r.arquivado, arquivadoEm: r.arquivadoEm || null };
     var extra = outro ? { pagAlertas: (Array.isArray(r.pagAlertas) ? r.pagAlertas : []).concat([{ em: new Date().toISOString(), tipo: 'bi_mesmo_cpf', via: 'sistema', por: (state.me && state.me.email) || '', outro: (outro.processo || '') + ' · ' + pagTxt(outro.repasse), visto: true, vistoPor: (state.me && state.me.email) || '', vistoEm: new Date().toISOString() }]) } : {};
     patchRow(r.id, Object.assign({ repasse: rp, pagamento: 'pago', arquivado: true, arquivadoEm: hoje, atualizadoEm: new Date().toISOString() }, extra))
