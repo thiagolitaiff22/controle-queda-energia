@@ -3263,6 +3263,9 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
 .sd-hl:first-child,.sd-hh+.sd-hl{border-top:0}.sd-hh{color:var(--ink-3);font-size:11.5px;border-top:0}.sd-hl .r{text-align:right}.sd-hl small{color:var(--ink-3)}.sd-hv{padding:8px 0;color:var(--ink-3)}
 .fn-link.r{color:var(--red)}
 .sd-tipo{align-self:flex-start}.sd-prev{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.sd-prev small{color:var(--ink-3);font-size:12.5px}
+/* Comunidade São Sebastião do Curumitá: nome em azul */
+.curu,b.curu,.name.curu,.name .curu{color:#1d4ed8 !important}
+[data-theme="dark"] .curu,[data-theme="dark"] .name .curu{color:#60a5fa !important}
 </style>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -4120,6 +4123,11 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
   function banner(msg){ var b = $('banner'); b.textContent = msg; b.hidden = !msg; }
   function sit(r){ var s = r.situacao || (r.avisado ? 'avisado' : 'pendente'); return s === 'dr_thiago' ? 'pendente' : s; }
   function norm(s){ return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  // Comunidade São Sebastião do Curumitá: nome em azul (pelo endereço; vale para a renovação do mesmo CPF)
+  var curuCache = { base: null, n: -1, cpf: {} };
+  function endCurumita(e){ return /sebastiao do curumit/.test(norm(e)); }
+  function ehCurumita(r){ if (!r) return false; if (endCurumita(r.endereco)) return true; var l = todasRows(); if (curuCache.base !== l || curuCache.n !== l.length){ var m = {}; l.forEach(function(x){ var d = digits(x.cpf); if (d.length === 11 && endCurumita(x.endereco)) m[d] = 1; }); curuCache = { base: l, n: l.length, cpf: m }; } var d = digits(r.cpf); return d.length === 11 && !!curuCache.cpf[d]; }
+  function curuCls(r){ return ehCurumita(r) ? ' curu' : ''; }
   function prospById(id){ return state.prosp.find(function(p){ return p.id === id; }); }
   function prospName(id){ var p = id && prospById(id); return p ? p.nome : ''; }
   function prospForAddress(end){
@@ -4961,7 +4969,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
       var res = RES[resAud(r)];
       var aviso = r.avisado ? 'Avisado' + (r.meioAviso ? ' por ' + (MEIOS[r.meioAviso] || r.meioAviso).toLowerCase() : '') : sit(r) === 'sem_contato' ? 'Sem contato' : 'Não avisado';
       html += '<div class="row">' +
-        '<div class="c-name com-av">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div class="name">' + esc(r.nome) + pastaIco(r) + '</div><div class="addr">' + (r.cpf ? 'CPF ' + esc(r.cpf) : 'CPF não informado') + '</div></div>' +
+        '<div class="c-name com-av">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div class="name' + curuCls(r) + '">' + esc(r.nome) + pastaIco(r) + '</div><div class="addr">' + (r.cpf ? 'CPF ' + esc(r.cpf) : 'CPF não informado') + '</div></div>' +
         '<div><span class="lbl">Processo</span><div class="val proc-l"><button type="button" class="copia" data-copiar="' + esc(r.processo) + '" title="Copiar o número do processo">' + esc(r.processo) + '<svg class="i"><use href="#i-copy"/></svg></button></div></div>' +
         '<div><span class="lbl">Audiência</span><div class="val">' + fmtDate(r.audData) + (r.audHora ? ' · ' + esc(r.audHora) : '') + '<div class="mini">' + (r.online ? 'online' : 'presencial') + '</div></div></div>' +
         '<div><span class="lbl">Aviso</span><div class="val">' + esc(aviso) + '</div></div>' +
@@ -5021,7 +5029,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
     }
     $('list').innerHTML = html;
   }
-  function nameCell(r){ return '<div class="c-name com-av">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div class="name">' + esc(r.nome) + '</div><div class="small tnum">' + esc(r.cpf || '') + '</div></div>'; }
+  function nameCell(r){ return '<div class="c-name com-av">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div class="name' + curuCls(r) + '">' + esc(r.nome) + '</div><div class="small tnum">' + esc(r.cpf || '') + '</div></div>'; }
   function editCell(r){ return '<div class="c-act"><button type="button" class="edit" data-act="edit" data-id="' + esc(r.id) + '">Editar</button></div>'; }
 
   function compCell(r){
@@ -5171,7 +5179,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
       var jaRen = renovou(r);
       var quando = !ret ? '' : r.naoRenovou ? '<span class="ret-q nq">não quis renovar</span>' : jaRen ? '<span class="ret-q ok">renovou</span>' : r.contatadoRetorno ? '' : n <= 0 ? '<span class="ret-q ok">já pode entrar</span>' : '<span class="ret-q' + (n <= 30 ? ' warn' : '') + '">em ' + n + (n === 1 ? ' dia' : ' dias') + '</span>';
       html += '<div class="row ret-row">' +
-        '<div class="c-name com-av">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div class="name">' + esc(r.nome) + (r.arquivado ? ' <span class="pill ok">Pago</span>' : '') + '</div><div class="addr">' + esc(r.cpf ? 'CPF ' + r.cpf : '') + '</div></div>' +
+        '<div class="c-name com-av">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div class="name' + curuCls(r) + '">' + esc(r.nome) + (r.arquivado ? ' <span class="pill ok">Pago</span>' : '') + '</div><div class="addr">' + esc(r.cpf ? 'CPF ' + r.cpf : '') + '</div></div>' +
         '<div><span class="lbl">Última audiência</span><div class="val">' + (r.audData ? fmtDate(r.audData) + (r.audHora ? ' · ' + esc(r.audHora) : '') : '—') + '</div><div class="addr">' + (res ? '<span class="cad-sit ' + res[1] + '">' + res[0] + '</span>' : 'sem resultado') + '</div></div>' +
         '<div><span class="lbl">Protocolo</span><div class="val">' + (r.protocolo ? fmtDate(r.protocolo) : '—') + '</div><div class="addr tnum">' + esc(r.processo || '') + '</div></div>' +
         '<div><span class="lbl">Nova ação a partir de</span><div class="val" style="font-weight:600">' + (ret ? fmtDate(ret) : '—') + '</div>' + (ret && !r.contatadoRetorno && !r.naoRenovou && !jaRen ? termoMini(r) : '') + quando + '</div>' +
@@ -6861,7 +6869,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
       var bairro = String(r.endereco || '').split(',').map(function(x){ return x.trim(); }).filter(function(x){ return x && !/^\d/.test(x) && !/alvar/i.test(x) && !/cep/i.test(x); }).slice(-1)[0] || '';
       html += '<div class="row' + (cadSel[r.id] ? ' sel' : '') + '" data-linha="' + esc(r.id) + '">' +
         '<div><input type="checkbox" class="cad-ck" data-cad-ck="' + esc(r.id) + '"' + (cadSel[r.id] ? ' checked' : '') + ' aria-label="Selecionar ' + esc(r.nome) + '"></div>' +
-        '<div class="c-cli"><b>' + esc(r.nome) + '</b>' + tagRenovHtml(r) + '<small>' + esc((r.cpf ? 'CPF ' + r.cpf : 'sem CPF') + (bairro ? ' · ' + bairro : '')) + '</small></div>' +
+        '<div class="c-cli"><b' + (ehCurumita(r) ? ' class="curu"' : '') + '>' + esc(r.nome) + '</b>' + tagRenovHtml(r) + '<small>' + esc((r.cpf ? 'CPF ' + r.cpf : 'sem CPF') + (bairro ? ' · ' + bairro : '')) + '</small></div>' +
         '<div class="c-pr">' + esc(prospName(r.responsavelId) || 'Escritório') + '</div>' +
         '<div class="chips">' + chipsCad(r) + '</div>' +
         '<div class="c-act">' + (etapaCad(r) === 'prot' ? '' : pasta) + acaoCad(r) + '</div>' +
@@ -7175,7 +7183,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
       lista.map(function(r){
         var cid = cliCidade(r);
         return '<div class="row cli-row" role="button" tabindex="0" data-cli="' + esc(r._chave) + '" title="Abrir o card de ' + esc(r.nome) + '">' +
-          '<div class="c-name cli-pessoa">' + miniHtml(fotoRowId(r), r.nome, 'cli-mini') + '<div class="cli-pessoa-t"><div class="name"><span>' + esc(r.nome) + '</span>' + (r._acoes.length > 1 ? '<span class="cli-acao-n" title="A ação original e ' + (r._acoes.length - 1) + (r._acoes.length > 2 ? ' renovações' : ' renovação') + '">' + r._acoes.length + 'ª ação</span>' : '') + (r.conferirDados ? '<span class="campo-tag">Conferir</span>' : '') + '</div>' +
+          '<div class="c-name cli-pessoa">' + miniHtml(fotoRowId(r), r.nome, 'cli-mini') + '<div class="cli-pessoa-t"><div class="name"><span' + (ehCurumita(r) ? ' class="curu"' : '') + '>' + esc(r.nome) + '</span>' + (r._acoes.length > 1 ? '<span class="cli-acao-n" title="A ação original e ' + (r._acoes.length - 1) + (r._acoes.length > 2 ? ' renovações' : ' renovação') + '">' + r._acoes.length + 'ª ação</span>' : '') + (r.conferirDados ? '<span class="campo-tag">Conferir</span>' : '') + '</div>' +
             '<div class="addr">' + [cid, r.cpf ? 'CPF ' + esc(r.cpf) : '', esc(primeiroUltimo(prospName(r.responsavelId) || ''))].filter(Boolean).join(' · ') + '</div></div></div>' +
           '<div><span class="lbl">Processo</span><div class="val tnum cl-proc">' + (r.processo ? esc(r.processo) : '—') + '</div>' + (r.protocolo ? '<div class="addr">Protocolo ' + fmtDate(String(r.protocolo).slice(0, 10)) + '</div>' : '') + '</div>' +
           '<div><span class="lbl">Audiência</span><div class="val tnum">' + (r.audData ? fmtDate(r.audData) : '—') + '</div>' + (r.audData ? '<div class="addr">' + (r.audHora ? esc(r.audHora) + ' · ' : '') + relLabel(daysUntil(r.audData)) + '</div>' : '') + '</div>' +
@@ -7322,7 +7330,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
       '<div class="cc-capa"><button type="button" class="cc-x" data-fechar aria-label="Fechar"><span aria-hidden="true">&times;</span></button></div>' +
       '<div class="cc-perfil">' +
         (foto ? '<button type="button" class="cc-foto" data-zoom title="Ampliar a foto"><img data-fotofull="' + esc(foto) + '" alt="Foto de ' + esc(p.nome) + '"></button>' : '<div class="cc-foto cc-ini" title="Sem foto no cadastro">' + esc(iniciais(p.nome).toUpperCase() || '?') + '</div>') +
-        '<div class="cc-tit"><h2>' + esc(p.nome || 'Sem nome') + '</h2>' +
+        '<div class="cc-tit"><h2' + (ehCurumita(p) ? ' class="curu" title="São Sebastião do Curumitá"' : '') + '>' + esc(p.nome || 'Sem nome') + '</h2>' +
           '<div class="cc-sub">' + (cid ? '<span>' + esc(cid) + '</span>' : '') + '<span class="tnum">' + esc(p.cpf || 'CPF não informado') + '</span>' + (idade != null ? '<span>' + idade + ' anos</span>' : '') + '</div>' +
           '<div class="cc-sub2">' + etapaPill(p) + seloRenov(p, true) + (p._ativo ? '<span class="cc-tag ok">Processo ativo</span>' : '<span class="cc-tag">Sem processo ativo</span>') + (p._acoes.length > 1 ? '<span class="cc-tag">' + p._acoes.length + ' ações</span>' : '') + '</div>' +
         '</div>' +
@@ -8857,7 +8865,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
     var pg = PAG[r.pagamento], ganhou = r.resultado === 'parcial' || r.resultado === 'procedente';
     var pag = pg ? '<span class="cad-sit ' + (pg[1] === 'ok' ? 'ok' : '') + '">' + pg[0] + '</span>' : '<span class="am-sub">' + (ganhou ? 'Aguardando' : '—') + '</span>';
     var dt = fmtDate(r.audData.slice(0, 10)).slice(0, 5);
-    return '<div class="am-row"><span class="am-sub tnum">' + i + '</span><div class="am-nm"><b data-card-cpf="' + esc(r.cpf || '') + '" data-card-nome="' + esc(r.nome || '') + '" data-card-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div>' +
+    return '<div class="am-row"><span class="am-sub tnum">' + i + '</span><div class="am-nm"><b' + (ehCurumita(r) ? ' class="curu"' : '') + ' data-card-cpf="' + esc(r.cpf || '') + '" data-card-nome="' + esc(r.nome || '') + '" data-card-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div>' +
       '<span class="am-sub tnum">' + esc(r.processo || '') + '</span><span class="tnum">' + (comMes ? fmtDate(r.audData.slice(0, 10)) : dt) + (r.audHora ? ' · ' + esc(r.audHora) : '') + (r.online ? ' <span class="pt-tag">online</span>' : '') + '</span>' +
       '<span>' + pres + '</span><span>' + res + '</span><span>' + pag + '</span></div>';
   }
@@ -9080,7 +9088,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
     for (var i = 0; i < E.length; i++){ if (E[i][1] === 'x') break; if (E[i][1] !== 'f'){ E[i][1] = 'c'; break; } }
     return '<div class="fn-st">' + E.map(function(e, i){ return (i ? '<i class="fn-l' + (E[i - 1][1] === 'f' && e[1] !== '' ? ' f' : '') + '"></i>' : '') + '<span class="fn-p ' + e[1] + '"><b>' + (e[1] === 'f' ? '✓' : e[1] === 'x' ? '!' : '') + '</b>' + e[0] + '</span>'; }).join('') + '</div>';
   }
-  function mesNome(r, extra){ return '<div class="fn-nm"><b class="am-abre" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b><small>' + (r.processo ? esc(r.processo) : 'CPF ' + esc(r.cpf || '—')) + (extra ? ' · ' + extra : '') + '</small></div>'; }
+  function mesNome(r, extra){ return '<div class="fn-nm"><b class="am-abre' + curuCls(r) + '" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b><small>' + (r.processo ? esc(r.processo) : 'CPF ' + esc(r.cpf || '—')) + (extra ? ' · ' + extra : '') + '</small></div>'; }
   function mesHora(r){ return '<span class="fn-hr tnum">' + (r.audHora ? esc(r.audHora) : '—') + (r.online ? '<small>online</small>' : '') + '</span>'; }
   var DIA_SEM = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
   function nomeDia(d){ var x = new Date(d + 'T12:00:00'); return fmtDate(d).slice(0, 5) + ' · ' + DIA_SEM[x.getDay()]; }
@@ -9202,7 +9210,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
   function fnLinha(r, tab){
     var meio = tab === 'nren' ? fnRenHtml(r) : tab === 'docs' ? fnRenHtml(r) : (prontoPagar(r) || pixErrado(r) || fnPago(r) && r.pixChave) ? pixHtml(r) : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ Pix ou dinheiro</button>';
     return '<div class="fn-row am-frow">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'fn-av') +
-      '<div class="fn-nm"><b class="am-abre" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '<span class="cli-copiar" role="button" tabindex="0" data-pix-copiar="' + esc(r.nome || '') + '" title="Copiar o nome"><svg class="i"><use href="#i-copy"/></svg></span></b><small>Audiência ' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + ' · ' + MESES_N[+r.audData.slice(5, 7) - 1] + (r.processo ? ' · ' + esc(r.processo) : '') + '</small></div>' +
+      '<div class="fn-nm"><b class="am-abre' + curuCls(r) + '" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '<span class="cli-copiar" role="button" tabindex="0" data-pix-copiar="' + esc(r.nome || '') + '" title="Copiar o nome"><svg class="i"><use href="#i-copy"/></svg></span></b><small>Audiência ' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + ' · ' + MESES_N[+r.audData.slice(5, 7) - 1] + (r.processo ? ' · ' + esc(r.processo) : '') + '</small></div>' +
       fnEtapas(r) + '<div class="fn-meio">' + meio + '</div><div class="fn-val tnum">' + brl(fnVal(r)) + '</div><div class="fn-ac">' + fnAcao(r) + '</div></div>';
   }
 
@@ -9215,7 +9223,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
   function faLinha(r){
     var pix = (prontoPagar(r) || pixErrado(r) || emDinheiro(r) || r.pixChave) ? pixHtml(r) : '<button type="button" class="tel-add" data-am-pix="' + esc(r.id) + '">+ Pix ou dinheiro</button>';
     return '<div class="fn-row am-frow fa-row">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'fn-av') +
-      '<div class="fn-nm"><b class="am-abre" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '<span class="cli-copiar" role="button" tabindex="0" data-pix-copiar="' + esc(r.nome || '') + '" title="Copiar o nome"><svg class="i"><use href="#i-copy"/></svg></span></b><small>Audiência ' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + (r.processo ? ' · ' + esc(r.processo) : '') + '</small></div>' +
+      '<div class="fn-nm"><b class="am-abre' + curuCls(r) + '" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '<span class="cli-copiar" role="button" tabindex="0" data-pix-copiar="' + esc(r.nome || '') + '" title="Copiar o nome"><svg class="i"><use href="#i-copy"/></svg></span></b><small>Audiência ' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + (r.processo ? ' · ' + esc(r.processo) : '') + '</small></div>' +
       '<div class="fa-c-ren">' + faRenHtml(r) + '</div><div class="fn-meio fa-c-pix">' + pix + '</div><div class="fn-val tnum">' + brl(fnVal(r)) + '</div><div class="fn-ac">' + fnAcao(r) + '</div></div>';
   }
 
@@ -9242,7 +9250,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
   }
   function faLinhaC(r){
     return '<div class="fn-row am-frow fa-row fa-lc">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'fn-av') +
-      '<div class="fa-nm"><b class="am-abre" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '" title="' + esc((r.nome || '') + (r.processo ? ' · ' + r.processo : '')) + '">' + esc(r.nome || '') + '</b><span class="cli-copiar" role="button" tabindex="0" data-pix-copiar="' + esc(r.nome || '') + '" title="Copiar o nome"><svg class="i"><use href="#i-copy"/></svg></span><small>Aud. ' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + '</small></div>' +
+      '<div class="fa-nm"><b class="am-abre' + curuCls(r) + '" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '" title="' + esc((r.nome || '') + (r.processo ? ' · ' + r.processo : '')) + '">' + esc(r.nome || '') + '</b><span class="cli-copiar" role="button" tabindex="0" data-pix-copiar="' + esc(r.nome || '') + '" title="Copiar o nome"><svg class="i"><use href="#i-copy"/></svg></span><small>Aud. ' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + '</small></div>' +
       faMarcas(r) + '<div class="fa-c-pix">' + faPixCurto(r) + '</div><div class="fn-val tnum">' + brl(fnVal(r)).replace(/R\$\s*/, '') + '</div><div class="fn-ac">' + fnAcao(r) + '</div></div>';
   }
   // ===== Financeiro da audiência (12/12): rosca + fluxo no topo; lista única por seções, sem filtro; busca colada no nome =====
@@ -9428,7 +9436,7 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
     var rs = todasRows().filter(function(r){ return pagAlertasAbertos(r).length; });
     if (!rs.length) return '';
     return '<details class="pagdup"' + (pagDupAberto ? ' open' : '') + '><summary><svg class="i"><use href="#i-repeat"/></svg><b>' + rs.length + (rs.length === 1 ? ' possível pagamento repetido' : ' possíveis pagamentos repetidos') + '</b><span>Confira antes de pagar de novo. Clique para ver.</span></summary><div class="pagdup-lista">' +
-      rs.map(function(r){ var al = pagAlertasAbertos(r); return '<div class="pagdup-it"><div><b class="am-abre" data-card-cpf="' + esc(r.cpf || '') + '" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b> <small class="tnum">CPF ' + esc(r.cpf || '—') + (r.processo ? ' · ' + esc(r.processo) : '') + '</small>' +
+      rs.map(function(r){ var al = pagAlertasAbertos(r); return '<div class="pagdup-it"><div><b class="am-abre' + curuCls(r) + '" data-card-cpf="' + esc(r.cpf || '') + '" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b> <small class="tnum">CPF ' + esc(r.cpf || '—') + (r.processo ? ' · ' + esc(r.processo) : '') + '</small>' +
         '<div class="pagdup-l1">' + esc(pagTxt(al[0].pagoAntes || r.repasse)) + '</div>' + al.map(function(a){ return '<div class="pagdup-l2">' + esc(pagAlertaTxt(a)) + '</div>'; }).join('') + '</div>' +
         '<button type="button" class="btn cad-acao sec" data-pagdup-ok="' + esc(r.id) + '" title="Já conferi: não houve pagamento em dobro (ou já foi resolvido)">Conferido</button></div>'; }).join('') + '</div></details>';
   }
@@ -9783,9 +9791,9 @@ a.rp-b{text-decoration:none}.rp-pasta{margin-left:auto}.rp-b:hover{background:va
   function finNoPeriodo(r){ if (!finPer.de && !finPer.ate) return true; var d = finData(r); return !!d && (!finPer.de || d >= finPer.de) && (!finPer.ate || d <= finPer.ate); }
   function finDr(){ if (!finDrBox){ finDrBox = document.createElement('div'); finDrBox.className = 'dr'; seletorPeriodo(finDrBox, finPer, function(){ renderAudMeses(); }); } return finDrBox; }
   function amNum(i){ return '<span class="am-sub tnum">' + (i + 1) + '</span>'; }
-  function amNome(r){ return '<div class="am-nm am-nm2">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div><b class="am-abre" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div></div>'; }
+  function amNome(r){ return '<div class="am-nm am-nm2">' + miniHtml(temFoto(r) ? r.id : '', r.nome, 'cli-mini') + '<div><b class="am-abre' + curuCls(r) + '" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + '</b><small>CPF ' + esc(r.cpf || '—') + '</small></div></div>'; }
   // nome no padrão da lista do Cadastro (CPF embaixo; com processo quando pedir)
-  function amCli(r, proc, copiar){ return '<div class="c-cli"><b class="am-abre" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + (copiar ? '<span class="cli-copiar" role="button" tabindex="0" data-pix-copiar="' + esc(r.nome || '') + '" title="Copiar o nome do cliente"><svg class="i"><use href="#i-copy"/></svg></span>' : '') + '</b><small class="tnum">' + (proc && r.processo ? esc(r.processo) : 'CPF ' + esc(r.cpf || '—')) + '</small></div>'; }
+  function amCli(r, proc, copiar){ return '<div class="c-cli"><b class="am-abre' + curuCls(r) + '" data-am-cpf="' + esc(r.cpf || '') + '" data-am-nome="' + esc(r.nome || '') + '" data-am-id="' + esc(r.id) + '">' + esc(r.nome || '') + (copiar ? '<span class="cli-copiar" role="button" tabindex="0" data-pix-copiar="' + esc(r.nome || '') + '" title="Copiar o nome do cliente"><svg class="i"><use href="#i-copy"/></svg></span>' : '') + '</b><small class="tnum">' + (proc && r.processo ? esc(r.processo) : 'CPF ' + esc(r.cpf || '—')) + '</small></div>'; }
   function amAud(r){ return '<span class="tnum">' + fmtDate(r.audData.slice(0, 10)).slice(0, 5) + (r.audHora ? ' · ' + esc(r.audHora) : '') + '</span>' + (r.online ? ' <span class="pt-tag">online</span>' : ''); }
   $('au-pauta').addEventListener('click', function(e){
     if (audModo !== 'meses') return;
