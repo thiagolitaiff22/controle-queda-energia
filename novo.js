@@ -37,7 +37,7 @@
   const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 
   /* ===== dados ===== */
-  const E = { rows: [], prosp: [], cfg: {}, eu: '', nome: '', equipe: [], pronto: false, etapa: 'cadastro', aba: {}, mes: {}, busca: '', max: 150, grupo: '', card: null, acao: null, ctx: '' };
+  const E = { rows: [], prosp: [], cfg: {}, eu: '', nome: '', equipe: [], pronto: false, etapa: 'cadastro', fil: {}, mes: {}, busca: '', max: 150, grupo: '', card: null, acao: null, ctx: '' };
   let porId = {}, porCpf = {};
   function indexar(){
     porId = {}; porCpf = {};
@@ -285,12 +285,49 @@
       E.mes[et] = mes;   // não pula de mês sozinho quando a última pendência termina
       if (mes !== '*') base = base.filter(r => String(r.audData || '').slice(0, 7) === mes);
     }
-    const aba = E.aba[et] == null ? def.abas[0][0] : E.aba[et];
-    return { et, def, base, meses: ms, mes, aba, linhas: base.filter(r => naAba(r, et, aba)).sort(def.ord) };
+    const fil = E.fil[et] || {}, sel = fil.aba || [];
+    return { et, def, base, meses: ms, mes, fil, aba: sel.length === 1 ? sel[0] : '', linhas: base.filter(r => passa(r, et, fil)).sort(def.ord) };
   }
 
   // aba do Cadastro com nome de documento: quem está com ele faltando ou sem conferir
   const naAba = (r, et, k) => !k || (et === 'cadastro' && DOC[k] ? doc(r, k) === 'falta' || doc(r, k) === '?' : sit(r, et).k === k);
+
+  /* ===== filtro: grupos que se combinam (dentro do grupo vale qualquer um marcado) ===== */
+  // o mesmo bairro é escrito de vários jeitos; aqui vira um nome só. Sem endereço, vale o da outra ação do cliente
+  const LUGAR = [[/sebastiao do curumit/, 'São Sebastião do Curumitá'], [/sebastiao do bau/, 'São Sebastião do Baú'], [/porto (de )?nazare/, 'Porto Nazaré'], [/marajai/, 'Marajaí'], [/\b(cm|com|comunidade)\.? (de |do )?nogueira/, 'Nogueira'], [/ponta da castanha/, 'Ponta da Castanha'], [/orcin[ei]+ lit/, 'Orcine Litaiff']];
+  const BAIRRO = [[/lazaro/, 'São Lázaro'], [/^sao francisco$/, 'São Francisco'], [/santa lu(zia|iza)/, 'Santa Luzia'], [/fati(m)?a|^nsf$/, 'Nossa Senhora de Fátima'], [/^centro/, 'Centro']];
+  const bairros = {};
+  function bairroTxt(end){
+    if (end in bairros) return bairros[end];
+    const t = norm(end), e = endSep(end), lugar = LUGAR.filter(x => x[0].test(t))[0], rural = /zona rural/.test(t);
+    const limpo = x => x.replace(/^(bairro|cm|com|comunidade(?! nova)|aldeia|al)\.?(\s+|$)/i, '').replace(/^(de|da|do)\s+/i, '').replace(/[\s\\/-]*alvar(a|ã)es.*$/i, '').trim();
+    const partes = e.bai.split(/\s*,\s*|\s+[–-]\s+/).filter(x => !/zona rural/i.test(x)).map(limpo).filter(x => /[a-z]{3}/i.test(x) && !/^(ame|km|lg|estrada|\d)/i.test(x));
+    const urb = partes.map(x => BAIRRO.filter(b => b[0].test(norm(x)))[0]).filter(Boolean)[0];
+    const n = lugar ? lugar[1] : urb ? urb[1] : partes[0] || (/^(estrada|et)\b.*nogueira/i.test(e.log) ? 'Estrada Alvarães-Nogueira' : rural || /^(cm|com|comunidade|aldeia)\b/i.test(e.log) ? limpo(e.log.split(/\s+[–-]\s+/)[0]) : '');
+    return bairros[end] = n && n[0].toUpperCase() + n.slice(1);
+  }
+  const bairroDe = r => bairroTxt(String(r.endereco || (mesmos(r).filter(x => x.endereco)[0] || {}).endereco || ''));
+  const FIL = {   // grupo: [título, valor do cliente, nome do valor]
+    tipo: ['Cliente', r => renov(r) ? 'renov' : 'novo', { novo: 'Novo', renov: 'Renovação' }],
+    bairro: ['Bairro', r => norm(bairroDe(r)), 'Sem bairro'],
+    prosp: ['Prospectador', r => prosp(r) ? r.responsavelId : '', 'Sem prospectador']
+  };
+  const passa = (r, et, f, menos) => (menos === 'aba' || !(f.aba || []).length || f.aba.some(k => naAba(r, et, k))) && Object.keys(FIL).every(g => g === menos || !(f[g] || []).length || f[g].indexOf(FIL[g][1](r)) >= 0);
+  const filNome = (v, g, k) => { if (g === 'aba') return (v.def.abas.filter(a => a[0] === k)[0] || ['', k])[1]; const n = FIL[g][2]; if (typeof n === 'object') return n[k]; if (!k) return n; const r = E.rows.filter(x => FIL[g][1](x) === k)[0]; return r ? g === 'prosp' ? prosp(r) : bairroDe(r) : k; };
+  const filMarcados = v => ['aba'].concat(Object.keys(FIL)).reduce((l, g) => l.concat(((v.fil || {})[g] || []).map(k => [g, k])), []);
+  function filtroHtml(v){
+    const f = v.fil, d = v.def, n = filMarcados(v).length;
+    const op = (g, k, t, q) => '<button type="button" data-ac="' + (g === 'aba' ? 'aba' : 'fil') + '" data-g="' + g + '" data-v="' + esc(k) + '" aria-pressed="' + ((f[g] || []).indexOf(k) >= 0) + '"><i aria-hidden="true"></i><em>' + esc(t) + '</em><span>' + q + '</span></button>';
+    const grupo = (t, h, g) => '<div class="fg" role="group" aria-label="' + t + '"><b>' + t + '</b><div data-rola="' + g + '">' + h + '</div></div>';
+    const sit1 = v.base.filter(r => passa(r, v.et, f, 'aba')), qa = k => sit1.filter(r => naAba(r, v.et, k)).length;
+    const abas = d.abas.filter(a => a[0] && ((d.some || []).indexOf(a[0]) < 0 || qa(a[0]) || (f.aba || []).indexOf(a[0]) >= 0)).map(a => op('aba', a[0], a[1], qa(a[0]))).join('');
+    const outros = g => { const c = {}; (f[g] || []).forEach(k => { c[k] = 0; }); v.base.forEach(r => { if (passa(r, v.et, f, g)){ const k = FIL[g][1](r); c[k] = (c[k] || 0) + 1; } });
+      return Object.keys(c).map(k => [k, filNome(v, g, k), c[k]]).sort((a, b) => (a[0] ? 0 : 1) - (b[0] ? 0 : 1) || a[1].localeCompare(b[1], 'pt')).map(x => op(g, ...x)).join(''); };
+    return '<details class="filtro"><summary class="btn' + (n ? ' on' : '') + '">Filtrar' + (n ? '<span class="qt">' + n + '</span>' : '') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu"><div class="fgs">' +
+      '<div>' + grupo(v.et === 'cadastro' ? 'Documentação' : 'Situação', abas, 'aba') + grupo(FIL.tipo[0], outros('tipo'), 'tipo') + '</div>' + grupo(FIL.bairro[0], outros('bairro'), 'bairro') + grupo(FIL.prosp[0], outros('prosp'), 'prosp') +
+      '</div><footer><button type="button" class="lk" data-ac="filLimpa"' + (n ? '' : ' disabled') + '>Limpar filtros</button><button type="button" class="btn pri" data-ac="filFecha">Ver ' + plural(v.linhas.length, 'cliente', 'clientes') + '</button></footer></div></details>';
+  }
+  const ativosHtml = v => { const l = filMarcados(v); return l.length ? '<div class="ativos"><span>' + plural(v.linhas.length, 'cliente', 'clientes') + '</span>' + l.map(x => { const t = filNome(v, x[0], x[1]); return '<button type="button" data-ac="fil" data-g="' + x[0] + '" data-v="' + esc(x[1]) + '" aria-label="Tirar o filtro ' + esc(t) + '">' + esc(t) + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'; }).join('') + '<button type="button" class="lk" data-ac="filLimpa">Limpar filtros</button></div>' : ''; };
 
   /* ===== dashboard: totais e gráficos; todo número abre a lista de quem está nele (#ver/tipo/valor) ===== */
   const ativos = () => E.rows.filter(r => !r.descartado);
@@ -378,7 +415,7 @@
     const v = visao(); V = v;
     $('etapas').innerHTML = '<a href="#dashboard"' + (v.et === 'dashboard' ? ' aria-current="page"' : '') + '>Dashboard</a>' + KS.map(k => '<a href="#' + k + '"' + (v.et === k ? ' aria-current="page"' : '') + '>' + ET[k].n + '<span title="Pendentes nesta etapa">' + lista(k).filter(r => !sit(r, k).fim).length + '</span></a>').join('');
     const at = $('etapas').querySelector('[aria-current]'); if (at && $('etapas').scrollWidth > $('etapas').clientWidth) $('etapas').scrollLeft = at.offsetLeft - 16;   // celular: mostra a etapa aberta
-    const d = v.def, cont = k => v.base.filter(r => naAba(r, v.et, k)).length;
+    const d = v.def;
     $('titulo').innerHTML = E.busca.trim() ? 'Busca' : d.n + (v.auds && v.mes ? '<span> · ' + nomeAud(v.mes) + '</span>' : ''); $('titulo').className = v.et === 'todos' ? 'fora' : '';
     let h = '';   // primeiro os botões da etapa (vão na linha das etapas), depois a lista
     if (v.meses && v.meses.length){
@@ -388,14 +425,20 @@
       h += '<div class="meses" role="group" aria-label="Mês da audiência">' + ult.map(m => '<button type="button" data-ac="mes" data-v="' + m + '" aria-pressed="' + (m === v.mes) + '">' + (m === '*' ? 'Todos' : mesTxt(m, anos)) + '</button>').join('') + '</div>';
       if (v.meses.length > 4) h += '<select class="btn" id="mes-sel" aria-label="Outro mês">' + v.meses.concat(v.mes === '*' ? '*' : []).reverse().map(m => '<option value="' + m + '"' + (m === v.mes ? ' selected' : '') + '>' + mesTxt(m, 1) + '</option>').join('') + '</select>';
     }
-    h += (d.abas.length ? '<details class="filtro"><summary class="btn' + (v.aba ? ' on' : '') + '">' + (v.aba ? d.abas.filter(a => a[0] === v.aba)[0][1] + ' <span>' + cont(v.aba) + '</span>' : 'Filtrar') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu" role="group" aria-label="Filtrar por">' + d.abas.filter(a => (d.some || []).indexOf(a[0]) < 0 || cont(a[0]) || v.aba === a[0]).map(a => '<button type="button" data-ac="aba" data-v="' + a[0] + '" aria-pressed="' + (v.aba === a[0]) + '">' + a[1] + '<span>' + cont(a[0]) + '</span></button>').join('') + '</div></details>' : '') + (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('');
-    const aberto = document.querySelector('.filtro[open]');   // redesenho no meio do uso não fecha a lista
-    $('acoes').innerHTML = h; if (aberto && document.querySelector('.filtro')) document.querySelector('.filtro').open = true;
+    h += (d.abas.length ? filtroHtml(v) : '') + (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('');
+    // redesenho no meio do uso não fecha o filtro nem perde a rolagem e o foco
+    const aberto = document.querySelector('.filtro[open]'), foco = aberto && aberto.contains(document.activeElement) ? document.activeElement.dataset : null, rola = {};
+    if (aberto) aberto.querySelectorAll('[data-rola]').forEach(x => { rola[x.dataset.rola] = x.scrollTop; }); const rm = aberto ? aberto.querySelector('.fgs').scrollTop : 0;
+    $('acoes').innerHTML = h; const nf = document.querySelector('.filtro');
+    if (aberto && nf){
+      nf.open = true; nf.querySelector('.fgs').scrollTop = rm; nf.querySelectorAll('[data-rola]').forEach(x => { x.scrollTop = rola[x.dataset.rola] || 0; });
+      const b = foco && Array.from(nf.querySelectorAll('button')).filter(x => x.dataset.ac === foco.ac && x.dataset.g === foco.g && x.dataset.v === foco.v)[0]; if (b) b.focus({ preventScroll: true });
+    }
     if (v.et === 'dashboard'){ $('tela').innerHTML = dashboardHtml(); return pintarCard(); }
     const dentro = v.auds && v.mes;
-    h = (v.ver ? '<div class="volta"><a class="lk" href="#dashboard">‹ Dashboard</a><span>' + plural(v.linhas.length, 'cliente', 'clientes') + '</span></div>' : dentro ? '<div><button type="button" class="lk" data-ac="sairAud">‹ Todas as audiências</button></div><div class="lado">' + painelHtml(v) : '') + '<section class="quadro">' + (dentro ? '<header class="gt"><b>' + GRUPOS.filter(g => g[0] === E.grupo)[0][1] + '</b>' + plural(v.linhas.length, 'cliente', 'clientes') + '</header>' : '');
+    h = (v.ver ? '<div class="volta"><a class="lk" href="#dashboard">‹ Dashboard</a><span>' + plural(v.linhas.length, 'cliente', 'clientes') + '</span></div>' : dentro ? '<div><button type="button" class="lk" data-ac="sairAud">‹ Todas as audiências</button></div><div class="lado">' + painelHtml(v) : ativosHtml(v)) + '<section class="quadro">' + (dentro ? '<header class="gt"><b>' + GRUPOS.filter(g => g[0] === E.grupo)[0][1] + '</b>' + plural(v.linhas.length, 'cliente', 'clientes') + '</header>' : '');
     if (d.lote && v.aba === d.lote[0] && v.linhas.length > 1) h += '<div class="lote"><span>' + plural(v.linhas.length, 'cliente', 'clientes') + ' nesta lista</span><button type="button" class="btn" data-ac="' + d.lote[1] + '">' + d.lote[2] + '</button></div>';
-    if (!v.linhas.length) h += '<p class="vazio">' + (E.busca.trim() ? 'Nenhum cliente encontrado com "' + esc(E.busca.trim()) + '".' : v.auds ? 'Nenhum cliente aqui agora.' : 'Nenhum cliente nesta situação.') + '</p>';
+    if (!v.linhas.length) h += '<p class="vazio">' + (E.busca.trim() ? 'Nenhum cliente encontrado com "' + esc(E.busca.trim()) + '".' : filMarcados(v).length ? 'Nenhum cliente com esses filtros.' : v.auds ? 'Nenhum cliente aqui agora.' : 'Nenhum cliente nesta situação.') + '</p>';
     else {
       h += cabeca(d) +
         v.linhas.slice(0, E.max).map(r => linha(r, d, v.et === 'todos' ? {} : v.auds ? sitAud(r) : sit(r, v.et))).join('') + '</tbody></table></div>' + (v.linhas.length > E.max ? '<button type="button" class="btn mais" data-ac="mais">Mostrar mais (' + (v.linhas.length - E.max) + ')</button>' : '');
@@ -728,7 +771,9 @@
   const A = {
     abrir: r => abrirCard(r.id), trocar: async r => { await guardarObs(); E.card = r.id; pintarCard(true); }, fechar: fecharCard, fecharDlg: () => $('dlg').close(),
     desfazer: async () => { const f = desfaz; $('toast').hidden = true; desfaz = null; if (f) await f(); },
-    aba: (r, b) => { fecharFiltro(); E.aba[E.etapa] = b.dataset.v; E.max = 150; desenhar(); }, mes: (r, b) => { E.mes[E.etapa] = b.dataset.v; E.max = 150; desenhar(); }, mais: () => { E.max += 300; desenhar(); },
+    fil: (r, b) => { const f = E.fil[E.etapa] = E.fil[E.etapa] || {}, g = b.dataset.g, k = b.dataset.v, l = f[g] || []; f[g] = l.indexOf(k) >= 0 ? l.filter(x => x !== k) : l.concat(k); E.max = 150; desenhar(); },
+    aba: (r, b) => A.fil(r, b), filLimpa: () => { E.fil[E.etapa] = {}; E.max = 150; desenhar(); }, filFecha: () => { fecharFiltro(); },
+    mes: (r, b) => { E.mes[E.etapa] = b.dataset.v; E.max = 150; desenhar(); }, mais: () => { E.max += 300; desenhar(); },
     aud: (r, b) => { E.mes.pagamento = b.dataset.v; E.grupo = ''; E.max = 150; desenhar(); scrollTo(0, 0); }, sairAud: () => { E.mes.pagamento = ''; desenhar(); scrollTo(0, 0); }, encerradas: () => { E.enc = !E.enc; desenhar(); },
     grupo: (r, b) => { const k = b.dataset.v; E.grupo = k; E.max = 150; desenhar(); document.querySelector('.painel [data-v="' + k + '"]').focus({ preventScroll: true }); if (innerWidth <= 900) document.querySelector('.gt').scrollIntoView(); else if (scrollY > 200) scrollTo(0, 0); },
     todos: () => { location.hash = 'todos'; },
@@ -948,11 +993,11 @@
     confirmou: r => salvar(r, { confirmouEm: r.confirmouEm ? '' : hoje() }, (r.confirmouEm ? 'Confirmação retirada · ' : 'Confirmou · ') + r.nome),
     resultado: r => janela({ t: concl(r) ? 'Lançar a sentença' : 'Resultado da audiência', s: r.nome + ' · ' + br(r.audData), ok: 'Salvar', c: ops('v', [['parcial', 'Procedente'], ['aguardando', 'Conclusos'], ['ausente', 'Faltou'], ['improcedente', 'Improcedente'], ['adiada', 'Adiada']], ganhou(r) ? 'parcial' : faltou(r) ? 'ausente' : perdeu(r) ? 'improcedente' : ''),
       fn: async f => { const v = val(f, 'v'); if (!v) falha('Escolha o resultado.'); if (v === 'adiada' && !pago(r) && !r.execucaoEm){ A.pautar(r); return false; } if (ganhou(r) && v !== 'parcial' && (pago(r) || r.execucaoEm)) falha('Esta ação já tem pagamento ou execução lançada. Desfaça antes de mudar o resultado.'); await salvar(r, resCampos(v), { parcial: 'Procedente: foi para Execução e Pagamento', aguardando: 'Conclusos', ausente: 'Faltou', improcedente: 'Improcedente' }[v] + ' · ' + r.nome); } }),
-    loteProc: async () => { const l = V.linhas.slice(); if (await confirmar('Marcar como procedentes', 'Os <b>' + l.length + '</b> clientes que ainda não têm resultado em ' + mesTxt(V.mes, 1) + ' passam a procedentes e vão para Execução e Pagamento. Lance antes quem faltou ou ficou concluso.', 'Marcar ' + l.length)) await salvar(l, resCampos('parcial'), l.length + ' marcados como procedentes'); },
+    loteProc: async () => { const l = V.linhas.slice(); if (await confirmar('Marcar como procedentes', 'Os <b>' + l.length + '</b> clientes desta lista, sem resultado em ' + mesTxt(V.mes, 1) + ', passam a procedentes e vão para Execução e Pagamento. Lance antes quem faltou ou ficou concluso.', 'Marcar ' + l.length)) await salvar(l, resCampos('parcial'), l.length + ' marcados como procedentes'); },
 
     /* execução */
     executar: r => janelaData(r, 'Iniciar a execução', 'execucaoEm', 'Execução iniciada em', 'Execução iniciada'),
-    loteExec: async () => { const l = V.linhas.slice(); if (await confirmar('Iniciar todas as execuções', 'Marca a execução como iniciada hoje para os <b>' + l.length + '</b> clientes de ' + mesTxt(V.mes, 1) + '.', 'Iniciar ' + l.length)) await salvar(l, { execucaoEm: hoje() }, l.length + ' execuções iniciadas'); },
+    loteExec: async () => { const l = V.linhas.slice(); if (await confirmar('Iniciar todas as execuções', 'Marca a execução como iniciada hoje para os <b>' + l.length + '</b> clientes desta lista (' + mesTxt(V.mes, 1) + ').', 'Iniciar ' + l.length)) await salvar(l, { execucaoEm: hoje() }, l.length + ' execuções iniciadas'); },
     alvara: r => janelaData(r, 'Alvará expedido', 'alvaraEm', 'Alvará expedido em', 'Alvará expedido'),
     recebido: r => janelaData(r, 'Dinheiro recebido', 'recebidoEm', 'Recebido em', 'Recebido', cp('Valor recebido', 'valor', '', { ph: 'R$ 0,00', x: ' inputmode="decimal"' })),
 
@@ -1084,7 +1129,7 @@
   document.addEventListener('change', e => { if (e.target.id === 'obs') guardarObs(); if (e.target.id === 'mes-sel'){ E.mes[E.etapa] = e.target.value; desenhar(); } });
   let buscaT = 0;
   $('busca').addEventListener('input', e => { clearTimeout(buscaT); buscaT = setTimeout(() => { E.busca = e.target.value; E.max = 150; desenhar(); }, 120); });
-  function rota(){ const h = location.hash.slice(1); E.ver = h.indexOf('ver/') === 0 ? verDe(h) : null; E.etapa = ET[h] || h === 'todos' ? h : E.ver ? 'ver' : 'dashboard'; E.busca = ''; $('busca').value = ''; E.max = 150; if (E.card) fecharCard(); desenhar(); scrollTo(0, 0); }
+  function rota(){ const h = location.hash.slice(1); E.ver = h.indexOf('ver/') === 0 ? verDe(h) : null; E.etapa = ET[h] || h === 'todos' ? h : E.ver ? 'ver' : 'dashboard'; E.busca = ''; $('busca').value = ''; E.max = 150; fecharFiltro(); if (E.card) fecharCard(); desenhar(); scrollTo(0, 0); }
   window.addEventListener('hashchange', rota);
   $('etapas').addEventListener('click', e => { if (e.target.closest('[href="#pagamento"]') && E.etapa === 'pagamento' && E.mes.pagamento) A.sairAud(); });   // clicar de novo em Pagamento volta para as audiências
   $('etapas').addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.hash === location.hash && E.busca){ e.preventDefault(); rota(); } });

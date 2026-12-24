@@ -48,3 +48,10 @@
 - `dashboardHtml` em `novo.js`: totais, cadastros e protocolos dos últimos 6 meses, cadastros por prospectador, resultado das duas últimas audiências e pendentes por etapa.
 - Todo número abre a lista de quem está nele: `#ver/<tipo>/<valor>` (tipos em `VER`: cad, prot, ganhas, pagos, prosp, aud). Tipo novo = uma linha em `VER`.
 - "Clientes" conta pessoas (CPF); os outros números contam ações, porque quem renovou tem mais de uma.
+
+## Filtro das etapas (24/12, pedido do Thiago)
+
+- "Filtrar" abre um painel com grupos que se combinam: Documentação (no Cadastro) ou Situação, Cliente (novo ou renovação), Bairro e Prospectador. No mesmo grupo vale qualquer um marcado; entre grupos, todos. O que está ligado aparece acima da tabela.
+- Grupo novo = uma linha em `FIL` (`novo.js`). As quantidades já consideram os outros grupos marcados.
+- `bairroTxt` junta as formas de escrever o mesmo bairro (`LUGAR` e `BAIRRO`) e usa o nome da comunidade na zona rural. Sem endereço, vale o da outra ação do cliente.
+- Cobrar documentos, completar, marcar procedentes e iniciar execuções em lote valem só para a lista filtrada.
