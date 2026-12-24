@@ -204,8 +204,8 @@
   const porNome = (a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt');
   const ET = {
     cadastro: { n: 'Cadastro', sub: r => r.cpf,
-      cols: [cTel(13), col('Tipo', 10, r => renov(r) ? 'Renovação' : 'Novo'), docCol('RG e CPF', 9, r => { const a = [doc(r, 'rg_frente'), doc(r, 'cpf')]; return a.indexOf('falta') >= 0 ? 'falta' : a.indexOf('?') >= 0 ? '?' : a[0]; }), docCol('Procuração', 10, r => doc(r, 'procuracao')), docCol('Talão de luz', 10, r => doc(r, 'luz')), cSit('cadastro', 13)],
-      abas: [['', 'Todos'], ['falta', 'Falta documento'], ['conferir', 'Conferir documentos']], some: ['conferir'],
+      cols: [cTel(13), col('Tipo', 10, r => renov(r) ? 'Renovação' : 'Novo'), docCol('RG', 9, r => doc(r, 'rg_frente')), docCol('CPF', 9, r => doc(r, 'cpf')), docCol('Procuração', 10, r => doc(r, 'procuracao')), docCol('Talão de luz', 10, r => doc(r, 'luz')), cSit('cadastro', 13)],
+      abas: [['', 'Todos'], ['rg_frente', 'RG pendente'], ['cpf', 'CPF pendente'], ['procuracao', 'Procuração pendente'], ['luz', 'Talão pendente'], ['conferir', 'Conferir documentos']], some: ['conferir'],
       ord: (a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')) },
     protocolo: { n: 'Protocolo', sub: r => proc(r) || r.cpf,
       cols: [{ t: 'Petição', w: 8, x: r => proc(r) || petPronta(r) ? 'Pronta' : '', h: r => proc(r) || petPronta(r) ? chip('Pronta', 'g') : '' }, col('Protocolado em', 11, r => br(r.protocolo)), col('Lista enviada', 11, r => br(r.listaEnviadaEm)), col('Endereço', 18, r => endSep(r.endereco).bai || r.endereco || ''), cSit('protocolo', 14)],
@@ -255,8 +255,11 @@
       if (mes !== '*') base = base.filter(r => String(r.audData || '').slice(0, 7) === mes);
     }
     const aba = E.aba[et] == null ? def.abas[0][0] : E.aba[et];
-    return { et, def, base, meses: ms, mes, aba, linhas: base.filter(r => !aba || sit(r, et).k === aba).sort(def.ord) };
+    return { et, def, base, meses: ms, mes, aba, linhas: base.filter(r => naAba(r, et, aba)).sort(def.ord) };
   }
+
+  // aba do Cadastro com nome de documento: quem está com ele faltando ou sem conferir
+  const naAba = (r, et, k) => !k || (et === 'cadastro' && DOC[k] ? doc(r, k) === 'falta' || doc(r, k) === '?' : sit(r, et).k === k);
 
   /* ===== desenho ===== */
   function desenhar(){
@@ -266,7 +269,7 @@
     const v = visao(); V = v;
     $('etapas').innerHTML = KS.map((k, i) => '<a href="#' + k + '"' + (v.et === k ? ' aria-current="page"' : '') + '><b>' + (i + 1) + '</b>' + ET[k].n + '<span title="Pendentes nesta etapa">' + lista(k).filter(r => !sit(r, k).fim).length + '</span></a>').join('');
     const at = $('etapas').querySelector('[aria-current]'); if (at && $('etapas').scrollWidth > $('etapas').clientWidth) $('etapas').scrollLeft = at.offsetLeft - 16;   // celular: mostra a etapa aberta
-    const d = v.def, cont = k => k ? v.base.filter(r => sit(r, v.et).k === k).length : v.base.length;
+    const d = v.def, cont = k => v.base.filter(r => naAba(r, v.et, k)).length;
     let h = '<div class="cab"><h1>' + (E.busca.trim() ? 'Busca' : d.n) + '</h1>';
     if (v.meses && v.meses.length){
       const ult = v.meses.slice(-4), anos = new Set(v.meses.map(m => m.slice(0, 4))).size > 1;

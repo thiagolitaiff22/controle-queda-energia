@@ -34,3 +34,4 @@
 - Audiência adiada sem data nova volta para "Esperando a pauta". O filtro de mês tem "Todos".
 - "há N dias" aparece quando a situação passa do prazo normal (`NORMAL` em `novo.js`).
 - Configurações > "Cadastros descartados" devolve um cadastro para a lista.
+- Cadastro: filtros por documento pendente (RG, CPF, procuração, talão). Pendente = "Falta" ou "Conferir"; "Já temos" (renovação) não conta.
