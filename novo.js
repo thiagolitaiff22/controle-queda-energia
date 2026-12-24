@@ -796,7 +796,11 @@
         for (let i = 0; i < l.length; i++){ baixar(nomeP(r.nome) + ' - ' + (i + 1) + ' ' + l[i].nome, new Blob([Uint8Array.from(atob(l[i].base64), c => c.charCodeAt(0))], { type: 'application/pdf' })); await new Promise(ok => setTimeout(ok, 300)); }
         b.textContent = '✓ ' + plural(l.length, 'arquivo baixado', 'arquivos baixados');
         if (falta.length) avisoArq('Não veio: ' + falta.map(k => FALTA[k] || k).join(', ') + '. Pegue na pasta do cliente no Drive.');
-      } catch(e){ b.textContent = t; if (!er) throw e; er.textContent = e.message; } finally { b.disabled = false; }
+      } catch(e){
+        b.textContent = t;   // campo_quem: o script publicado no Google ainda não conhece a ação "pacote"
+        const m = /campo_quem/.test(e.message) ? 'O download direto ainda não está ligado. Pegue os documentos na pasta do cliente no Drive.' : e.message;
+        if (!er) throw new Error(m); er.textContent = m;
+      } finally { b.disabled = false; }
     },
     numero: r => janela({ t: 'Lançar número do processo', s: r.nome, ok: 'Salvar', extra: (petPronta(r) ? '<button type="button" class="btn" data-ac="baixarDocs" data-id="' + esc(r.id) + '">Baixar documentos</button>' : '') + (url(r.peticaoUrl) ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(url(r.peticaoUrl)) + '">Abrir petição</a>' : ''),
       c: '<div class="cps">' + cp('Número do processo', 'proc', '', { w: 'c4', m: 'processo', ph: '0000000-00.2026.8.04.0000' }) + cp('Protocolado em', 'data', hoje(), { w: 'c2', tipo: 'date', x: ' max="' + hoje() + '"' }) + '</div>',
