@@ -22,7 +22,9 @@
 ## Protocolo no sistema novo
 
 - Documentação ok leva o cliente sozinho do Cadastro para o Protocolo (`conferidos` em `novo.js`). Documento que ninguém conferiu ("Conferir") segura no Cadastro.
-- A petição sai sozinha quando nome, CPF, endereço, UC e período estão completos (sem pasta no Drive, ela é criada na hora), e é refeita se um desses dados mudar.
+- A petição SÓ é criada com clique ("Gerar petição" na linha ou em lote no filtro "Falta petição"). Nunca sozinha: em 24/12 ela saiu sozinha para 55 clientes no oficial e o Thiago não queria. `petFila` guarda quem foi clicado; o banco nega a reserva das páginas antigas (SQL 47). Se um dado mudar, volta para "Falta petição".
+- Período: cada cliente tem o seu, informado por uma pessoa em "Definir período" (uma linha por cliente). A data "usar dd/mm" é só atalho (dia seguinte ao último protocolo). Período que repete dia já pedido não vale e volta para "Falta período".
+- UC e endereço em branco usam os da ação anterior (`ef`). Se o número da casa mudou, pede para conferir a UC.
 - Renovação: o período começa, no mínimo, no dia seguinte ao protocolo da última ação que cobrou um período. Se o cliente FALTOU, aquela ação não conta e o período pode ser pedido de novo.
 - 24/12: o robô está DESLIGADO (`ROBO = false` em `novo.js`) até resolver o acesso ao PROJUDI. O protocolo é feito à mão e o número é lançado um a um ou em "Lançar números em lote". Os itens abaixo valem para quando ele for ligado.
 - Protocolar é sempre com clique ("Protocolar em massa" ou "Protocolar" na linha). O robô (`novo-robo.js`) usa as mesmas mensagens da extensão (`extensao-projudi/protocolo.js`).

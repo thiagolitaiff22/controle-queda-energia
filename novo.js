@@ -2,7 +2,7 @@
    5 etapas no topo (Cadastro, Protocolo, Audiência, Execução, Pagamento) e um card lateral por cliente.
    Usa os mesmos campos do sistema atual. Campos novos em clientes.data:
    listaEnviadaEm, confirmouEm, execucaoEm, alvaraEm, recebidoEm, valorRecebido.
-   Documentos ok levam o cliente sozinho ao Protocolo, onde a petição sai sozinha; protocolar é à mão no PROJUDI e o número é lançado aqui.
+   Documentos ok levam o cliente sozinho ao Protocolo, onde a equipe define o período e clica para gerar a petição; protocolar é à mão no PROJUDI e o número é lançado aqui.
    O robô (novo-robo.js) está pronto e desligado (ROBO = false) até resolver o acesso ao PROJUDI. */
 (function(){
   'use strict';
@@ -110,21 +110,29 @@
     const an = anterior(r), l = dig(r.cpf).length === 11 ? mesmos(r).filter(x => ref(x) < (ref(r) || '9')) : []; if (an && l.indexOf(an) < 0) l.push(an);
     return l.filter(x => x.id !== r.id && proc(x) && x.protocolo && !faltou(x)).sort((a, b) => ref(b).localeCompare(ref(a)))[0] || null;
   };
-  function periodo(r){   // renovação: nunca antes do dia seguinte ao protocolo da ação anterior (senão repete o período já pedido)
-    const an = anterior(r), c = cobrou(r), t = String(r.periodo || (an && faltou(an) && an.periodo) || '').trim();
-    return c && perLer(t).ini <= dia(c.protocolo) ? perUm(amanha(c.protocolo)) + ' ATÉ A PRESENTE DATA' : t;
+  // período é decisão de uma pessoa ("Definir período"); aqui só vale o que não repete dia já pedido na ação anterior
+  function periodo(r){ const c = cobrou(r), t = String(r.periodo || '').trim(), i = perLer(t).ini; return !i || (c && i <= dia(c.protocolo)) ? '' : t; }
+  function periodoSug(r){   // sugestão: renovação começa no dia seguinte ao último protocolo; quem faltou repete o período daquela ação
+    const an = anterior(r), c = cobrou(r), t = String((an && faltou(an) && an.periodo) || '').trim();
+    return c && !(perLer(t).ini > dia(c.protocolo)) ? perUm(amanha(c.protocolo)) + ' ATÉ A PRESENTE DATA' : t;
   }
+  const perTxt = t => { const p = perLer(t); return p.ini ? (p.cheio ? mesCurto(p.ini.slice(0, 7)) + '/' + p.ini.slice(0, 4) : br(p.ini)) + (p.fim ? ' a ' + br(p.fim) : ' até hoje') : ''; };
   const deAlvaraes = e => /alvar[aã]es/i.test(String(e || '').normalize('NFC')) || /69\.?475/.test(e || '');
-  function faltaDado(r){
-    const f = [], p = perLer(periodo(r));
+  // renovação: UC e endereço em branco valem os da ação anterior
+  const ef = r => { const an = anterior(r), v = k => String(r[k] || '').trim() || String(an && an[k] || '').trim(); return Object.assign({}, r, { uc: v('uc'), endereco: v('endereco') }); };
+  // endereço novo com outro número: a UC antiga pode não ser a desta casa
+  const ucDuvida = r => { const an = anterior(r), n = e => dig(endSep(e).num); return !String(r.uc || '').trim() && !!an && (r.enderecoMudou === true || !!(n(r.endereco) && n(an.endereco) && n(r.endereco) !== n(an.endereco))); };
+  function faltaDado(r0){
+    const f = [], r = ef(r0);
     if (!String(r.nome || '').trim()) f.push('nome');
     if (!cpfOk(r.cpf)) f.push('CPF certo');
-    if (!String(r.endereco || '').trim()) f.push('endereço'); else if (!deAlvaraes(r.endereco)) f.push('endereço de Alvarães');
-    if (!String(r.uc || '').trim()) f.push('UC');
-    if (!p.ini || p.ini > hoje()) f.push('período');
+    if (!r.endereco) f.push('endereço'); else if (!deAlvaraes(r.endereco)) f.push('endereço de Alvarães');
+    if (!r.uc) f.push('UC'); else if (ucDuvida(r0)) f.push('conferir a UC');
+    if (!periodo(r) || perLer(periodo(r)).ini > hoje()) f.push('período');
     return f;
   }
-  const chavePet = r => [r.nome, r.cpf, r.endereco, r.uc, periodo(r)].map(v => String(v || '').trim()).join('|');   // mesma chave do sistema atual
+  const chavePet = r0 => { const r = ef(r0); return [r.nome, r.cpf, r.endereco, r.uc, periodo(r0)].map(v => String(v || '').trim()).join('|'); };   // mesma chave do sistema antigo
+  const petFila = new Set();   // clientes com "Gerar petição" clicado nesta página
   const petPronta = r => !!r.peticaoUrl && r.peticaoChave === chavePet(r);
   const ROBO = false, robo = ROBO ? window.NovoRobo : { estado: () => '', ocupado: () => false, barra: () => {} };
   const prosp = r => (E.prosp.filter(p => p.id === r.responsavelId)[0] || {}).nome || '';
@@ -153,9 +161,10 @@
         if (ro === 'fila') return { k: 'pronto', o: 1, t: 'Na fila', c: 'b', f: 'Esperando a vez no robô' };
         if (ro === 'outro') return { k: 'pronto', o: 1, t: 'Em outro computador', c: 'b', f: 'Sendo protocolado em outro computador' };
         if (ro === 'revisar') return { k: 'revisar', o: 0, t: 'Revisar', c: 'r', ac: 'revisar', bt: 'Revisar', pri: 1, f: 'Conferir por que o robô parou' };
-        if (f.length) return { k: 'dados', o: 4, t: 'Falta ' + f[0] + (f.length > 1 ? ' +' + (f.length - 1) : ''), c: 'a', ac: 'dados', bt: 'Completar', f: 'Completar: ' + f.join(', ') };
+        if (f.length === 1 && f[0] === 'período') return { k: 'periodo', o: 3, t: 'Falta período', c: 'a', ac: 'periodo', bt: 'Definir', f: 'Definir o período para gerar a petição' };
+        if (f.length) return { k: 'dados', o: 4, t: (f[0] === 'conferir a UC' ? 'Conferir UC' : 'Falta ' + f[0]) + (f.length > 1 ? ' +' + (f.length - 1) : ''), c: 'a', ac: 'dados', bt: 'Completar', f: 'Completar: ' + f.join(', ') };
         if (petPronta(r)) return { k: 'pronto', o: 2, t: 'Pronto', c: 'g', ac: ROBO ? 'protocolar' : 'numero', bt: ROBO ? 'Protocolar' : 'Lançar número', pri: 1, f: ROBO ? 'Protocolar' : 'Protocolar no PROJUDI e lançar o número' };
-        return petErro[r.id] === chavePet(r) ? { k: 'dados', o: 3, t: 'Petição não saiu', c: 'r', ac: 'tentarPet', bt: 'Tentar de novo', f: 'Gerar a petição de novo' } : { k: 'gerando', o: 3, t: 'Criando petição', c: 'n', f: 'A petição está sendo criada' };
+        return petErro[r.id] === chavePet(r) && !petFila.has(r.id) ? { k: 'dados', o: 3, t: 'Petição não saiu', c: 'r', ac: 'tentarPet', bt: 'Tentar de novo', f: 'Gerar a petição de novo' } : petFila.has(r.id) ? { k: 'gerando', o: 2, t: 'Criando petição', c: 'n', f: 'A petição está sendo criada' } : { k: 'gerar', o: 2, t: 'Falta petição', c: 'a', ac: 'gerarPet', bt: 'Gerar petição', pri: 1, f: 'Gerar a petição inicial' };
       }
       return r.listaEnviadaEm ? { k: 'espera', t: 'Esperando a pauta', c: 'b', ac: 'pautar', bt: 'Lançar pauta', f: 'Esperar a secretaria marcar a audiência' } : { k: 'parado', t: 'Parado', c: 'n', ac: 'pautar', bt: 'Lançar pauta', f: 'Mandar na lista para a secretaria' };
     }
@@ -182,10 +191,10 @@
     return { k: 'pagar', o: 0, t: 'Pagar', c: 'b', ac: 'pagar', bt: 'Pago', pri: 1, f: 'Pagar ' + brl(valorCli(r)) + ' ao cliente' };
   }
   // desde quando está nesta situação; só aparece quando passa do normal (Cadastro fica sem contagem, a pedido do Thiago)
-  const NORMAL = { dados: 3, pronto: 3, parado: 10, espera: 20, lancar: 1, conc: 30, faltou: 10, nao: 10, amb: 30, alv: 10, pagar: 10 };
+  const NORMAL = { dados: 3, periodo: 3, gerar: 3, pronto: 3, parado: 10, espera: 20, lancar: 1, conc: 30, faltou: 10, nao: 10, amb: 30, alv: 10, pagar: 10 };
   function parado(r, et){
     if (et === 'cadastro') return 0; const s = sit(r, et); if (s.fim || !(s.k in NORMAL)) return 0;
-    const d = dia({ parado: r.protocolo, espera: r.listaEnviadaEm, amb: r.execucaoEm, alv: r.alvaraEm, dados: r.criadoEm, pronto: r.criadoEm }[s.k] || r.audData || ''); if (!d) return 0;
+    const d = dia({ parado: r.protocolo, espera: r.listaEnviadaEm, amb: r.execucaoEm, alv: r.alvaraEm, dados: r.criadoEm, periodo: r.criadoEm, gerar: r.criadoEm, pronto: r.criadoEm }[s.k] || r.audData || ''); if (!d) return 0;
     const n = Math.round((new Date(hoje() + 'T12:00') - new Date(d + 'T12:00')) / 864e5); return n > NORMAL[s.k] ? n : 0;
   }
   // próximo passo do card: o da etapa aberta; se ela já terminou, o da outra que corre junto
@@ -209,19 +218,21 @@
       abas: [['', 'Todos'], ['rg_frente', 'RG pendente'], ['cpf', 'CPF pendente'], ['procuracao', 'Procuração pendente'], ['luz', 'Talão pendente'], ['conferir', 'Só falta conferir']], topo: [['cobrar', 'Cobrar documentos', 1]],
       ord: (a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')) },
     protocolo: { n: 'Protocolo', sub: r => proc(r) || r.cpf,
-      cols: [{ t: 'Petição', w: 8, x: r => proc(r) || petPronta(r) ? 'Pronta' : '', h: r => proc(r) || petPronta(r) ? chip('Pronta', 'g') : '' }, col('Protocolado em', 11, r => br(r.protocolo)), col('Lista enviada', 11, r => br(r.listaEnviadaEm)), col('Endereço', 18, r => endSep(r.endereco).bai || r.endereco || ''), cSit('protocolo', 14)],
-      abas: [['', 'Todos'], ['dados', 'Faltam dados'], ['gerando', 'Criando petição'], ['pronto', 'Prontos'], ['revisar', 'Revisar'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']], some: ['gerando', 'revisar'],
-      topo: [['pauta', 'Lançar pauta'], ['listaSec', 'Lista para a secretaria'], [ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Lançar números', 1]], lote: ['dados', 'dadosLote', 'Completar em lote'],
+      cols: [col('Tipo', 9, r => renov(r) ? 'Renovação' : 'Novo'), docCol('Procuração', 9, r => doc(r, 'procuracao')), docCol('Talão de luz', 9, r => doc(r, 'luz')),
+        { t: 'Período da ação', w: 17, x: r => perTxt(proc(r) ? r.periodo : periodo(r)), h: r => esc(perTxt(proc(r) ? r.periodo : periodo(r))) || (proc(r) ? '' : chip('Definir', 'a')) },
+        { t: 'Petição', w: 9, x: r => petPronta(r) || proc(r) && r.peticaoUrl ? 'Abrir' : '', h: r => (petPronta(r) || proc(r)) && url(r.peticaoUrl) ? '<a target="_blank" rel="noopener" href="' + esc(url(r.peticaoUrl)) + '">Abrir</a>' : '' }, col('Protocolado em', 11, r => br(r.protocolo)), cSit('protocolo', 14)],
+      abas: [['', 'Todos'], ['periodo', 'Falta período'], ['dados', 'Faltam dados'], ['gerar', 'Falta petição'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']], some: ['gerando', 'revisar'],
+      menu: ['Pauta', [['listaSec', 'Lista para a secretaria'], ['pauta', 'Lançar pauta']]], topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Lançar números'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['gerar', 'gerarLote', 'Gerar petições']],
       ord: (a, b) => (proc(a) ? 1 : 0) - (proc(b) ? 1 : 0) || (sit(a, 'protocolo').o || 0) - (sit(b, 'protocolo').o || 0) || String(a.protocolo || '').localeCompare(String(b.protocolo || '')) || porNome(a, b) },
     audiencia: { n: 'Audiência', mes: 1, sub: r => proc(r),
       cols: [cTel(13), col('Dia', 9, r => br(r.audData)), col('Hora', 6, r => r.audHora || ''), { t: 'Avisado por', w: 11, x: r => avisado(r) ? MEIO[r.meioAviso] || 'Avisado' : '', h: r => avisado(r) ? chip(MEIO[r.meioAviso] || 'Avisado', 'g') : '' }, simNao('Confirmou', 11, r => r.confirmouEm ? true : avisado(r) && !passou(r) ? false : null, 'Não respondeu', 'a'), Object.assign(cSit('audiencia', 11), { t: 'Resultado' })],
       abas: [['', 'Todos'], ['marcada', 'Marcadas'], ['lancar', 'Falta lançar'], ['conc', 'Conclusos'], ['faltou', 'Faltaram'], ['proc', 'Procedentes'], ['improc', 'Improcedentes']], some: ['marcada', 'improc'],
-      topo: [['convites', 'Convites'], ['avisarLote', 'Avisar clientes', 1]], lote: ['lancar', 'loteProc', 'Marcar todos como procedentes'],
+      topo: [['convites', 'Convites'], ['avisarLote', 'Avisar clientes', 1]], lote: [['lancar', 'loteProc', 'Marcar todos como procedentes']],
       ord: (a, b) => (sit(a, 'audiencia').fim || 0) - (sit(b, 'audiencia').fim || 0) || String(a.audData + (a.audHora || '')).localeCompare(b.audData + (b.audHora || '')) || porNome(a, b) },
     execucao: { n: 'Execução', mes: 1, sub: r => proc(r),
       cols: [col('Audiência', 9, r => br(r.audData)), col('Execução iniciada', 12, r => br(r.execucaoEm)), col('Alvará expedido', 12, r => br(r.alvaraEm)), col('Recebido em', 10, r => br(r.recebidoEm)), col('Valor recebido', 11, r => r.valorRecebido ? brl(r.valorRecebido) : ''), cSit('execucao', 14)],
       abas: [['', 'Todos'], ['nao', 'Não iniciadas'], ['amb', 'Esperando a Âmbar'], ['alv', 'Alvará expedido'], ['rec', 'Recebidos']],
-      lote: ['nao', 'loteExec', 'Iniciar todas'],
+      lote: [['nao', 'loteExec', 'Iniciar todas']],
       ord: (a, b) => (sit(a, 'execucao').fim || 0) - (sit(b, 'execucao').fim || 0) || porNome(a, b) },
     pagamento: { n: 'Pagamento', sub: r => proc(r), cols: [], abas: [],   // desenho próprio: escolhe a audiência e depois a situação (GRUPOS)
       ord: (a, b) => (sitAud(a).o ?? 9) - (sitAud(b).o ?? 9) || String(a.audData || '').localeCompare(String(b.audData || '')) || porNome(a, b) }
@@ -425,11 +436,11 @@
       h += '<div class="meses" role="group" aria-label="Mês da audiência">' + ult.map(m => '<button type="button" data-ac="mes" data-v="' + m + '" aria-pressed="' + (m === v.mes) + '">' + (m === '*' ? 'Todos' : mesTxt(m, anos)) + '</button>').join('') + '</div>';
       if (v.meses.length > 4) h += '<select class="btn" id="mes-sel" aria-label="Outro mês">' + v.meses.concat(v.mes === '*' ? '*' : []).reverse().map(m => '<option value="' + m + '"' + (m === v.mes ? ' selected' : '') + '>' + mesTxt(m, 1) + '</option>').join('') + '</select>';
     }
-    h += (d.abas.length ? filtroHtml(v) : '') + (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('');
+    h += (d.abas.length ? filtroHtml(v) : '') + (d.menu ? '<details class="filtro mais-ac"><summary class="btn">' + d.menu[0] + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu">' + d.menu[1].map(t => '<button type="button" data-ac="' + t[0] + '">' + t[1] + '</button>').join('') + '</div></details>' : '') + (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('');
     // redesenho no meio do uso não fecha o filtro nem perde a rolagem e o foco
-    const aberto = document.querySelector('.filtro[open]'), foco = aberto && aberto.contains(document.activeElement) ? document.activeElement.dataset : null, rola = {};
+    const aberto = document.querySelector('.filtro[open]:not(.mais-ac)'), foco = aberto && aberto.contains(document.activeElement) ? document.activeElement.dataset : null, rola = {};
     if (aberto) aberto.querySelectorAll('[data-rola]').forEach(x => { rola[x.dataset.rola] = x.scrollTop; }); const rm = aberto ? aberto.querySelector('.fgs').scrollTop : 0;
-    $('acoes').innerHTML = h; const nf = document.querySelector('.filtro');
+    $('acoes').innerHTML = h; const nf = document.querySelector('.filtro:not(.mais-ac)');
     if (aberto && nf){
       nf.open = true; nf.querySelector('.fgs').scrollTop = rm; nf.querySelectorAll('[data-rola]').forEach(x => { x.scrollTop = rola[x.dataset.rola] || 0; });
       const b = foco && Array.from(nf.querySelectorAll('button')).filter(x => x.dataset.ac === foco.ac && x.dataset.g === foco.g && x.dataset.v === foco.v)[0]; if (b) b.focus({ preventScroll: true });
@@ -437,7 +448,8 @@
     if (v.et === 'dashboard'){ $('tela').innerHTML = dashboardHtml(); return pintarCard(); }
     const dentro = v.auds && v.mes;
     h = (v.ver ? '<div class="volta"><a class="lk" href="#dashboard">‹ Dashboard</a><span>' + plural(v.linhas.length, 'cliente', 'clientes') + '</span></div>' : dentro ? '<div><button type="button" class="lk" data-ac="sairAud">‹ Todas as audiências</button></div><div class="lado">' + painelHtml(v) : ativosHtml(v)) + '<section class="quadro">' + (dentro ? '<header class="gt"><b>' + GRUPOS.filter(g => g[0] === E.grupo)[0][1] + '</b>' + plural(v.linhas.length, 'cliente', 'clientes') + '</header>' : '');
-    if (d.lote && v.aba === d.lote[0] && v.linhas.length > 1) h += '<div class="lote"><span>' + plural(v.linhas.length, 'cliente', 'clientes') + ' nesta lista</span><button type="button" class="btn" data-ac="' + d.lote[1] + '">' + d.lote[2] + '</button></div>';
+    const lote = (d.lote || []).filter(x => x[0] === v.aba)[0];
+    if (lote && v.linhas.length > 1) h += '<div class="lote"><span>' + plural(v.linhas.length, 'cliente', 'clientes') + ' nesta lista</span><button type="button" class="btn" data-ac="' + lote[1] + '">' + lote[2] + '</button></div>';
     if (!v.linhas.length) h += '<p class="vazio">' + (E.busca.trim() ? 'Nenhum cliente encontrado com "' + esc(E.busca.trim()) + '".' : filMarcados(v).length ? 'Nenhum cliente com esses filtros.' : v.auds ? 'Nenhum cliente aqui agora.' : 'Nenhum cliente nesta situação.') + '</p>';
     else {
       h += cabeca(d) +
@@ -451,7 +463,7 @@
   let V = null;
   const fecharFiltro = () => { const f = document.querySelector('.filtro[open]'); if (f) f.open = false; return !!f; };
 
-  /* ===== petição inicial automática: uma por vez, para quem está no Protocolo com os dados completos ===== */
+  /* ===== petição inicial: só nasce com o clique de uma pessoa (Thiago, 24/12). O clique põe o cliente em petFila; aqui sai uma por vez ===== */
   const petErro = {}, petFora = {}; let petT = 0, petOn = false;
   // um computador por vez: o banco diz se a vez é deste (cliente_reservar)
   const reservar = async (id, campo, min) => { const q = await SB.rpc('cliente_reservar', { p_id: id, p_campo: campo, p_minutos: min }); return !q.error && q.data === true; };
@@ -459,15 +471,15 @@
     if (petOn || LEITURA) return; petOn = true;
     try {
       for (;;){
-        const r = lista('protocolo').filter(x => sit(x, 'protocolo').k === 'gerando' && !(petFora[x.id] > Date.now()))[0]; if (!r) break;
-        const c = chavePet(r), per = periodo(r);
-        if (!(await reservar(r.id, 'peticaoReservaEm', 5))){ petFora[r.id] = Date.now() + 5 * 60e3; continue; }   // outro computador está fazendo
+        const r = lista('protocolo').filter(x => petFila.has(x.id) && sit(x, 'protocolo').k === 'gerando' && !(petFora[x.id] > Date.now()))[0]; if (!r) break;
+        const c = chavePet(r), per = periodo(r), v = ef(r);
+        if (!(await reservar(r.id, 'peticaoCliqueEm', 5))){ petFora[r.id] = Date.now() + 5 * 60e3; continue; }   // outro computador está fazendo
         try {
           await garantirPasta(r);
-          const s = await SB.auth.getSession(), d = await post({ acao: 'peticao', jwt: s.data.session ? s.data.session.access_token : '', pastaId: porId[r.id].pastaId, dados: { nome: nomeP(r.nome), cpf: String(r.cpf).trim(), endereco: String(r.endereco).trim(), uc: String(r.uc).trim(), periodo: per } });
-          await gravar(r.id, { periodo: per, peticaoUrl: d.url, peticaoEm: agora(), peticaoChave: c, peticaoReservaEm: '' });
-        } catch(e){ petErro[r.id] = c; try { await gravar(r.id, { peticaoReservaEm: '' }); } catch(x){} }
-        desenhar();
+          const s = await SB.auth.getSession(), d = await post({ acao: 'peticao', jwt: s.data.session ? s.data.session.access_token : '', pastaId: porId[r.id].pastaId, dados: { nome: nomeP(r.nome), cpf: String(r.cpf).trim(), endereco: v.endereco, uc: v.uc, periodo: per } });
+          await gravar(r.id, { periodo: per, endereco: v.endereco, uc: v.uc, peticaoUrl: d.url, peticaoEm: agora(), peticaoChave: c, peticaoCliqueEm: '' });
+        } catch(e){ petErro[r.id] = c; try { await gravar(r.id, { peticaoCliqueEm: '' }); } catch(x){} }
+        petFila.delete(r.id); desenhar();
       }
     } finally { petOn = false; }
   }
@@ -551,7 +563,7 @@
     }
     if (!proc(r) && em(r, 'protocolo')){
       const at = robo.ocupado(r);
-      h += '<section><h3>Protocolo</h3>' + li('Período', esc(periodo(r)) || 'Não informado', at ? '' : lk('Alterar dados', 'dados', r)) + (at || (!ROBO && sit(r, 'protocolo').ac === 'numero') ? '' : li('Já protocolou?', '', lk('Lançar número', 'numero', r))) + (petPronta(r) && !at ? li('PDFs', 'Para anexar no PROJUDI', lk('Baixar documentos', 'baixarDocs', r)) : '') + (ROBO && r.robo && (r.robo.log || []).length ? li('Robô', esc(r.robo.log[r.robo.log.length - 1].msg), lk('Ver passos', 'revisar', r)) : '') + '</section>';
+      h += '<section><h3>Protocolo</h3>' + li('Período', esc(perTxt(proc(r) ? r.periodo : periodo(r))) || 'Não definido', at ? '' : lk('Alterar dados', 'dados', r)) + (at || (!ROBO && sit(r, 'protocolo').ac === 'numero') ? '' : li('Já protocolou?', '', lk('Lançar número', 'numero', r))) + (petPronta(r) && !at ? li('PDFs', 'Para anexar no PROJUDI', lk('Baixar documentos', 'baixarDocs', r)) : '') + (ROBO && r.robo && (r.robo.log || []).length ? li('Robô', esc(r.robo.log[r.robo.log.length - 1].msg), lk('Ver passos', 'revisar', r)) : '') + '</section>';
     }
     if (proc(r)){
       h += '<section><h3>Processo</h3>' + li('Número', esc(proc(r)), lk('Copiar', 'copiar', r, '', ' data-v="' + esc(proc(r)) + '"')) + li('Protocolo', esc(br(r.protocolo)) || '–', !r.audData && !r.resultado ? lk('Tirar número', 'tirarNumero', r, 'r') : '') +
@@ -836,23 +848,47 @@
           await salvar(r, c, 'Dados salvos · ' + c.nome);
         } });
     },
+    // cada cliente tem o seu período: uma linha por cliente, com a data dele. A data mínima da renovação é só um atalho; salvar não cria petição
+    periodo: r0 => {
+      const l = (r0 ? [r0] : V.linhas).filter(r => !proc(r) && !periodo(r) && !robo.ocupado(r)); if (!l.length) return toast('Todos desta lista já têm período.');
+      const lin = r => { const c = cobrou(r), an = anterior(r), s = perLer(periodoSug(r)), u = url(r.pastaUrl), ant = an && perTxt(an.periodo);
+        return '<div class="lin per" data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>' + (renov(r) ? 'Renovação' : 'Cliente novo') + (ant ? ' · última ação: ' + esc(ant.replace('até hoje', 'até ' + br(an.protocolo))) + (faltou(an) ? ', faltou' : '') : '') + (u ? ' · <a target="_blank" rel="noopener" href="' + esc(u) + '">ver documentos</a>' : '') + '</small></div>' +
+          (s.ini ? '<button type="button" class="lk" data-usar="' + s.ini + '" title="' + (c ? 'Dia seguinte ao último protocolo' : 'O mesmo início da ação em que ele faltou') + '">usar ' + br(s.ini) + '</button>' : '') +
+          '<label>De<input class="d" type="date" aria-label="Início do período de ' + esc(r.nome) + '" max="' + hoje() + '"></label><label>Até<input class="d2" type="date" aria-label="Fim do período de ' + esc(r.nome) + '" max="' + hoje() + '"></label></div>'; };
+      const f = janela({ g: 1, t: 'Definir período', s: r0 ? r0.nome : plural(l.length, 'cliente', 'clientes') + ' sem período', ok: 'Salvar',
+        c: '<p class="dica">Preencha a data de cada cliente. "Até" em branco quer dizer até a presente data.' + (r0 ? '' : ' Quem ficar sem data continua na lista.') + '</p><div class="lista">' + l.map(lin).join('') + '</div>',
+        fn: async g => {
+          const c = {}, s = [];
+          g.querySelectorAll('[data-r]').forEach(x => {
+            const r = porId[x.dataset.r], i = x.querySelector('.d').value, fim = x.querySelector('.d2').value, cb = cobrou(r), v = ef(r); if (!i){ if (fim) falha(r.nome + ': falta a data de início.'); return; }
+            if (i > hoje() || (fim && (fim < i || fim > hoje()))) falha('Confira as datas de ' + r.nome + '.');
+            if (cb && i <= dia(cb.protocolo)) falha(r.nome + ': o início precisa ser depois de ' + br(cb.protocolo) + ', protocolo da ação anterior.');
+            c[r.id] = { periodo: perUm(i) + ' ATÉ ' + (fim ? perUm(fim) : 'A PRESENTE DATA') }; if (!ucDuvida(r)) Object.assign(c[r.id], { uc: v.uc, endereco: v.endereco }); s.push(r); delete petErro[r.id];
+          });
+          if (!s.length) falha('Informe a data de pelo menos um cliente.');
+          await salvar(s, r => c[r.id], r0 ? 'Período definido · ' + r0.nome : plural(s.length, 'período definido', 'períodos definidos'));
+        } });
+      f.addEventListener('click', e => { const b = e.target.closest('[data-usar]'); if (b){ const d = b.closest('.lin').querySelector('.d'); d.value = b.dataset.usar; d.focus(); } });
+    },
     // todos os que faltam dados numa lista só, já preenchida com o que veio da ação anterior
     dadosLote: () => {
       const l = V.linhas.filter(r => faltaDado(r).length); if (!l.length) return toast('Nenhum cliente com dados faltando.');
       const cps = r => { const an = anterior(r) || {}, d = perLer(periodo(r)).ini; return '<div class="lin" data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>Falta ' + esc(faltaDado(r).join(', ')) + (url(r.pastaUrl) ? ' · <a target="_blank" rel="noopener" href="' + esc(url(r.pastaUrl)) + '">ver talão</a>' : '') + '</small></div><input class="e" aria-label="Endereço" placeholder="Endereço" value="' + esc(r.endereco || an.endereco || '') + '"><input class="u" aria-label="UC" placeholder="UC" value="' + esc(r.uc || an.uc || '') + '"><input class="d" type="date" aria-label="Sem energia desde" max="' + hoje() + '" value="' + d + '"></div>'; };
       janela({ g: 1, t: 'Completar em lote', s: plural(l.length, 'cliente', 'clientes') + ' com dados faltando', ok: 'Salvar os completos',
-        c: '<div class="cps">' + cp('Sem energia desde (para quem está em branco)', 'dg', '', { tipo: 'date', x: ' max="' + hoje() + '"' }) + '</div><p class="dica">Nas renovações, o endereço e a UC já vêm da ação anterior. Confira no talão novo antes de salvar.</p><div class="lista">' + l.map(cps).join('') + '</div>',
+        c: '<p class="dica">Nas renovações, o endereço e a UC já vêm da ação anterior. Confira no talão novo antes de salvar.</p><div class="lista">' + l.map(cps).join('') + '</div>',
         fn: async f => {
-          const dg = val(f, 'dg'), c = {}, s = [];
+          const c = {}, s = [];
           f.querySelectorAll('[data-r]').forEach(x => {
-            const r = porId[x.dataset.r], e = x.querySelector('.e').value.trim(), u = x.querySelector('.u').value.trim(), i = x.querySelector('.d').value || dg, velho = perLer(periodo(r)), n = { endereco: e && !deAlvaraes(e) ? e.replace(/[,\s]+$/, '') + ', ' + FIM : e, uc: u, periodo: i && i !== velho.ini ? perUm(i) + ' ATÉ A PRESENTE DATA' : periodo(r) };
+            const r = porId[x.dataset.r], e = x.querySelector('.e').value.trim(), u = x.querySelector('.u').value.trim(), i = x.querySelector('.d').value, velho = perLer(periodo(r)), n = { endereco: e && !deAlvaraes(e) ? e.replace(/[,\s]+$/, '') + ', ' + FIM : e, uc: u, periodo: i && i !== velho.ini ? perUm(i) + ' ATÉ A PRESENTE DATA' : periodo(r) };
             if (!faltaDado(Object.assign({}, r, n)).length){ c[r.id] = n; s.push(r); }
           });
           if (!s.length) falha('Nenhum cliente ficou completo. Preencha endereço, UC e data de pelo menos um.');
           await salvar(s, r => c[r.id], plural(s.length, 'cliente completo', 'clientes completos') + (l.length > s.length ? ' · ' + (l.length - s.length) + ' ainda com dados faltando' : ''));
         } });
     },
-    tentarPet: r => { delete petErro[r.id]; desenhar(); },
+    tentarPet: r => A.gerarPet(r),
+    gerarPet: r => { delete petErro[r.id]; delete petFora[r.id]; petFila.add(r.id); desenhar(); },
+    gerarLote: async () => { const l = V.linhas.filter(r => sit(r, 'protocolo').k === 'gerar'); if (l.length && await confirmar('Gerar petições', 'Cria a petição inicial de <b>' + plural(l.length, 'cliente', 'clientes') + '</b>, cada uma com o período dele. Deixe esta página aberta até terminar.', 'Gerar ' + l.length)){ l.forEach(r => petFila.add(r.id)); desenhar(); } },
     protocolar: r => A.massa(null, null, [r]),
     // nada é protocolado sem este clique: a lista mostra quem está pronto e quem ficou de fora, com o motivo
     massa: (x, b, so) => {
@@ -1115,7 +1151,7 @@
   function receber(x){ const r = linhaDe(x), i = E.rows.findIndex(y => y.id === r.id); if (i < 0) E.rows.push(r); else E.rows[i] = r; indexar(); }
 
   /* ===== eventos ===== */
-  document.addEventListener('click', e => { if (!e.target.closest('.filtro')) fecharFiltro(); });
+  document.addEventListener('click', e => { const dentro = e.target.closest('.filtro'); document.querySelectorAll('.filtro[open]').forEach(f => { if (f !== dentro || e.target.closest('.mais-ac .menu')) f.open = false; }); });
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-ac]'), tr = e.target.closest('#tela tr[data-id]');
     if (!b){ if (tr && !e.target.closest('a,button') && !String(getSelection())) abrirCard(tr.dataset.id); return; }
@@ -1125,7 +1161,7 @@
     try { await f(id ? porId[id] : undefined, b); } catch(x){ toast(x.message || 'Algo deu errado. Tente de novo.'); }
   });
   $('veu').addEventListener('click', fecharCard);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && fecharFiltro()) return $('acoes').querySelector('.filtro summary').focus(); if (e.key === 'Escape' && !$('dlg').open && E.card) fecharCard(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.filtro[open]')){ const f = document.querySelector('.filtro[open]'); f.open = false; return f.querySelector('summary').focus(); } if (e.key === 'Escape' && !$('dlg').open && E.card) fecharCard(); });
   document.addEventListener('change', e => { if (e.target.id === 'obs') guardarObs(); if (e.target.id === 'mes-sel'){ E.mes[E.etapa] = e.target.value; desenhar(); } });
   let buscaT = 0;
   $('busca').addEventListener('input', e => { clearTimeout(buscaT); buscaT = setTimeout(() => { E.busca = e.target.value; E.max = 150; desenhar(); }, 120); });
