@@ -100,6 +100,13 @@
     if (r.docsCompletos === true || proc(r) || r.peticaoEm || (r.campoDocs || []).concat(r.pastaDocs || []).some(x => x === k || (k === 'rg_frente' && x === 'rg_verso'))) return 'ok';
     return '?';
   }
+  // para protocolar, os documentos têm que estar na pasta DESTA ação; na renovação o RG e o CPF costumam estar só na pasta da ação anterior
+  function naPasta(r, k){
+    const d = doc(r, k); if (d !== 'tem' || proc(r)) return d;
+    if ((r.campoDocs || []).concat(r.pastaDocs || []).some(x => x === k || (k === 'rg_frente' && x === 'rg_verso'))) return 'ok';
+    return (anterior(r) || {}).pastaId ? 'antiga' : 'falta';
+  }
+  const faltaPasta = r => ['rg_frente', 'cpf', 'procuracao', 'luz'].filter(k => naPasta(r, k) !== 'ok');
   const faltam = r => docsDe(r).filter(k => doc(r, k) === 'falta');
   const conferidos = r => docsDe(r).every(k => { const d = doc(r, k); return d === 'ok' || d === 'tem'; });
 
@@ -132,6 +139,7 @@
     return f;
   }
   const chavePet = r0 => { const r = ef(r0); return [r.nome, r.cpf, r.endereco, r.uc, periodo(r0)].map(v => String(v || '').trim()).join('|'); };   // mesma chave do sistema antigo
+  const trazendo = new Set(), pastaErro = {};   // cópia do RG e do CPF da pasta anterior: só com clique
   const petFila = new Set();   // clientes com "Gerar petição" clicado nesta página
   const petPronta = r => !!r.peticaoUrl && r.peticaoChave === chavePet(r);
   const ROBO = false, robo = ROBO ? window.NovoRobo : { estado: () => '', ocupado: () => false, barra: () => {} };
@@ -163,6 +171,9 @@
         if (ro === 'revisar') return { k: 'revisar', o: 0, t: 'Revisar', c: 'r', ac: 'revisar', bt: 'Revisar', pri: 1, f: 'Conferir por que o robô parou' };
         if (f.length === 1 && f[0] === 'período') return { k: 'periodo', o: 3, t: 'Falta período', c: 'a', ac: 'periodo', bt: 'Definir', f: 'Definir o período para gerar a petição' };
         if (f.length) return { k: 'dados', o: 4, t: (f[0] === 'conferir a UC' ? 'Conferir UC' : 'Falta ' + f[0]) + (f.length > 1 ? ' +' + (f.length - 1) : ''), c: 'a', ac: 'dados', bt: 'Completar', f: 'Completar: ' + f.join(', ') };
+        const fp = faltaPasta(r), so = fp.filter(k => naPasta(r, k) === 'falta');
+        if (trazendo.has(r.id)) return { k: 'pasta', o: 2, t: 'Trazendo RG e CPF', c: 'n', f: 'Copiando o RG e o CPF para a pasta desta ação' };
+        if (fp.length) return Object.assign({ k: 'pasta', o: 3, t: 'Falta ' + fp.map(k => DOC[k]).join(' e '), c: 'a' }, so.length || pastaErro[r.id] ? { ac: 'anexarPasta', bt: 'Anexar', f: (pastaErro[r.id] ? pastaErro[r.id] + ' ' : '') + 'Anexar ' + fp.map(docTxt).join(' e ') } : { ac: 'trazer', bt: 'Trazer', f: 'Trazer ' + fp.map(docTxt).join(' e ') + ' da pasta da ação anterior' });
         if (petPronta(r)) return { k: 'pronto', o: 2, t: 'Pronto', c: 'g', ac: ROBO ? 'protocolar' : 'numero', bt: ROBO ? 'Protocolar' : 'Lançar número', pri: 1, f: ROBO ? 'Protocolar' : 'Protocolar no PROJUDI e lançar o número' };
         return petErro[r.id] === chavePet(r) && !petFila.has(r.id) ? { k: 'dados', o: 3, t: 'Petição não saiu', c: 'r', ac: 'tentarPet', bt: 'Tentar de novo', f: 'Gerar a petição de novo' } : petFila.has(r.id) ? { k: 'gerando', o: 2, t: 'Criando petição', c: 'n', f: 'A petição está sendo criada' } : { k: 'gerar', o: 2, t: 'Falta petição', c: 'a', ac: 'gerarPet', bt: 'Gerar petição', pri: 1, f: 'Gerar a petição inicial' };
       }
@@ -205,13 +216,13 @@
 
   /* ===== etapas (listas) ===== */
   const chip = (t, c) => '<span class="chip ' + (c || '') + '">' + (c === 'g' ? '✓ ' : '') + esc(t) + '</span>';
-  const DS = { ok: ['OK', 'g'], falta: ['Falta', 'a'], tem: ['Já temos', ''], '?': ['Conferir', ''] };
+  const DS = { ok: ['OK', 'g'], falta: ['Falta', 'a'], tem: ['Já temos', ''], '?': ['Conferir', ''], antiga: ['Pasta antiga', 'a'] };
   const docCol = (t, w, f) => ({ t, w, x: r => DS[f(r)][0], h: r => chip(...DS[f(r)]) });
   const col = (t, w, x) => ({ t, w, x });
   const simNao = (t, w, f, nao, cor) => ({ t, w, x: r => f(r) == null ? '' : f(r) ? 'Sim' : nao, h: r => f(r) == null ? '' : f(r) ? chip('Sim', 'g') : chip(nao, cor) });
   const cTel = w => ({ t: 'Telefone', w, x: r => temTel(r) ? mTel(r.contato) : 'Sem número', h: r => temTel(r) ? esc(mTel(r.contato)) : chip('Sem número', 'r') });
   const cSit = (et, w) => ({ t: 'Situação', w, sit: 1, x: r => sit(r, et).t, h: r => { const s = sit(r, et), n = parado(r, et); return chip(s.t, s.c) + (n ? '<small class="ha">há ' + n + ' dias</small>' : et === 'cadastro' && r.cobradoEm && s.k === 'falta' ? '<small class="ha c">cobrado em ' + br(r.cobradoEm).slice(0, 5) + '</small>' : ''); } });
-  const cPet = w => ({ t: 'Petição', w, x: r => petPronta(r) || proc(r) && r.peticaoUrl ? 'Abrir' : '', h: r => (petPronta(r) || proc(r)) && url(r.peticaoUrl) ? '<a target="_blank" rel="noopener" href="' + esc(url(r.peticaoUrl)) + '">Abrir</a>' : '' });
+  const cPasta = w => ({ t: 'Pasta', w, x: r => url(r.pastaUrl) ? 'Abrir' : '', h: r => url(r.pastaUrl) ? '<a target="_blank" rel="noopener" aria-label="Abrir a pasta de ' + esc(r.nome) + '" href="' + esc(url(r.pastaUrl)) + '">Abrir</a>' : '' });
   const porNome = (a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt');
   const ET = {
     cadastro: { n: 'Cadastro', sub: r => r.cpf,
@@ -221,12 +232,12 @@
     // duas fases (Thiago, 24/12): "Protocolar" é quem ainda não tem processo; "Protocolados", quem já tem e espera a audiência ser marcada
     protocolo: { n: 'Protocolo', sub: r => proc(r) || r.cpf, cols: [], abas: [], fases: {
       fazer: { r: 'Protocolar', de: r => !proc(r),
-        cols: [col('Tipo', 9, r => renov(r) ? 'Renovação' : 'Novo'), docCol('Procuração', 10, r => doc(r, 'procuracao')), docCol('Talão de luz', 10, r => doc(r, 'luz')),
-          { t: 'Período da ação', w: 19, x: r => perTxt(periodo(r)), h: r => esc(perTxt(periodo(r))) || chip('Definir', 'a') }, cPet(10), cSit('protocolo', 15)],
-        abas: [['', 'Todos'], ['periodo', 'Falta período'], ['dados', 'Faltam dados'], ['gerar', 'Falta petição'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar']], some: ['gerando', 'revisar'],
-        topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Lançar números'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['gerar', 'gerarLote', 'Gerar petições']] },
+        cols: [docCol('RG', 9, r => naPasta(r, 'rg_frente')), docCol('CPF', 9, r => naPasta(r, 'cpf')), docCol('Procuração', 8, r => naPasta(r, 'procuracao')), docCol('Talão de luz', 8, r => naPasta(r, 'luz')), docCol('Petição', 7, r => petPronta(r) ? 'ok' : 'falta'),
+          { t: 'Período', w: 12, x: r => perTxt(periodo(r)), h: r => esc(perTxt(periodo(r)).replace(/\/20(\d\d)/g, '/$1')) || chip('Definir', 'a') }, cPasta(6), cSit('protocolo', 13)],
+        abas: [['', 'Todos'], ['periodo', 'Falta período'], ['dados', 'Faltam dados'], ['pasta', 'Falta RG ou CPF na pasta'], ['gerar', 'Falta petição'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar']], some: ['gerando', 'revisar'],
+        topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Lançar números'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['pasta', 'trazerLote', 'Trazer RG e CPF'], ['gerar', 'gerarLote', 'Gerar petições']] },
       feito: { r: 'Protocolados', de: r => !!proc(r),
-        cols: [col('Tipo', 9, r => renov(r) ? 'Renovação' : 'Novo'), col('Protocolado em', 12, r => br(r.protocolo)), col('Período da ação', 19, r => perTxt(r.periodo)), cPet(10), col('Lista à secretaria', 13, r => br(r.listaEnviadaEm)), cSit('protocolo', 15)],
+        cols: [col('Tipo', 9, r => renov(r) ? 'Renovação' : 'Novo'), col('Protocolado em', 12, r => br(r.protocolo)), col('Período da ação', 19, r => perTxt(r.periodo)), cPasta(10), col('Lista à secretaria', 13, r => br(r.listaEnviadaEm)), cSit('protocolo', 15)],
         abas: [['', 'Todos'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']],
         topo: [['listaSec', 'Lista para a secretaria'], ['pauta', 'Lançar pauta', 1]] }
     },
@@ -568,7 +579,7 @@
     h += '<div class="prox"><div><small>' + (s.fim ? 'Situação' : 'Próximo passo') + '</small><b>' + esc(s.f || (ganhou(r) ? 'Tudo concluído' : s.t)) + '</b></div>' + (s.ac ? '<button type="button" data-ac="' + s.ac + '" data-id="' + esc(r.id) + '">' + s.bt + '</button>' : '') + '</div>';
     if (et === 'cadastro' || (et === 'protocolo' && !proc(r))){
       const ds = ['rg_frente', 'cpf', 'procuracao', 'luz'];
-      h += '<section><h3>Documentos</h3>' + ds.map(k => li(DOC[k], chip(...DS[doc(r, k)]), doc(r, k) === 'falta' || doc(r, k) === '?' ? lk('Anexar', 'arquivo', r, '', ' data-k="' + k + '"') : lkUrl('Ver', (doc(r, k) === 'tem' && anterior(r) || r).pastaUrl))).join('') + (petPronta(r) || proc(r) && r.peticaoUrl ? li('Petição', chip('Pronta', 'g'), lkUrl('Abrir', r.peticaoUrl)) : '') + (et === 'cadastro' && faltam(r).length && temTel(r) ? li('Cobrança', r.cobradoEm ? 'Cobrado em ' + br(r.cobradoEm) : 'Ainda não cobrado', lk('Cobrar no WhatsApp', 'cobrar', r)) : '') + '</section>';
+      h += '<section><h3>Documentos</h3>' + ds.map(k => li(DOC[k], chip(...DS[(et === 'protocolo' ? naPasta : doc)(r, k)]), (et === 'protocolo' && naPasta(r, k) === 'falta') || doc(r, k) === 'falta' || doc(r, k) === '?' ? lk('Anexar', 'arquivo', r, '', ' data-k="' + k + '"') : lkUrl('Ver', (naPasta(r, k) === 'antiga' && anterior(r) || r).pastaUrl))).join('') + (petPronta(r) || proc(r) && r.peticaoUrl ? li('Petição', chip('Pronta', 'g'), lkUrl('Abrir', r.peticaoUrl)) : '') + (et === 'cadastro' && faltam(r).length && temTel(r) ? li('Cobrança', r.cobradoEm ? 'Cobrado em ' + br(r.cobradoEm) : 'Ainda não cobrado', lk('Cobrar no WhatsApp', 'cobrar', r)) : '') + '</section>';
     }
     if (!proc(r) && em(r, 'protocolo')){
       const at = robo.ocupado(r);
@@ -726,6 +737,22 @@
     await gravar(r.id, { campoDocs: (r.campoDocs || []).filter(x => x !== k).concat(k), faltaDocs: (r.faltaDocs || []).filter(x => x !== k), docsAnexadosPainel: (r.docsAnexadosPainel || []).concat({ k, em: agora(), por: E.eu }) });
     indexar(); desenhar();
   }
+  // renovação: copia o RG e o CPF da pasta da ação anterior e confere o que ficou na pasta nova
+  async function trazerDocs(r){
+    await garantirPasta(r); r = porId[r.id];
+    const jwt = async () => { const s = await SB.auth.getSession(); return s.data.session ? s.data.session.access_token : ''; };
+    const olhar = async () => {
+      const t = (await post({ acao: 'conferirDocs', jwt: await jwt(), pastaId: r.pastaId })).tem || {}, x = porId[r.id];
+      await gravar(r.id, { pastaDocs: Array.from(new Set((x.pastaDocs || []).concat(t.rg ? 'rg_frente' : [], t.cpf ? 'cpf' : []))) });
+      return !faltaPasta(porId[r.id]).length;
+    };
+    if (await olhar()) return;
+    const an = anterior(r); if (!an || !an.pastaId) throw new Error('A ação anterior não tem pasta ligada.');
+    const l = ((await post({ acao: 'pacote', jwt: await jwt(), pastaId: an.pastaId }, true)).arquivos || []).filter(x => x.tipo === 'documentos'); if (!l.length) throw new Error('A pasta anterior não tem PDF de RG e CPF.');
+    const tk = await token(r.responsavelId), envio = novoEnvio();
+    for (const [i, a] of l.entries()) await post({ acao: 'arquivo', token: tk, envio, completar: r.id, cliente: r.nome, nome: 'RG E CPF (AÇÃO ANTERIOR)' + (l.length > 1 ? ' - ' + (i + 1) : '') + '.pdf', mime: 'application/pdf', b64: a.base64 });
+    await olhar();
+  }
   function escolher(k, fn){ const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = k === 'cliente' ? 'image/*' : 'image/*,application/pdf'; i.id = 'arq-tmp'; i.hidden = true; const velho = $('arq-tmp'); if (velho) velho.remove(); document.body.appendChild(i); i.onchange = () => { const l = Array.from(i.files); i.remove(); if (l.length) fn(l); }; i.click(); }
 
   /* ===== planilhas e PDF ===== */
@@ -813,7 +840,7 @@
     arquivo: (r, b) => { const k = b.dataset.k, antes = em(r, 'cadastro'); pegar(k, async l => { toast('Enviando ' + docTxt(k) + '…'); try { await anexar(r, k, l); toast(antes && em(porId[r.id], 'protocolo') ? 'Documentos completos · ' + r.nome + ' foi para o Protocolo' : DOC[k] + ': anexado na pasta de ' + r.nome + '.'); } catch(e){ toast(e.message); } }); },
     anexarNova: r => A.anexar(novaAcao(r)),
     anexar: r => {
-      const corpo = () => docsDe(r).map(k => '<div><div class="nm">' + DOC[k] + '</div>' + chip(...DS[doc(r, k)]) + '<button type="button" class="btn" data-doc="' + k + '">' + (doc(r, k) === 'ok' ? 'Trocar' : 'Anexar') + '</button></div>').join('');
+      const corpo = () => (em(r, 'protocolo') && !proc(r) ? ['rg_frente', 'cpf', 'procuracao', 'luz'] : docsDe(r)).map(k => '<div><div class="nm">' + DOC[k] + '</div>' + chip(...DS[naPasta(r, k) === 'antiga' && !em(r, 'protocolo') ? 'tem' : naPasta(r, k)]) + '<button type="button" class="btn" data-doc="' + k + '">' + (doc(r, k) === 'ok' ? 'Trocar' : 'Anexar') + '</button></div>').join('');
       const f = janela({ t: 'Anexar documentos', s: r.nome, c: '<div class="lista">' + corpo() + '</div><p class="dica">Foto ou PDF. Pode escolher mais de um arquivo.</p>' });
       f.addEventListener('click', e => { const b = e.target.closest('[data-doc]'); if (!b) return; const k = b.dataset.doc; f.querySelector('.erro').textContent = ''; pegar(k, async l => {
         const er = f.querySelector('.erro'); er.textContent = ''; b.disabled = true; b.textContent = 'Enviando…';
@@ -895,6 +922,19 @@
           await salvar(s, r => c[r.id], plural(s.length, 'cliente completo', 'clientes completos') + (l.length > s.length ? ' · ' + (l.length - s.length) + ' ainda com dados faltando' : ''));
         } });
     },
+    trazer: async (r, b, quieto) => {
+      if (trazendo.has(r.id)) return; trazendo.add(r.id); delete pastaErro[r.id]; desenhar();
+      try { await trazerDocs(r); const f = faltaPasta(porId[r.id]); if (f.length) pastaErro[r.id] = 'Não achei ' + f.map(docTxt).join(' e ') + ' na pasta anterior.'; if (!quieto) toast(f.length ? r.nome + ': ' + pastaErro[r.id] : 'RG e CPF na pasta · ' + r.nome); }
+      catch(e){ if (/anterior não tem/.test(e.message)) pastaErro[r.id] = e.message; if (!quieto) toast(r.nome + ': ' + e.message); }   // falha de rede: continua em "Trazer"
+      finally { trazendo.delete(r.id); indexar(); desenhar(); }
+    },
+    trazerLote: async () => {
+      const l = V.linhas.filter(r => sit(r, 'protocolo').ac === 'trazer'); if (!l.length) return toast('Nenhum para trazer. Os outros precisam ser anexados.');
+      if (!await confirmar('Trazer RG e CPF', 'Copia o RG e o CPF da pasta da ação anterior para a pasta nova de <b>' + plural(l.length, 'cliente', 'clientes') + '</b>. A pasta antiga não muda. Deixe esta página aberta até terminar.', 'Trazer ' + l.length)) return;
+      for (const r of l) await A.trazer(r, null, true);
+      const n = l.filter(r => !faltaPasta(porId[r.id]).length).length; toast(n + ' de ' + l.length + ' com RG e CPF na pasta.');
+    },
+    anexarPasta: r => A.anexar(r),
     tentarPet: r => A.gerarPet(r),
     gerarPet: r => { delete petErro[r.id]; delete petFora[r.id]; petFila.add(r.id); desenhar(); },
     gerarLote: async () => { const l = V.linhas.filter(r => sit(r, 'protocolo').k === 'gerar'); if (l.length && await confirmar('Gerar petições', 'Cria a petição inicial de <b>' + plural(l.length, 'cliente', 'clientes') + '</b>, cada uma com o período dele. Deixe esta página aberta até terminar.', 'Gerar ' + l.length)){ l.forEach(r => petFila.add(r.id)); desenhar(); } },
@@ -950,12 +990,17 @@
       } }),
     // vários de uma vez: digita ao lado do nome ou cola a lista (CPF ou nome + número do processo em cada linha)
     numerosLote: () => {
-      const l = lista('protocolo').filter(r => !proc(r) && petPronta(r)).sort(ET.protocolo.ord); if (!l.length) return toast('Nenhum cliente pronto para protocolar.');
+      const l = lista('protocolo').filter(r => !proc(r)).sort((a, b) => petPronta(b) - petPronta(a) || porNome(a, b)); if (!l.length) return toast('Nenhum cliente para protocolar.');
       const RE = /\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}/;
-      janela({ g: 1, t: 'Lançar números em lote', s: plural(l.length, 'cliente com petição pronta', 'clientes com petição pronta'), ok: 'Salvar números',
-        c: '<div class="cps">' + cp('Protocolado em', 'data', hoje(), { w: 'c2', tipo: 'date', x: ' max="' + hoje() + '"' }) + '<label class="cp c4"><span>Cole aqui a lista, se tiver</span><textarea name="cola" placeholder="Uma linha por cliente: CPF ou nome completo e o número do processo"></textarea><small data-lido></small></label></div><div class="lista">' +
+      janela({ g: 1, t: 'Lançar números', s: plural(l.length, 'cliente a protocolar', 'clientes a protocolar'), ok: 'Salvar números',
+        c: '<div class="cps">' + cp('Protocolado em', 'data', hoje(), { w: 'c2', tipo: 'date', x: ' max="' + hoje() + '"' }) + '<label class="cp c4"><span>Cole aqui a lista, se tiver</span><textarea name="cola" placeholder="Uma linha por cliente: CPF ou nome completo e o número do processo"></textarea><small data-lido></small></label></div><input type="search" name="acha" class="acha" autocomplete="off" aria-label="Buscar cliente" placeholder="Buscar por nome ou CPF"><div class="lista">' +
           l.map(r => '<div class="lin" data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>' + esc(r.cpf) + [['petição', r.peticaoUrl], ['pasta', r.pastaUrl]].filter(x => url(x[1])).map(x => ' · <a target="_blank" rel="noopener" href="' + esc(url(x[1])) + '">' + x[0] + '</a>').join('') + '</small></div><input class="n" data-m="processo" inputmode="numeric" autocomplete="off" aria-label="Número do processo de ' + esc(r.nome) + '" placeholder="Número do processo"></div>').join('') + '</div><p class="dica">Só muda quem estiver com o número preenchido.</p>',
         muda: (f, e) => {
+          if (e && e.name === 'acha'){
+            const q = norm(e.value).trim(), c = dig(e.value);
+            f.querySelectorAll('[data-r]').forEach(x => { const r = porId[x.dataset.r]; x.style.display = !q || norm(r.nome).indexOf(q) >= 0 || (c.length > 2 && dig(r.cpf).indexOf(c) >= 0) || x.querySelector('.n').value ? '' : 'none'; });
+            return;
+          }
           if (!e || e.name !== 'cola') return; let ok = 0; const fora = [];
           e.value.split('\n').forEach(t => {
             const m = t.match(RE); if (!m) return; const x = t.replace(m[0], ' '), c = (x.match(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/) || [''])[0], nm = ' ' + norm(x).replace(/[^a-z]+/g, ' ').trim() + ' ';
@@ -1104,7 +1149,7 @@
   // tudo o que precisa estar certo para o robô protocolar
   function problemas(r){
     const p = faltaDado(r).map(x => 'Falta ' + x), d = dig(r.cpf), per = norm(periodo(r));
-    if (!conferidos(r)) p.push('Documentos incompletos');
+    if (!conferidos(r)) p.push('Documentos incompletos'); else if (faltaPasta(r).length) p.push('Falta na pasta: ' + faltaPasta(r).map(k => DOC[k]).join(', '));
     if (proc(r)) p.push('Já tem processo');
     if (!p.length && !petPronta(r)) p.push('Petição ainda não foi criada');
     if (robo.estado(r) === 'revisar') p.push('Precisa revisar: o robô parou nele');

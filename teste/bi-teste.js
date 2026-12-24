@@ -180,13 +180,16 @@
     var x = pdf.length; pdf += 'xref\n0 6\n0000000000 65535 f \n' + pos.map(function(p){ return ('0000000000' + p).slice(-10) + ' 00000 n \n'; }).join('') + 'trailer<</Size 6/Root 1 0 R>>\nstartxref\n' + x + '\n%%EOF';
     return btoa(pdf);
   }
+  var trouxe = {};   // simula a pasta que recebeu o RG e o CPF
   window.fetch = function(url, op){
     var u = String(url && url.url || url), mesmo = u.charAt(0) === '/' || u.indexOf(location.origin) === 0 || !/^https?:/i.test(u);
     if (mesmo) return f0.apply(this, arguments);
     var corpo = {}; try { corpo = JSON.parse((op && op.body) || '{}'); } catch(e){}
     var resp = { ok: true, teste: true, id: 'teste-pasta', url: 'https://drive.google.com/', achou: true, dados: {}, arquivos: [], docs: [], pastaDocs: [], faltaDocs: [] };
     if (corpo.acao === 'peticao') resp.url = 'https://drive.google.com/';
-    if (corpo.acao === 'pacote') resp.arquivos = ['PETIÇÃO INICIAL.pdf', 'PROCURAÇÃO.pdf', 'DOCUMENTOS PESSOAIS.pdf'].map(function(n){ return { nome: n, base64: pdfTeste(n) }; });
+    if (corpo.acao === 'pacote') resp.arquivos = ['PETIÇÃO INICIAL.pdf', 'PROCURAÇÃO.pdf', 'DOCUMENTOS PESSOAIS.pdf'].map(function(n){ return { nome: n, tipo: /^DOC/.test(n) ? 'documentos' : /^PROC/.test(n) ? 'procuracao' : 'peticao', base64: pdfTeste(n) }; });
+    if (corpo.acao === 'arquivo' && /^RG E CPF/.test(corpo.nome || '')) trouxe[corpo.completar] = 1;
+    if (corpo.acao === 'conferirDocs' && Object.keys(trouxe).length){ resp.tem = { procuracao: true, luz: true, rg: true, cpf: true }; trouxe = {}; }
     // "fechar" (novo cliente ou renovação): cria o cliente no banco falso, como faz o campo_cadastrar do banco de verdade
     if (corpo.acao === 'fechar' && corpo.envio){
       var cid = 'campo-' + corpo.envio, ja = db.clientes.filter(function(x){ return x.id === cid; })[0];

@@ -28,7 +28,7 @@
 - Período: cada cliente tem o seu, informado por uma pessoa em "Definir período" (uma linha por cliente). A data "usar dd/mm" é só atalho (dia seguinte ao último protocolo). Período que repete dia já pedido não vale e volta para "Falta período".
 - UC e endereço em branco usam os da ação anterior (`ef`). Se o número da casa mudou, pede para conferir a UC.
 - Renovação: o período começa, no mínimo, no dia seguinte ao protocolo da última ação que cobrou um período. Se o cliente FALTOU, aquela ação não conta e o período pode ser pedido de novo.
-- 24/12: o robô está DESLIGADO (`ROBO = false` em `novo.js`) até resolver o acesso ao PROJUDI. O protocolo é feito à mão e o número é lançado um a um ou em "Lançar números em lote". Os itens abaixo valem para quando ele for ligado.
+- 24/12: o robô está DESLIGADO (`ROBO = false` em `novo.js`) até resolver o acesso ao PROJUDI. O protocolo é feito à mão e o número é lançado um a um (card do cliente) ou em "Lançar números", que lista todos a protocolar, com ou sem petição pronta. A coluna da lista abre a PASTA do cliente, não a petição. Os itens abaixo valem para quando ele for ligado.
 - Protocolar é sempre com clique ("Protocolar em massa" ou "Protocolar" na linha). O robô (`novo-robo.js`) usa as mesmas mensagens da extensão (`extensao-projudi/protocolo.js`).
 - No teste, a aba do PROJUDI é `teste/projudi-simulado.html`. Ela tem um botão para simular um problema. `?rapido=1` acelera a simulação.
 - Antes de usar de verdade: ensaio no PROJUDI (a extensão só preenche a primeira tela), `google/campo.gs` publicado (o pacote de PDFs aceita os nomes das pastas e busca RG/CPF na pasta da ação anterior).
@@ -59,3 +59,4 @@
 - Grupo novo = uma linha em `FIL` (`novo.js`). As quantidades já consideram os outros grupos marcados.
 - `bairroTxt` junta as formas de escrever o mesmo bairro (`LUGAR` e `BAIRRO`) e usa o nome da comunidade na zona rural. Sem endereço, vale o da outra ação do cliente.
 - Cobrar documentos, completar, marcar procedentes e iniciar execuções em lote valem só para a lista filtrada.
+- Apto para protocolar (regra do Thiago, 24/12): RG, CPF, procuração, talão e petição na pasta DESTA ação (`naPasta`/`faltaPasta`). Na renovação o RG e o CPF costumam estar só na pasta da ação anterior ("Pasta antiga"): o botão "Trazer" (um ou em lote, sempre com clique) copia o PDF e confere a pasta; sem PDF lá, vira "Anexar".
