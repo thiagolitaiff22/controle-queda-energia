@@ -7,15 +7,16 @@
 <title>AM Energia</title>
 <link rel="icon" href="img/icone-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="novo.css?v=7">
+<link rel="stylesheet" href="novo.css?v=8">
 </head>
 <body>
 <header class="topo">
   <div class="topo-l">
     <a class="logo" href="#cadastro" aria-label="Rodrigues Litaiff Advogados: início"></a>
+    <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
     <label class="busca">
       <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="busca" type="search" autocomplete="off" aria-label="Buscar cliente" placeholder="Buscar cliente por nome, CPF ou processo">
+      <input id="busca" type="search" autocomplete="off" aria-label="Buscar cliente" placeholder="Buscar cliente" title="Nome, CPF ou número do processo">
     </label>
     <div class="topo-b">
       <button type="button" class="btn" data-ac="todos">Todos os clientes</button>
@@ -23,7 +24,6 @@
       <button type="button" class="btn ico" data-ac="config" aria-label="Configurações"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
     </div>
   </div>
-  <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
 </header>
 <div id="robo" class="robo" role="status" hidden></div>
 <main id="tela"><p class="vazio">Carregando os clientes…</p></main>
@@ -37,6 +37,6 @@
 <script src="novo-convites.js?v=1"></script>
 <script src="novo-recorte.js?v=1"></script>
 <script src="novo-robo.js?v=1"></script>
-<script src="novo.js?v=9"></script>
+<script src="novo.js?v=10"></script>
 </body>
 </html>

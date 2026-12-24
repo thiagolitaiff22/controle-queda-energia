@@ -23,7 +23,7 @@ a{color:var(--b)}
 .btn.pri:hover{background:#333}
 .btn.ico{width:2.25rem;padding:0}
 .btn:disabled{opacity:.55;cursor:default}
-.etapas{display:flex;gap:0 0.5rem;padding:0 2rem;overflow-x:auto}
+.etapas{order:4;flex:1 0 100%;min-width:0;display:flex;gap:0 0.5rem;margin-bottom:-.75rem;overflow-x:auto}
 .etapas a{flex:1 1 8.125rem;display:flex;align-items:center;gap:0.5625rem;min-height:3rem;padding:0 0.25rem 0 2px;text-decoration:none;border-bottom:3px solid transparent;color:var(--i3);font-size:0.9688rem;font-weight:500;white-space:nowrap}
 .etapas a:hover{color:var(--ink)}
 .etapas a b{width:1.5rem;height:1.5rem;border-radius:50%;display:grid;place-items:center;font-size:0.7812rem;font-weight:600;background:var(--sf);color:var(--i2)}
@@ -190,7 +190,7 @@ textarea:focus,.cp input:focus,.cp select:focus{outline:0;border-color:var(--ink
 html{font-size:clamp(13.5px,8.1px + .41vw,19px)}
 /* telas baixas (notebook): menos altura por linha, para caber mais clientes */
 @media (min-width:901px) and (max-height:820px){
-  .topo-l{padding-top:.5rem;padding-bottom:.4rem}
+  .topo-l{padding-top:.5rem}
   .busca{height:2.4rem}
   .etapas a{min-height:2.6rem}
   main{padding-top:.8rem;gap:.65rem}
@@ -211,9 +211,22 @@ html{font-size:clamp(13.5px,8.1px + .41vw,19px)}
   textarea,.cp input,.cp select{padding-top:.4rem;padding-bottom:.4rem}
   .lista>*{min-height:2.7rem;padding-top:.3rem;padding-bottom:.3rem}
 }
+/* etapas ao lado da logo, busca afastada para a direita; em janela menor as etapas descem para a segunda linha */
+@media (min-width:1241px){
+  .topo-l{flex-wrap:nowrap;padding-top:0;padding-bottom:0;gap:1rem}
+  .logo{flex:none;width:9.75rem}
+  .etapas{order:0;flex:none;gap:0 .375rem;margin:0 1.25rem 0 0}
+  .etapas a{flex:none;gap:.4rem;min-height:3.75rem;padding:3px .4rem 0;font-size:.9062rem}
+  .etapas a b{width:1.375rem;height:1.375rem;font-size:.75rem}
+  .etapas a span{font-size:.8125rem}
+  .busca{flex:0 1 20rem;min-width:0;margin-left:auto;padding:0 .75rem;height:2.375rem}
+  .topo-b{margin-left:0;flex:none;gap:.5rem}
+  .cab h1.etp{flex:1;font-size:0}   /* a etapa aberta já está escrita ao lado da logo */
+}
+@media (min-width:1241px) and (max-height:820px){.etapas a{min-height:3.25rem}}
 /* janela média: colunas mais juntas, sem rolar para o lado */
-@media (min-width:901px) and (max-width:1180px){
-  .topo-l,.etapas{padding-left:1rem;padding-right:1rem}
+@media (min-width:901px) and (max-width:1240px){
+  .topo-l{padding-left:1rem;padding-right:1rem}
   main{padding-left:1rem;padding-right:1rem}
   table.t{min-width:0}
   .t th,.t td{padding-left:.25rem;padding-right:.25rem}
@@ -227,7 +240,7 @@ html{font-size:clamp(13.5px,8.1px + .41vw,19px)}
   .topo-l{padding:0.75rem 1rem;gap:0.75rem}.busca{order:3;flex-basis:100%;max-width:none}
   .logo{width:8.75rem;height:1.375rem}.topo-b{gap:0.375rem}
   .topo-b [data-ac=todos]{display:none}
-  .etapas{padding:0 1rem}.etapas a{flex:none;padding-right:0.625rem}
+  .etapas{padding:0 1rem;margin:0 -1rem -.75rem}.etapas a{flex:none;padding-right:0.625rem}
   main{padding:0.875rem 0.75rem 4.75rem}
   table.t{min-width:0;table-layout:auto}
   .t thead{display:none}

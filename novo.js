@@ -143,7 +143,7 @@
   function sit(r, et){
     if (et === 'cadastro'){
       const f = faltam(r);
-      return f.length ? { k: 'falta', t: 'Falta documento', c: 'a', ac: 'anexar', bt: 'Anexar', f: 'Anexar ' + f.map(docTxt).join(', ') } : { k: 'conferir', t: 'Conferir documentos', c: 'n', ac: 'conferirDocs', bt: 'Conferir', pri: 1, f: 'Conferir os documentos na pasta' };
+      return f.length ? { k: 'falta', t: 'Falta documento', c: 'a', ac: 'anexar', bt: 'Anexar', f: 'Anexar ' + f.map(docTxt).join(', ') } : { k: 'conferir', t: 'Só falta conferir', c: 'n', ac: 'conferirDocs', bt: 'Conferir', pri: 1, f: 'Conferir os documentos na pasta' };
     }
     if (et === 'protocolo'){
       if (!proc(r)){
@@ -270,7 +270,7 @@
     $('etapas').innerHTML = KS.map((k, i) => '<a href="#' + k + '"' + (v.et === k ? ' aria-current="page"' : '') + '><b>' + (i + 1) + '</b>' + ET[k].n + '<span title="Pendentes nesta etapa">' + lista(k).filter(r => !sit(r, k).fim).length + '</span></a>').join('');
     const at = $('etapas').querySelector('[aria-current]'); if (at && $('etapas').scrollWidth > $('etapas').clientWidth) $('etapas').scrollLeft = at.offsetLeft - 16;   // celular: mostra a etapa aberta
     const d = v.def, cont = k => v.base.filter(r => naAba(r, v.et, k)).length;
-    let h = '<div class="cab"><h1>' + (E.busca.trim() ? 'Busca' : d.n) + '</h1>';
+    let h = '<div class="cab"><h1' + (v.et === 'todos' ? '' : ' class="etp"') + '>' + (E.busca.trim() ? 'Busca' : d.n) + '</h1>';
     if (v.meses && v.meses.length){
       const ult = v.meses.slice(-4), anos = new Set(v.meses.map(m => m.slice(0, 4))).size > 1;
       if (v.mes !== '*' && ult.indexOf(v.mes) < 0) ult[0] = v.mes;
