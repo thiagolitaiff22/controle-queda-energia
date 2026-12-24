@@ -9,3 +9,11 @@
 - Fluxo: mudança vai para `teste` → usuário confere no site de teste → aprovado, entra no `main` (site oficial no GitHub Pages).
 - Os fictícios são gerados de uma amostra do banco SÓ com campos de situação/datas; nome, CPF, telefone, endereço, Pix,
   processo e pasta são inventados.
+
+## Sistema novo (em teste desde 24/12/2026)
+
+- O endereço de teste abre em `novo.html` (5 etapas no topo + card lateral). O sistema atual continua em `/?atual=1`.
+- Arquivos: `novo.html`, `novo.css`, `novo.js` e `novo-convites.js` (convites em PDF, copiados do `index.html`).
+- `novo.js` só funciona no site de teste (`window.QE_TESTE`). No site oficial mostra um aviso e não acessa o banco.
+- Campos novos em `clientes.data`: `listaEnviadaEm`, `confirmouEm`, `execucaoEm`, `alvaraEm`, `recebidoEm`, `valorRecebido`.
+- Antes de ir para o `main`: aprovação do Thiago, login na página nova e conferência dos campos novos no banco.

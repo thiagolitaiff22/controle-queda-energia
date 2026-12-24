@@ -1,0 +1,725 @@
+/* SISTEMA NOVO (em construção, só no site de teste).
+   5 etapas no topo (Cadastro, Protocolo, Audiência, Execução, Pagamento) e um card lateral por cliente.
+   Usa os mesmos campos do sistema atual. Campos novos em clientes.data:
+   listaEnviadaEm, confirmouEm, execucaoEm, alvaraEm, recebidoEm, valorRecebido. */
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  // trava: enquanto não for aprovado, não conversa com o banco de verdade (sem login ele nem abriria)
+  if (!window.QE_TESTE){ $('tela').innerHTML = '<p class="vazio">O sistema novo ainda está em teste. <a href="./">Abrir o sistema atual</a></p>'; return; }
+  const cfg = window.QE_CONFIG || {};
+  const SB = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true } });
+
+  /* ===== textos, datas e números ===== */
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const dig = s => String(s || '').replace(/\D/g, '');
+  const p2 = n => String(n).padStart(2, '0');
+  const iso = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+  const hoje = () => iso(new Date());
+  const agora = () => new Date().toISOString();
+  const dia = s => { s = String(s || ''); return s.length > 10 ? iso(new Date(s)) : s; };        // data com hora vira a data local
+  const br = s => { const p = dia(s).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; };
+  const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const valorDe = s => { s = String(s || '').replace(/[^\d,.]/g, ''); return Number(s.indexOf(',') >= 0 ? s.replace(/\./g, '').replace(',', '.') : s.replace(/\.(?=\d{3}(\D|$))/g, '')) || 0; };
+  const nomeP = n => String(n || '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/(^|[\s'-])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase()).replace(/\s(De|Da|Do|Dos|Das|E)(?=\s)/g, m => m.toLowerCase());
+  const cpfOk = v => { const d = dig(v); if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false; for (let t = 9; t < 11; t++){ let s = 0; for (let i = 0; i < t; i++) s += d[i] * (t + 1 - i); if ((s * 10 % 11) % 10 !== +d[t]) return false; } return true; };
+  const mCpf = v => dig(v).slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/(\d{3})(\d{1,2})$/, (m, a, b) => dig(v).length > 9 ? a + '-' + b : m);
+  const foneD = v => { let d = dig(v); if (d.length >= 12 && d.slice(0, 2) === '55') d = d.slice(2); return d.replace(/^0/, '').slice(0, 11); };
+  const mTel = v => { const d = foneD(v); if (d.length < 3) return d; const c = d.length > 10 ? 7 : 6; return '(' + d.slice(0, 2) + ') ' + d.slice(2, c) + (d.length > c ? '-' + d.slice(c) : ''); };
+  const temTel = r => foneD(r.contato).length >= 10;
+  const mProc = v => { const d = dig(v).slice(0, 20); return [d.slice(0, 7), d.slice(7, 9), d.slice(9, 13), d.slice(13, 14), d.slice(14, 16), d.slice(16)].reduce((s, p, i) => p ? s + (i ? (i === 1 ? '-' : '.') : '') + p : s, ''); };
+  const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  const mesTxt = (ym, ano) => MES[+ym.slice(5, 7) - 1] + (ano ? ' de ' + ym.slice(0, 4) : '');
+  const url = u => /^https:\/\//i.test(String(u || '')) ? String(u) : '';
+  const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+
+  /* ===== dados ===== */
+  const E = { rows: [], prosp: [], cfg: {}, eu: '', pronto: false, etapa: 'cadastro', aba: {}, mes: {}, busca: '', max: 150, card: null, acao: null, ctx: '' };
+  let porId = {}, porCpf = {};
+  function indexar(){
+    porId = {}; porCpf = {};
+    E.rows.forEach(r => { porId[r.id] = r; if (r.descartado) return; const d = dig(r.cpf); if (d.length === 11) (porCpf[d] = porCpf[d] || []).push(r); });
+  }
+  async function lerTudo(t){
+    let l = [], de = 0;
+    for (;;){
+      const q = await SB.from(t).select('*').order('id').range(de, de + 999);
+      if (q.error) throw q.error;
+      l = l.concat(q.data); if (q.data.length < 1000) return l; de += 1000;
+    }
+  }
+  const linhaDe = x => { const d = Object.assign({ id: x.id }, x.data || {}); if (d.fotoCliente){ d.temFoto = true; delete d.fotoCliente; } return d; };
+  async function gravar(id, campos){
+    campos = Object.assign({ atualizadoEm: agora() }, campos);
+    const q = await SB.rpc('atualizar_doc', { p_tabela: 'clientes', p_id: id, p_campos: campos });
+    if (q.error) throw new Error('Não foi possível salvar. Confira a internet e tente de novo.');
+    if (porId[id]) Object.assign(porId[id], campos);
+  }
+  // grava em um ou vários clientes e oferece Desfazer (volta os campos ao que eram)
+  async function salvar(lista, campos, msg){
+    lista = [].concat(lista).map(r => porId[r.id] || r);
+    const antes = [], feitos = [];
+    try {
+      for (let i = 0; i < lista.length; i += 8) await Promise.all(lista.slice(i, i + 8).map(async r => {
+        const c = typeof campos === 'function' ? campos(r) : campos, a = {};
+        Object.keys(c).forEach(k => { a[k] = r[k] === undefined ? null : r[k]; });
+        await gravar(r.id, c); antes.push([r.id, a]); feitos.push(r.id);
+      }));
+    } finally { indexar(); desenhar(); }
+    if (msg) toast(msg, async () => { for (const [id, a] of antes) await gravar(id, a); indexar(); desenhar(); toast('Desfeito.'); });
+  }
+
+  /* ===== regras ===== */
+  const proc = r => String(r.processo || '').trim();
+  const ref = r => String(r.protocolo || r.criadoEm || r.dataCadastro || '').slice(0, 10);
+  const mesmos = r => porCpf[dig(r.cpf)] || [r];
+  const novaAcao = r => dig(r.cpf).length !== 11 ? null : mesmos(r).filter(x => x.id !== r.id && (x.acaoAnteriorId === r.id || ref(x) > ref(r))).sort((a, b) => ref(b).localeCompare(ref(a)))[0] || null;
+  const anterior = r => porId[r.acaoAnteriorId] || (dig(r.cpf).length !== 11 ? null : mesmos(r).filter(x => x.id !== r.id && proc(x) && ref(x) < (ref(r) || '9')).sort((a, b) => ref(b).localeCompare(ref(a)))[0]) || null;
+  const renov = r => r.renovacao === true || !!anterior(r);
+  const curu = r => mesmos(r).some(x => norm(x.endereco).indexOf('sebastiao do curumit') >= 0);
+  const ganhou = r => r.resultado === 'parcial' || r.resultado === 'procedente';
+  const perdeu = r => r.resultado === 'improcedente' || r.resultado === 'extinto';
+  const faltou = r => r.comparecimento === 'faltou' || r.resultado === 'ausente';
+  const concl = r => r.resultado === 'aguardando' || !!r.concluso;
+  const pago = r => !!(r.repasse && r.repasse.data) || r.pagamento === 'pago';
+  const passou = r => { const h = hoje(); if (r.audData !== h) return r.audData < h; const n = new Date(); return !!r.audHora && r.audHora <= p2(n.getHours()) + ':' + p2(n.getMinutes()); };
+  const valorCli = r => Math.round((Number(r.valorCondenacao) > 0 ? Number(r.valorCondenacao) : 2000) * 50) / 100;   // metade da condenação (padrão: R$ 1.000)
+  const pixErrado = r => r.formaReceber !== 'dinheiro' && !!r.pixErrado && !!r.pixChave && String(r.pixErradoChave || '') === String(r.pixChave);
+  const terceiro = r => !!String(r.pixTitular || '').trim() && norm(r.pixTitular) !== norm(r.nome);
+  const pixCopia = r => { const c = String(r.pixChave || '').trim(); return /^[\d\s().\/+-]+$/.test(c) ? dig(c) : c; };
+  const DOC = { rg_frente: 'RG', cpf: 'CPF', procuracao: 'Procuração', luz: 'Talão de luz', cliente: 'Foto do cliente' };
+  const docTxt = k => k === 'rg_frente' || k === 'cpf' ? DOC[k] : DOC[k].toLowerCase();
+  const docsDe = r => renov(r) ? ['procuracao', 'luz'] : ['rg_frente', 'cpf', 'procuracao', 'luz'];
+  function doc(r, k){   // 'ok' | 'falta' | 'tem' (já está na ação anterior) | '?' (ninguém conferiu)
+    if (renov(r) && (k === 'rg_frente' || k === 'cpf')) return 'tem';
+    if ((r.faltaDocs || []).indexOf(k) >= 0) return 'falta';
+    if (r.docsCompletos === true || proc(r) || r.peticaoEm || (r.campoDocs || []).concat(r.pastaDocs || []).some(x => x === k || (k === 'rg_frente' && x === 'rg_verso'))) return 'ok';
+    return '?';
+  }
+  const faltam = r => docsDe(r).filter(k => doc(r, k) === 'falta');
+  const prosp = r => (E.prosp.filter(p => p.id === r.responsavelId)[0] || {}).nome || '';
+  const MEIO = { whatsapp: 'WhatsApp', convite: 'Convite', prospectador: 'Prospectador' };
+  const avisado = r => r.situacao === 'avisado' || r.avisado === true;
+
+  // onde a ação está (Execução e Pagamento correm juntos depois da procedência)
+  function em(r, et){
+    if (r.descartado) return false;
+    if (et === 'cadastro') return !proc(r) && !r.peticaoEm;
+    if (et === 'protocolo') return (!proc(r) && !!r.peticaoEm) || (!!proc(r) && !r.audData && !r.resultado);
+    if (et === 'audiencia') return !!proc(r) && !!r.audData;
+    return ganhou(r);
+  }
+  const etapaDe = r => ganhou(r) ? (E.ctx === 'execucao' || pago(r) ? 'execucao' : 'pagamento') : ['cadastro', 'protocolo', 'audiencia'].filter(e => em(r, e))[0] || 'cadastro';
+  // situação dentro da etapa: k (aba), t (etiqueta), c (cor), ac/bt (próxima ação), pri (botão preto), f (frase do próximo passo), fim (não conta como pendência)
+  function sit(r, et){
+    if (et === 'cadastro'){
+      const f = faltam(r);
+      return f.length ? { k: 'falta', t: 'Falta documento', c: 'a', ac: 'anexar', bt: 'Anexar', f: 'Anexar ' + f.map(docTxt).join(', ') } : { k: 'pronto', t: 'Pronto', c: 'g', ac: 'conferir', bt: 'Conferir', pri: 1, f: 'Conferir e gerar a petição' };
+    }
+    if (et === 'protocolo'){
+      if (!proc(r)) return { k: 'protocolar', t: 'Falta protocolar', c: 'a', ac: 'numero', bt: 'Lançar número', pri: 1, f: 'Protocolar e lançar o número' };
+      return r.listaEnviadaEm ? { k: 'espera', t: 'Esperando a pauta', c: 'b', ac: 'pautar', bt: 'Lançar pauta', f: 'Esperar a secretaria marcar a audiência' } : { k: 'parado', t: 'Parado', c: 'n', ac: 'pautar', bt: 'Lançar pauta', f: 'Mandar na lista para a secretaria' };
+    }
+    if (et === 'audiencia'){
+      if (ganhou(r)) return { k: 'proc', t: 'Procedente', c: 'g', fim: 1 };
+      if (perdeu(r)) return { k: 'improc', t: 'Improcedente', c: 'r', fim: 1, f: 'Ação encerrada' };
+      if (faltou(r)) return novaAcao(r) ? { k: 'faltou', t: 'Faltou', c: 'r', fim: 1, f: 'Já entrou com nova ação' } : { k: 'faltou', t: 'Faltou', c: 'r', ac: 'nova', bt: 'Nova ação', f: 'Entrar com nova ação' };
+      if (concl(r)) return { k: 'conc', t: 'Conclusos', c: 'b', ac: 'resultado', bt: 'Sentença', f: 'Lançar a sentença quando sair' };
+      if (passou(r)) return { k: 'lancar', t: 'Falta lançar', c: 'a', ac: 'resultado', bt: 'Lançar', pri: 1, f: 'Lançar o resultado da audiência' };
+      return avisado(r) ? { k: 'marcada', t: 'Marcada', c: 'b', f: 'Esperar a audiência de ' + br(r.audData) } : { k: 'marcada', t: 'Falta avisar', c: 'a', ac: 'avisar', bt: 'Avisar', pri: 1, f: 'Avisar o cliente da audiência' };
+    }
+    if (et === 'execucao'){
+      if (r.recebidoEm) return { k: 'rec', t: 'Recebido', c: 'g', fim: 1 };
+      if (r.alvaraEm) return { k: 'alv', t: 'Alvará expedido', c: 'b', ac: 'recebido', bt: 'Recebido', f: 'Conferir se o dinheiro caiu' };
+      if (r.execucaoEm) return { k: 'amb', t: 'Esperando a Âmbar', c: 'n', ac: 'alvara', bt: 'Alvará saiu', f: 'Esperar o alvará' };
+      return { k: 'nao', t: 'Não iniciada', c: 'a', ac: 'executar', bt: 'Iniciar', pri: 1, f: 'Iniciar a execução' };
+    }
+    if (pago(r)) return { k: 'pago', t: 'Pago', c: 'g', fim: 1 };
+    const n = novaAcao(r);
+    if (!n) return r.naoRenova ? { k: 'pagar', o: 5, t: 'Não quis renovar', c: 'r', ac: 'renovar', bt: 'Renovar', f: 'Cliente não quis renovar' } : { k: 'pagar', o: 4, t: 'Não renovou', c: 'n', ac: 'renovar', bt: 'Renovar', f: 'Renovar para poder pagar' };
+    if (doc(n, 'luz') !== 'ok') return { k: 'pagar', o: 3, t: 'Falta talão', c: 'a', ac: 'anexarNova', bt: 'Anexar', f: 'Anexar o talão de luz da renovação' };
+    if (pixErrado(r)) return { k: 'pagar', o: 1, t: 'Pix errado', c: 'r', ac: 'pix', bt: 'Corrigir Pix', f: 'Corrigir a chave Pix' };
+    if (r.formaReceber !== 'dinheiro' && !r.pixChave) return { k: 'pagar', o: 2, t: 'Falta o Pix', c: 'a', ac: 'pix', bt: 'Informar Pix', f: 'Informar o Pix ou dinheiro' };
+    return { k: 'pagar', o: 0, t: 'Pagar', c: 'b', ac: 'pagar', bt: 'Pago', pri: 1, f: 'Pagar ' + brl(valorCli(r)) + ' ao cliente' };
+  }
+  // próximo passo do card: o da etapa aberta; se ela já terminou, o da outra que corre junto
+  function proximo(r){
+    const l = ganhou(r) ? (E.ctx === 'execucao' ? ['execucao', 'pagamento'] : ['pagamento', 'execucao']) : [etapaDe(r)];
+    return l.map(e => sit(r, e)).filter(s => !s.fim)[0] || Object.assign({ fim: 1 }, sit(r, l[0]));
+  }
+
+  /* ===== etapas (listas) ===== */
+  const chip = (t, c) => '<span class="chip ' + (c || '') + '">' + (c === 'g' ? '✓ ' : '') + esc(t) + '</span>';
+  const DS = { ok: ['OK', 'g'], falta: ['Falta', 'a'], tem: ['Já temos', ''], '?': ['Conferir', ''] };
+  const docCol = (t, w, f) => ({ t, w, x: r => DS[f(r)][0], h: r => chip(...DS[f(r)]) });
+  const col = (t, w, x) => ({ t, w, x });
+  const simNao = (t, w, f, nao, cor) => ({ t, w, x: r => f(r) == null ? '' : f(r) ? 'Sim' : nao, h: r => f(r) == null ? '' : f(r) ? chip('Sim', 'g') : chip(nao, cor) });
+  const cTel = w => ({ t: 'Telefone', w, x: r => temTel(r) ? mTel(r.contato) : 'Sem número', h: r => temTel(r) ? esc(mTel(r.contato)) : chip('Sem número', 'r') });
+  const cSit = (et, w) => ({ t: 'Situação', w, sit: 1, x: r => sit(r, et).t, h: r => { const s = sit(r, et); return chip(s.t, s.c); } });
+  const porNome = (a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt');
+  const ET = {
+    cadastro: { n: 'Cadastro', sub: r => r.cpf,
+      cols: [cTel(13), col('Tipo', 10, r => renov(r) ? 'Renovação' : 'Novo'), docCol('RG e CPF', 9, r => { const a = [doc(r, 'rg_frente'), doc(r, 'cpf')]; return a.indexOf('falta') >= 0 ? 'falta' : a.indexOf('?') >= 0 ? '?' : a[0]; }), docCol('Procuração', 10, r => doc(r, 'procuracao')), docCol('Talão de luz', 10, r => doc(r, 'luz')), cSit('cadastro', 13)],
+      abas: [['', 'Todos'], ['falta', 'Falta documento'], ['pronto', 'Prontos para conferir']],
+      ord: (a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')) },
+    protocolo: { n: 'Protocolo', sub: r => proc(r) || r.cpf,
+      cols: [{ t: 'Petição', w: 8, x: r => r.peticaoEm || proc(r) ? 'Pronta' : '', h: r => r.peticaoEm || proc(r) ? chip('Pronta', 'g') : '' }, col('Protocolado em', 11, r => br(r.protocolo)), col('Lista enviada', 11, r => br(r.listaEnviadaEm)), col('Endereço', 18, r => endSep(r.endereco).bai || r.endereco || ''), cSit('protocolo', 14)],
+      abas: [['', 'Todos'], ['protocolar', 'Falta protocolar'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']],
+      topo: [['pauta', 'Lançar pauta recebida'], ['listaSec', 'Gerar lista para a secretaria', 1]],
+      ord: (a, b) => (proc(a) ? 1 : 0) - (proc(b) ? 1 : 0) || String(a.protocolo || '').localeCompare(String(b.protocolo || '')) || porNome(a, b) },
+    audiencia: { n: 'Audiência', mes: 1, sub: r => proc(r),
+      cols: [cTel(13), col('Dia', 9, r => br(r.audData)), col('Hora', 6, r => r.audHora || ''), { t: 'Avisado por', w: 11, x: r => avisado(r) ? MEIO[r.meioAviso] || 'Avisado' : '', h: r => avisado(r) ? chip(MEIO[r.meioAviso] || 'Avisado', 'g') : '' }, simNao('Confirmou', 11, r => r.confirmouEm ? true : avisado(r) && !passou(r) ? false : null, 'Não respondeu', 'a'), Object.assign(cSit('audiencia', 11), { t: 'Resultado' })],
+      abas: [['', 'Todos'], ['marcada', 'Marcadas'], ['lancar', 'Falta lançar'], ['conc', 'Conclusos'], ['faltou', 'Faltaram'], ['proc', 'Procedentes'], ['improc', 'Improcedentes']], some: ['marcada', 'improc'],
+      topo: [['convites', 'Imprimir convites'], ['avisarLote', 'Avisar no WhatsApp', 1]], lote: ['lancar', 'loteProc', 'Marcar todos como procedentes'],
+      ord: (a, b) => (sit(a, 'audiencia').fim || 0) - (sit(b, 'audiencia').fim || 0) || String(a.audData + (a.audHora || '')).localeCompare(b.audData + (b.audHora || '')) || porNome(a, b) },
+    execucao: { n: 'Execução', mes: 1, sub: r => proc(r),
+      cols: [col('Audiência', 9, r => br(r.audData)), col('Execução iniciada', 12, r => br(r.execucaoEm)), col('Alvará expedido', 12, r => br(r.alvaraEm)), col('Recebido em', 10, r => br(r.recebidoEm)), col('Valor recebido', 11, r => r.valorRecebido ? brl(r.valorRecebido) : ''), cSit('execucao', 14)],
+      abas: [['', 'Todos'], ['nao', 'Não iniciadas'], ['amb', 'Esperando a Âmbar'], ['alv', 'Alvará expedido'], ['rec', 'Recebidos']],
+      lote: ['nao', 'loteExec', 'Iniciar todas'],
+      ord: (a, b) => (sit(a, 'execucao').fim || 0) - (sit(b, 'execucao').fim || 0) || porNome(a, b) },
+    pagamento: { n: 'Pagamento', mes: 1, sub: r => proc(r),
+      cols: [col('Audiência', 9, r => br(r.audData)), simNao('Renovou', 8, r => !!novaAcao(r), 'Não', ''), { t: 'Talão de luz', w: 9, x: r => novaAcao(r) ? DS[doc(novaAcao(r), 'luz')][0] : '', h: r => novaAcao(r) ? chip(...DS[doc(novaAcao(r), 'luz')]) : '' }, col('Forma', 8, r => pago(r) && r.repasse ? (r.repasse.forma === 'dinheiro' ? 'Dinheiro' : 'Pix') : r.formaReceber === 'dinheiro' ? 'Dinheiro' : r.pixChave ? 'Pix' : ''),
+        { t: 'Chave Pix', w: 15, x: r => r.formaReceber === 'dinheiro' ? '' : r.pixChave || '', h: r => r.formaReceber === 'dinheiro' || !r.pixChave ? '' : '<button type="button" class="lk" data-ac="copiar" data-v="' + esc(pixCopia(r)) + '" title="Copiar a chave' + (terceiro(r) ? ' · no nome de ' + esc(r.pixTitular) : '') + '">' + esc(r.pixChave) + '</button>' },
+        col('Valor', 9, r => brl(r.repasse && r.repasse.valor || valorCli(r))), col('Pago em', 9, r => pago(r) ? br(r.repasse && r.repasse.data) : ''), cSit('pagamento', 13)],
+      abas: [['pagar', 'A pagar'], ['pago', 'Pagos'], ['', 'Todos']],
+      ord: (a, b) => (sit(a, 'pagamento').o ?? 9) - (sit(b, 'pagamento').o ?? 9) || porNome(a, b) }
+  };
+  const KS = Object.keys(ET);
+  const TODOS = { n: 'Todos os clientes', sub: r => r.cpf, ord: porNome, abas: [],
+    cols: [cTel(13), { t: 'Bairro', w: 17, x: r => endSep(r.endereco).bai || r.endereco || '' }, { t: 'Ações', w: 32, sit: 1, x: r => mesmos(r).length + ': ' + sit(r, etapaDe(r)).t, h: r => ordAcoes(r).slice(0, 3).map(x => { const s = proximo(x); return chip(ET[etapaDe(x)].n + (s.fim ? '' : ': ' + s.t), s.fim ? 'g' : s.c); }).join('') }, { t: 'Prospectador', w: 14, x: prosp }] };
+  const ordAcoes = r => mesmos(r).slice().sort((a, b) => ref(b).localeCompare(ref(a)) || String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')));   // a mais nova primeiro
+
+  function lista(et){ return E.rows.filter(r => em(r, et)); }
+  function meses(l){ return Array.from(new Set(l.map(r => String(r.audData || '').slice(0, 7)).filter(Boolean))).sort(); }
+  function visao(){   // o que está na tela: etapa, linhas do mês, aba e linhas filtradas
+    const b = norm(E.busca), bd = dig(E.busca);
+    if (b || E.etapa === 'todos'){
+      const visto = {}, l = [];
+      E.rows.forEach(r => {
+        if (r.descartado) return;
+        if (b && norm(r.nome).indexOf(b) < 0 && !(bd.length >= 3 && (dig(r.cpf).indexOf(bd) >= 0 || dig(proc(r)).indexOf(bd) >= 0))) return;
+        const k = dig(r.cpf).length === 11 ? dig(r.cpf) : r.id; if (visto[k]) return; visto[k] = 1; l.push(ordAcoes(r)[0] || r);
+      });
+      return { et: 'todos', def: TODOS, base: l, aba: '', linhas: l.sort(porNome) };
+    }
+    const et = E.etapa, def = ET[et]; let base = lista(et), ms = [], mes = '';
+    if (def.mes){
+      ms = meses(base); mes = E.mes[et];
+      if (ms.indexOf(mes) < 0) mes = ms.slice().reverse().filter(m => base.some(r => r.audData.slice(0, 7) === m && !sit(r, et).fim))[0] || ms[ms.length - 1] || '';
+      E.mes[et] = mes;   // não pula de mês sozinho quando a última pendência termina
+      base = base.filter(r => String(r.audData || '').slice(0, 7) === mes);
+    }
+    const aba = E.aba[et] == null ? def.abas[0][0] : E.aba[et];
+    return { et, def, base, meses: ms, mes, aba, linhas: base.filter(r => !aba || sit(r, et).k === aba).sort(def.ord) };
+  }
+
+  /* ===== desenho ===== */
+  function desenhar(){
+    if (!E.pronto) return;
+    const v = visao(); V = v;
+    $('etapas').innerHTML = KS.map((k, i) => '<a href="#' + k + '"' + (v.et === k ? ' aria-current="page"' : '') + '><b>' + (i + 1) + '</b>' + ET[k].n + '<span title="Pendentes nesta etapa">' + lista(k).filter(r => !sit(r, k).fim).length + '</span></a>').join('');
+    const d = v.def, cont = k => k ? v.base.filter(r => sit(r, v.et).k === k).length : v.base.length;
+    let h = '<div class="cab"><h1>' + (E.busca.trim() ? 'Busca' : d.n) + '</h1>';
+    if (v.meses && v.meses.length){
+      const ult = v.meses.slice(-4), anos = new Set(v.meses.map(m => m.slice(0, 4))).size > 1;
+      if (ult.indexOf(v.mes) < 0) ult[0] = v.mes;
+      h += '<div class="meses" role="group" aria-label="Mês da audiência">' + ult.map(m => '<button type="button" data-ac="mes" data-v="' + m + '" aria-pressed="' + (m === v.mes) + '">' + mesTxt(m, anos) + '</button>').join('') + '</div>';
+      if (v.meses.length > 4) h += '<select class="btn" id="mes-sel" aria-label="Outro mês">' + v.meses.slice().reverse().map(m => '<option value="' + m + '"' + (m === v.mes ? ' selected' : '') + '>' + mesTxt(m, 1) + '</option>').join('') + '</select>';
+    }
+    h += (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('') + '<button type="button" class="btn" data-ac="excel">Exportar Excel</button></div><section class="quadro">';
+    if (d.abas.length){
+      h += '<div class="abas" role="group" aria-label="Situação">' + d.abas.filter(a => (d.some || []).indexOf(a[0]) < 0 || cont(a[0]) || v.aba === a[0]).map(a => '<button type="button" data-ac="aba" data-v="' + a[0] + '" aria-pressed="' + (v.aba === a[0]) + '">' + a[1] + ' <span>' + cont(a[0]) + '</span></button>').join('');
+      if (d.lote && v.aba === d.lote[0] && v.linhas.length > 1) h += '<button type="button" class="btn lote" data-ac="' + d.lote[1] + '">' + d.lote[2] + '</button>';
+      h += '</div>';
+    }
+    if (!v.linhas.length) h += '<p class="vazio">' + (E.busca.trim() ? 'Nenhum cliente encontrado com "' + esc(E.busca.trim()) + '".' : 'Nenhum cliente nesta situação.') + '</p>';
+    else {
+      const cs = d.cols, tot = 26 + 14 + cs.reduce((s, c) => s + c.w, 0), w = n => ' style="width:' + (n * 100 / tot).toFixed(2) + '%"';
+      h += '<div class="rolar"><table class="t"><thead><tr><th scope="col"' + w(26) + '>Cliente</th>' + cs.map(c => '<th scope="col"' + w(c.w) + '>' + c.t + '</th>').join('') + '<th scope="col"' + w(14) + ' aria-label="Próxima ação"></th></tr></thead><tbody>' +
+        v.linhas.slice(0, E.max).map(r => {
+          const s = v.et === 'todos' ? {} : sit(r, v.et), p = String(r.nome || '?').trim().split(/\s+/);
+          return '<tr data-id="' + esc(r.id) + '"><th scope="row"><button type="button" class="cli" data-ac="abrir" title="' + esc(r.nome) + '"><i aria-hidden="true">' + esc(p[0][0] + (p.length > 1 ? p[p.length - 1][0] : '')) + '</i><span><b' + (curu(r) ? ' class="curu"' : '') + '>' + esc(r.nome) + '</b><small>' + esc(d.sub(r) || 'Sem CPF') + '</small></span></button></th>' +
+            cs.map(c => { const x = c.h ? c.h(r) : esc(c.x(r)); return '<td' + (c.sit ? ' class="sit"' : c.h ? '' : ' title="' + x + '"') + '>' + (x || '<span class="nada">–</span>') + '</td>'; }).join('') +
+            '<td><button type="button" class="btn' + (s.pri ? ' pri' : '') + '" data-ac="' + (s.ac || 'abrir') + '">' + (s.bt || 'Ver') + '</button></td></tr>';
+        }).join('') + '</tbody></table></div>' + (v.linhas.length > E.max ? '<button type="button" class="btn mais" data-ac="mais">Mostrar mais (' + (v.linhas.length - E.max) + ')</button>' : '');
+    }
+    const rolagem = document.querySelector('.rolar'), x = rolagem ? rolagem.scrollLeft : 0;
+    $('tela').innerHTML = h + '</section>';
+    if (x && document.querySelector('.rolar')) document.querySelector('.rolar').scrollLeft = x;
+    pintarCard();
+  }
+  let V = null;
+
+  /* ===== card lateral ===== */
+  const X = '<button type="button" class="x" data-ac="fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>';
+  const fotos = {};
+  let focoAntes = null;
+  function abrirCard(id){
+    const r = porId[id]; if (!r) return;
+    if (!E.card) focoAntes = id;
+    E.card = r.id; E.ctx = V && V.et !== 'todos' ? V.et : '';
+    pintarCard(true); $('card').scrollTop = 0; $('card').focus({ preventScroll: true });
+    mesmos(r).filter(x => x.temFoto && !(x.id in fotos)).forEach(async x => {
+      fotos[x.id] = '';
+      const q = await SB.from('clientes').select('foto:data->>fotoCliente').eq('id', x.id).maybeSingle();
+      const f = q.data && q.data.foto; if (/^data:image\/(jpeg|png);base64,/.test(f || '')){ fotos[x.id] = f; pintarCard(); }
+    });
+  }
+  function fecharCard(){
+    guardarObs(); E.card = null; $('card').hidden = $('veu').hidden = true;
+    const b = focoAntes && document.querySelector('tr[data-id="' + CSS.escape(focoAntes) + '"] .cli'); if (b) b.focus({ preventScroll: true });
+  }
+  async function guardarObs(){
+    const t = $('obs'); if (!t) return; const r = porId[t.dataset.id];
+    if (r && t.value.trim() !== String(r.obs || '').trim()) try { await gravar(r.id, { obs: t.value.trim() }); toast('Observação salva.'); } catch(e){ toast(e.message); }
+  }
+  const li = (a, b, c) => '<div class="li"><span>' + a + '</span><div>' + b + '</div>' + (c || '') + '</div>';
+  const lk = (t, ac, r, c, x) => '<button type="button" class="lk' + (c ? ' ' + c : '') + '" data-ac="' + ac + '" data-id="' + esc(r.id) + '"' + (x || '') + '>' + t + '</button>';
+  const lkUrl = (t, u) => url(u) ? '<a class="lk" target="_blank" rel="noopener" href="' + esc(url(u)) + '">' + t + '</a>' : '';
+  function trilha(r){
+    const at = etapaDe(r), ix = KS.indexOf(at);
+    const d = { cadastro: br(r.criadoEm).slice(0, 5), protocolo: br(r.protocolo).slice(0, 5), audiencia: br(r.audData).slice(0, 5), execucao: ganhou(r) ? (r.recebidoEm ? 'Recebido' : r.alvaraEm ? 'Alvará' : r.execucaoEm ? br(r.execucaoEm).slice(0, 5) : 'Não iniciada') : '', pagamento: pago(r) ? 'Pago ' + br(r.repasse && r.repasse.data).slice(0, 5) : ganhou(r) ? 'A pagar' : '' };
+    return '<ol class="trilha" aria-label="Etapas da ação">' + KS.map((k, i) => {
+      const ok = k === 'execucao' ? !!r.recebidoEm : k === 'pagamento' ? pago(r) : i < ix;
+      return '<li class="' + (ok ? 'ok' : i === ix ? 'on' : '') + '"' + (i === ix ? ' aria-current="step"' : '') + '>' + ET[k].n + '<small>' + (d[k] || '–') + '</small></li>';
+    }).join('') + '</ol>';
+  }
+  function historico(r){
+    const h = [], ad = (d, t) => { if (d) h.push([dia(d), t]); };
+    ad(r.criadoEm, (renov(r) ? 'Renovação cadastrada' : 'Cliente cadastrado') + (r.origem === 'campo' ? ' pelo app' : ''));
+    ad(r.peticaoEm, 'Petição pronta'); ad(r.protocolo, 'Protocolado'); ad(r.listaEnviadaEm, 'Enviado na lista para a secretaria');
+    if (avisado(r)) ad(r.avisadoEm, 'Avisado' + (MEIO[r.meioAviso] ? ' por ' + MEIO[r.meioAviso] : ''));
+    ad(r.confirmouEm, 'Confirmou que vai');
+    if (r.audData && passou(r)) ad(r.audData, 'Audiência' + (sit(r, 'audiencia').k === 'lancar' ? '' : ': ' + sit(r, 'audiencia').t.toLowerCase()));
+    ad(r.execucaoEm, 'Execução iniciada'); ad(r.alvaraEm, 'Alvará expedido'); ad(r.recebidoEm, 'Recebido ' + (r.valorRecebido ? brl(r.valorRecebido) : ''));
+    if (r.repasse && r.repasse.data) ad(r.repasse.data, 'Pago ' + brl(r.repasse.valor) + (r.repasse.forma === 'dinheiro' ? ' em dinheiro' : ' no Pix'));
+    if (r.naoRenova) ad(r.naoRenovaEm, 'Não quis renovar' + (r.naoRenovaMotivo ? ': ' + r.naoRenovaMotivo : ''));
+    return h.reverse().sort((a, b) => b[0].localeCompare(a[0]));
+  }
+  function pintarCard(novo){
+    const c = $('card'); if (!E.card) return;
+    const r = porId[E.card]; if (!r){ E.card = null; c.hidden = $('veu').hidden = true; return; }
+    if (!novo && document.activeElement === $('obs')) return;   // não apaga o que está sendo digitado
+    const ac = ordAcoes(r), f = mesmos(r).map(x => fotos[x.id]).filter(Boolean)[0], s = proximo(r), et = etapaDe(r), pasta = url(r.pastaUrl);
+    let h = '<div class="cc"><div class="foto">' + (f ? '<img alt="Foto do cliente" src="' + f + '">' : '<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="31" r="15"/><path d="M10 84c0-22 13-33 30-33s30 11 30 33z"/></svg>') + '</div><div><h2' + (curu(r) ? ' class="curu"' : '') + '>' + esc(r.nome) + '</h2><p>' + esc(r.cpf || 'Sem CPF') + ' · ' + (temTel(r) ? esc(mTel(r.contato)) : 'Sem número') + '</p></div>' + X + '</div>';
+    h += '<div class="linha-b">' + (temTel(r) ? '<button type="button" class="btn" data-ac="conversar" data-id="' + esc(r.id) + '">WhatsApp</button>' : '') + (pasta ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(pasta) + '">Pasta no Drive</a>' : '') + '<button type="button" class="btn" data-ac="editar" data-id="' + esc(r.id) + '">Editar</button></div>';
+    h += '<nav class="acoes" aria-label="Ações do cliente">' + ac.map((x, i) => { const p = proximo(x); return '<button type="button" data-ac="trocar" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === r.id) + '">' + (ac.length - i) + 'ª ação' + chip(ET[etapaDe(x)].n, p.fim ? 'g' : p.c) + '</button>'; }).join('') + '</nav>' + trilha(r);
+    h += '<div class="prox"><div><small>' + (s.fim ? 'Situação' : 'Próximo passo') + '</small><b>' + esc(s.f || (ganhou(r) ? 'Tudo concluído' : s.t)) + '</b></div>' + (s.ac ? '<button type="button" data-ac="' + s.ac + '" data-id="' + esc(r.id) + '">' + s.bt + '</button>' : '') + '</div>';
+    if (et === 'cadastro' || (et === 'protocolo' && !proc(r))){
+      const ds = ['rg_frente', 'cpf', 'procuracao', 'luz'];
+      h += '<section><h3>Documentos</h3>' + ds.map(k => li(DOC[k], chip(...DS[doc(r, k)]), doc(r, k) === 'falta' || doc(r, k) === '?' ? lk('Anexar', 'arquivo', r, '', ' data-k="' + k + '"') : lkUrl('Ver', (doc(r, k) === 'tem' && anterior(r) || r).pastaUrl))).join('') + (r.peticaoEm ? li('Petição', chip('Pronta', 'g'), lkUrl('Abrir', r.peticaoUrl)) : '') + '</section>';
+    }
+    if (proc(r)){
+      h += '<section><h3>Processo</h3>' + li('Número', esc(proc(r)), lk('Copiar', 'copiar', r, '', ' data-v="' + esc(proc(r)) + '"')) + li('Protocolo', esc(br(r.protocolo)) || '–') +
+        li('Audiência', r.audData ? esc(br(r.audData) + (r.audHora ? ', ' + r.audHora : '')) : 'Ainda não marcada', ganhou(r) ? '' : lk(r.audData ? 'Alterar' : 'Lançar', 'pautar', r));
+      if (r.audData){
+        if (!passou(r) || avisado(r)) h += li('Aviso', avisado(r) ? chip(MEIO[r.meioAviso] || 'Avisado', 'g') : chip('Falta avisar', 'a'), passou(r) ? '' : lk(avisado(r) ? 'Avisar de novo' : 'Avisar', 'avisar', r));
+        if (!passou(r) && avisado(r)) h += li('Confirmou', r.confirmouEm ? chip('Sim', 'g') : chip('Não respondeu', 'a'), lk(r.confirmouEm ? 'Desmarcar' : 'Marcar que confirmou', 'confirmou', r));
+        const a = sit(r, 'audiencia'); if (a.k !== 'marcada') h += li('Resultado', chip(a.t, a.c), lk(a.k === 'lancar' ? 'Lançar' : 'Alterar', 'resultado', r));
+      }
+      h += '</section>';
+    }
+    if (ganhou(r)){
+      const p = sit(r, 'pagamento'), e = sit(r, 'execucao'), din = r.formaReceber === 'dinheiro';
+      h += '<section><h3>Dinheiro</h3>' + li('Cliente', pago(r) ? chip('Recebeu ' + brl(r.repasse && r.repasse.valor || valorCli(r)), 'g') : chip(p.t, p.c), !pago(r) && s !== p && p.ac && p.ac !== s.ac ? lk(p.bt, p.ac, r) : '');
+      if (!pago(r)) h += li('Recebe por', din ? 'Dinheiro' : r.pixChave ? esc(r.pixChave) + (terceiro(r) ? '<br><small>no nome de ' + esc(r.pixTitular) + '</small>' : '') : 'Não informado', lk(din || r.pixChave ? 'Alterar' : 'Informar', 'pix', r)) + (!din && r.pixChave && !pixErrado(r) ? li('', '', lk('Marcar Pix como errado', 'pixErrado', r, 'r')) : '') + (!novaAcao(r) ? li('Renovação', r.naoRenova ? 'Não quis' + (r.naoRenovaMotivo ? ': ' + esc(r.naoRenovaMotivo) : '') : 'Ainda não renovou', r.naoRenova ? lk('Desfazer', 'renovaSim', r) : lk('Não quis renovar', 'naoQuis', r)) : '');
+      h += li('Execução', chip(e.t, e.c), e.ac && e.ac !== s.ac ? lk(e.bt, e.ac, r) : '') + (r.recebidoEm ? li('Escritório', 'Recebeu ' + brl(r.valorRecebido)) : '') + '</section>';
+    }
+    const en = [r.endereco && li('Endereço', esc(r.endereco)), r.uc && li('UC', esc(r.uc)), prosp(r) && li('Prospectador', esc(prosp(r)))].filter(Boolean).join('');
+    if (en) h += '<section><h3>Dados</h3>' + en + '</section>';
+    h += '<section><h3>Histórico</h3><dl class="hist">' + historico(r).map(x => '<dt>' + br(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl></section><section><h3><label for="obs">Observação</label></h3><textarea id="obs" data-id="' + esc(r.id) + '" placeholder="Escreva algo sobre este cliente">' + esc(r.obs || '') + '</textarea></section>';
+    c.innerHTML = h; c.hidden = $('veu').hidden = false;
+  }
+
+  /* ===== avisos e janelas ===== */
+  let toastT = 0, desfaz = null;
+  function toast(t, volta){
+    clearTimeout(toastT); desfaz = volta || null;
+    $('toast').innerHTML = '<span>' + esc(t) + '</span>' + (volta ? '<button type="button" data-ac="desfazer">Desfazer</button>' : '');
+    $('toast').hidden = false; toastT = setTimeout(() => { $('toast').hidden = true; }, volta ? 9000 : 4500);
+  }
+  // janela única: fn(form) devolve/lança; Error vira a mensagem vermelha no rodapé
+  function janela(o){
+    const d = $('dlg'); d.className = 'dlg' + (o.g ? ' g' : '');
+    d.innerHTML = '<form novalidate><header><div><h2 id="dlg-t">' + esc(o.t) + '</h2>' + (o.s ? '<p>' + esc(o.s) + '</p>' : '') + '</div>' + X.replace('data-ac="fechar"', 'data-ac="fecharDlg"') + '</header><div class="corpo">' + o.c + '</div><footer><p class="erro" role="alert"></p>' + (o.extra || '') + '<button type="button" class="btn" data-ac="fecharDlg">' + (o.ok ? 'Cancelar' : 'Fechar') + '</button>' + (o.ok ? '<button type="submit" class="btn pri">' + o.ok + '</button>' : '') + '</footer></form>';
+    const f = d.querySelector('form'), er = f.querySelector('.erro');
+    f.addEventListener('submit', async e => {
+      e.preventDefault(); const b = f.querySelector('[type=submit]'); if (!b || b.disabled) return;
+      const t = b.textContent; b.disabled = true; er.textContent = '';
+      try { b.textContent = 'Salvando…'; if (await o.fn(f, m => { b.textContent = m; }) !== false) d.close(); }
+      catch(x){ er.textContent = x.message || String(x); if (x.campo && f.elements[x.campo]) f.elements[x.campo].focus(); }
+      b.disabled = false; b.textContent = t;
+    });
+    f.addEventListener('input', e => {
+      const m = { cpf: mCpf, tel: mTel, processo: mProc }[e.target.dataset.m]; if (m && e.target.selectionStart === e.target.value.length) e.target.value = m(e.target.value);
+      if (o.muda) o.muda(f, e.target);
+    });
+    if (!d.open) d.showModal();
+    if (o.muda) o.muda(f, null);
+    const p = f.querySelector('.corpo input:not([type=radio]):not([type=checkbox]):not([type=file]),.corpo textarea'); if (p && !p.value) p.focus();
+    return f;
+  }
+  const falha = (m, campo) => { const e = new Error(m); e.campo = campo; throw e; };
+  const cp = (t, nome, v, o) => { o = o || {}; return '<label class="cp ' + (o.w || '') + '"><span>' + t + '</span><input name="' + nome + '" value="' + esc(v || '') + '" type="' + (o.tipo || 'text') + '" autocomplete="off"' + (o.m ? ' data-m="' + o.m + '" inputmode="numeric"' : '') + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + (o.x || '') + '>' + (o.d ? '<small>' + o.d + '</small>' : '') + '</label>'; };
+  const ops = (nome, l, v) => '<div class="op" role="radiogroup">' + l.map(o => '<label><input type="radio" name="' + nome + '" value="' + o[0] + '"' + (o[0] === v ? ' checked' : '') + '>' + o[1] + '</label>').join('') + '</div>';
+  const val = (f, n) => { const e = f.elements[n]; return e ? String(e.value || '').trim() : ''; };
+  const confirmar = (t, c, ok) => new Promise(res => { let sim = false; janela({ t, c: '<p style="margin:0">' + c + '</p>', ok, fn: () => { sim = true; } }); $('dlg').addEventListener('close', () => res(sim), { once: true }); });
+
+  /* endereço em 3 campos + cidade fixa */
+  const FIM = 'Alvarães/AM, CEP 69475-000';
+  function endSep(v){
+    const p = String(v || '').split(/\s*,\s*/).filter(x => x && !/^alvar(a|ã)es|^cep|^am$|69475/i.test(x)), i = p.findIndex(x => /^(n[º°o]?\.?\s*)?(\d+[a-z]?|s\s*\/?\s*n)\.?$/i.test(x));
+    if (!p.length) return { log: '', num: '', bai: '' };
+    return i > 0 ? { log: p.slice(0, i).join(', '), num: p[i], bai: p.slice(i + 1).join(', ') } : { log: p[0], num: '', bai: p.slice(1).join(', ') };
+  }
+  const endHtml = v => { const e = endSep(v); return cp('Logradouro', 'log', e.log, { w: 'c4', ph: 'Rua, avenida, comunidade' }) + cp('Número', 'num', e.num, { w: 'c2', ph: '123 ou S/N' }) + cp('Bairro', 'bai', e.bai, { w: 'c6', d: FIM }); };
+  function endLer(f, obrig){
+    const l = val(f, 'log'), n = val(f, 'num'), b = val(f, 'bai');
+    if (!l && !n && !b && !obrig) return '';
+    if (!l) falha('Preencha o logradouro.', 'log'); if (!n) falha('Preencha o número (sem número, escreva S/N).', 'num'); if (!b) falha('Preencha o bairro.', 'bai');
+    return [l, /^s\s*\/?\s*n\.?$/i.test(n) ? 'S/N' : n, b, FIM].join(', ');
+  }
+  const prospSel = v => '<label class="cp"><span>Prospectador</span><select name="prosp"><option value="">Sem prospectador</option>' + E.prosp.slice().sort(porNome).map(p => '<option value="' + esc(p.id) + '"' + (p.id === v ? ' selected' : '') + '>' + esc(p.nome) + '</option>').join('') + '</select></label>';
+  function telLer(f){ const t = val(f, 'tel'); if (t && foneD(t).length < 10) falha('O telefone está incompleto. Use DDD e número.', 'tel'); return t ? '+55 ' + mTel(t) : ''; }
+
+  /* período da petição: "[DIA DE] MÊS DE ANO ATÉ A PRESENTE DATA" */
+  const MM = MES.map(m => m.toUpperCase());
+  const perUm = (d, cheio) => { const p = d.split('-'); return (cheio ? '' : p[2] + ' DE ') + MM[+p[1] - 1] + ' DE ' + p[0]; };
+  function perLer(t){
+    const m = String(t || '').toUpperCase().match(/^(?:(\d{1,2}) DE )?([A-ZÇ]+) DE (\d{4}) ATÉ (?:A PRESENTE DATA|(?:(\d{1,2}) DE )?([A-ZÇ]+) DE (\d{4}))$/), n = x => MM.indexOf(x) + 1;
+    if (!m || !n(m[2])) return { ini: '', cheio: false, fim: '' };
+    return { ini: m[3] + '-' + p2(n(m[2])) + '-' + p2(m[1] || 1), cheio: !m[1], fim: m[6] && n(m[5]) ? m[6] + '-' + p2(n(m[5])) + '-' + p2(m[4] || new Date(+m[6], n(m[5]), 0).getDate()) : '' };
+  }
+
+  /* ===== Drive (script do escritório) ===== */
+  async function post(corpo){
+    const u = await SB.rpc('campo_url_equipe'); if (u.error || !u.data) throw new Error('O envio para o Drive não está configurado.');
+    const r = await fetch(u.data, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo) });
+    let d = null; try { d = JSON.parse(await r.text()); } catch(e){}
+    if (!d || !d.ok) throw new Error(d && d.erro || 'O Drive não respondeu. Tente de novo.');
+    return d;
+  }
+  const b64 = b => new Promise((ok, no) => { const l = new FileReader(); l.onload = () => ok(String(l.result).split(',')[1]); l.onerror = no; l.readAsDataURL(b); });
+  function script(src, pronto){ return pronto() ? Promise.resolve(pronto()) : new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = () => pronto() ? ok(pronto()) : no(new Error('Não carregou.')); s.onerror = () => no(new Error('Não carregou. Tente de novo.')); document.head.appendChild(s); }); }
+  const pdfLib = () => script('vendor/jspdf.umd.min.js', () => window.jspdf && window.jspdf.jsPDF);
+  async function reduzir(arq, max, q){
+    const u = URL.createObjectURL(arq);
+    try {
+      const im = new Image(); im.src = u; await im.decode().catch(() => { throw new Error('Não consegui abrir a foto ' + arq.name + '. Use JPG, PNG ou PDF.'); });
+      const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return { d: c.toDataURL('image/jpeg', q), w: c.width, h: c.height };
+    } finally { URL.revokeObjectURL(u); }
+  }
+  const NOMEDOC = { procuracao: 'PROCURAÇÃO', rg_frente: 'RG', cpf: 'CPF', luz: 'TALÃO DE LUZ', cliente: 'FOTO DO CLIENTE' };
+  // fotos viram um PDF só; PDF vai como está; a foto do cliente vai em JPG
+  async function montar(k, arqs, ren){
+    const base = NOMEDOC[k] + (ren && k === 'luz' ? ' ATUALIZADO' : ren && k === 'procuracao' ? ' ATUALIZADA' : ''), out = [], pdfs = arqs.filter(a => a.type === 'application/pdf'), imgs = arqs.filter(a => /^image\//.test(a.type));
+    if (pdfs.length + imgs.length !== arqs.length || (k === 'cliente' && pdfs.length)) throw new Error(k === 'cliente' ? 'A foto do cliente tem que ser imagem.' : 'Só fotos (JPG, PNG) ou PDF.');
+    for (const [i, p] of pdfs.entries()) out.push({ nome: base + (pdfs.length + imgs.length > 1 ? ' - ' + (i + 1) : '') + '.pdf', mime: 'application/pdf', b64: await b64(p) });
+    if (k === 'cliente') for (const im of imgs){ const g = await reduzir(im, 1600, .85); out.push({ nome: base + '.jpg', mime: 'image/jpeg', b64: g.d.split(',')[1] }); }
+    else if (imgs.length){
+      const J = await pdfLib(), doc = new J({ unit: 'mm', format: 'a4' });
+      for (const [i, im] of imgs.entries()){ const g = await reduzir(im, 2000, .82), s = Math.min(194 / g.w, 281 / g.h); if (i) doc.addPage(); doc.addImage(g.d, 'JPEG', (210 - g.w * s) / 2, (297 - g.h * s) / 2, g.w * s, g.h * s); }
+      out.push({ nome: base + '.pdf', mime: 'application/pdf', b64: doc.output('datauristring').split(',')[1] });
+    }
+    return out;
+  }
+  async function token(p){ const q = await SB.rpc('painel_token_envio', { p_prosp: p || null }); if (q.error) throw new Error('Sem permissão para enviar arquivos.'); return q.data; }
+  const novoEnvio = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  async function anexar(r, k, arqs){
+    if (!r.pastaId) throw new Error('Este cliente ainda não tem pasta no Drive.');
+    const l = await montar(k, arqs, renov(r)), tk = await token(r.responsavelId), envio = novoEnvio(), d = new Date(), q = ' - ' + p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p2(d.getHours()) + 'h' + p2(d.getMinutes());
+    for (const a of l) await post({ acao: 'arquivo', token: tk, envio, completar: r.id, cliente: r.nome, nome: a.nome.replace(/(\.\w+)$/, q + '$1'), mime: a.mime, b64: a.b64 });
+    try { await post({ acao: 'completar', token: tk, envio, completar: r.id, docs: [k] }); } catch(e){}
+    await gravar(r.id, { campoDocs: (r.campoDocs || []).filter(x => x !== k).concat(k), faltaDocs: (r.faltaDocs || []).filter(x => x !== k), docsAnexadosPainel: (r.docsAnexadosPainel || []).concat({ k, em: agora(), por: E.eu }) });
+    indexar(); desenhar();
+  }
+  function escolher(k, fn){ const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = k === 'cliente' ? 'image/*' : 'image/*,application/pdf'; i.id = 'arq-tmp'; i.hidden = true; const velho = $('arq-tmp'); if (velho) velho.remove(); document.body.appendChild(i); i.onchange = () => { const l = Array.from(i.files); i.remove(); if (l.length) fn(l); }; i.click(); }
+
+  /* ===== planilhas e PDF ===== */
+  function baixar(nome, blob){ const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+  async function excel(titulo, cols, linhas, nome){
+    const XL = await script('vendor/exceljs.min.js', () => window.ExcelJS), wb = new XL.Workbook(), ws = wb.addWorksheet(titulo.slice(0, 30), { views: [{ state: 'frozen', ySplit: 3 }], pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+    ws.addRow([titulo]).font = { size: 15, bold: true }; ws.addRow([plural(linhas.length, 'cliente', 'clientes') + ' · ' + br(hoje())]).font = { color: { argb: 'FF6B7280' } };
+    const c = ws.addRow(cols.map(x => x[0])); c.height = 22;
+    c.eachCell(x => { x.font = { bold: true, color: { argb: 'FFFFFFFF' } }; x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF141414' } }; x.alignment = { vertical: 'middle' }; });
+    linhas.forEach((r, i) => ws.addRow(cols.map(x => x[1](r, i))));
+    ws.columns.forEach((x, i) => { x.width = Math.min(60, Math.max(cols[i][0].length, ...linhas.slice(0, 400).map((r, j) => String(cols[i][1](r, j)).length)) + 3); });
+    ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3, column: cols.length } };
+    baixar(nome + ' ' + hoje() + '.xlsx', new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  }
+  async function pdfSecretaria(l){
+    const J = await pdfLib(), d = new J({ unit: 'mm', format: 'a4' }); let y = 0, pag = 0;
+    const topo = () => {
+      if (pag++) d.addPage(); y = 18;
+      if (pag === 1){ d.setFont('helvetica', 'bold'); d.setFontSize(14); d.text('Processos aguardando designação de audiência', 14, y); d.setFont('helvetica', 'normal'); d.setFontSize(10); d.text('Rodrigues Litaiff Advogados Associados · Ré: Âmbar Energia · ' + plural(l.length, 'processo', 'processos') + ' · ' + br(hoje()), 14, y + 6); y += 15; }
+      d.setFillColor(20, 20, 20); d.rect(14, y - 5, 182, 7.5, 'F'); d.setTextColor(255, 255, 255); d.setFont('helvetica', 'bold'); d.setFontSize(9.5);
+      d.text('Nº', 16, y); d.text('Processo', 26, y); d.text('Autor', 82, y); d.text('Protocolo', 175, y); d.setTextColor(20, 20, 20); d.setFont('helvetica', 'normal'); y += 8;
+    };
+    topo();
+    l.forEach((r, i) => { if (y > 282) topo(); d.text(String(i + 1), 16, y); d.text(proc(r), 26, y); d.text(d.splitTextToSize(r.nome || '', 90)[0], 82, y); d.text(br(r.protocolo), 175, y); d.setDrawColor(226, 228, 234); d.line(14, y + 2.2, 196, y + 2.2); y += 7; });
+    for (let i = 1; i <= pag; i++){ d.setPage(i); d.setFontSize(8.5); d.text('Página ' + i + ' de ' + pag, 196, 291, { align: 'right' }); }
+    baixar('Lista para a secretaria ' + hoje() + '.pdf', d.output('blob'));
+  }
+
+  /* ===== WhatsApp ===== */
+  const WA = 'Olá, {nome}! Aqui é do escritório do Dr. Thiago Litaiff.\n\nPassando para lembrar da audiência contra a Âmbar Energia:\n{audiencia}\n📍 *Novo Fórum de Justiça da Comarca de Alvarães*\n\nÉ obrigatório levar documento com foto (RG ou CNH). Se faltar, o processo pode ser encerrado.\n\nPor favor, responda *OK* para confirmar que recebeu. Qualquer dúvida, é só responder esta mensagem.';
+  const CONV = { local: 'Novo Fórum de Justiça da Comarca de Alvarães', escritorio: 'Dr. Thiago Litaiff - Advogado - OAB/AM 19.876', telefone: '', orientacao: 'É obrigatório levar documento com foto (RG ou CNH). Se faltar, o processo pode ser encerrado.' };
+  const SEM = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+  function msgAviso(r){
+    const p = r.audData.split('-'), d = '📅 *' + p[2] + ' de ' + MES[+p[1] - 1].toLowerCase() + ' de ' + p[0] + ' (' + SEM[new Date(+p[0], +p[1] - 1, +p[2]).getDay()] + ')*\n🕑 *' + window.NovoConvites.hora(r.audHora) + '*';
+    const t = (E.cfg.waAviso || WA).split('{nome}').join(String(r.nome || '').trim().split(/\s+/)[0]).split('{audiencia}').join(d);
+    return r.online ? t.replace(/📍.*\n?/, '💻 *Audiência online, por videochamada*\n') : t;
+  }
+  function abrirWa(r, t){   // no teste os números são inventados: não abre conversa com ninguém
+    if (window.QE_TESTE) return toast('No site de teste o WhatsApp não abre (número inventado).');
+    window.open('https://wa.me/55' + foneD(r.contato) + (t ? '?text=' + encodeURIComponent(t) : ''), '_blank', 'noopener');
+  }
+  const campoAviso = m => ({ situacao: 'avisado', avisado: true, avisadoEm: hoje(), meioAviso: m });
+
+  /* ===== botões ===== */
+  const SEM_RES = { resultado: '', comparecimento: '', concluso: false };
+  const pautaCampos = (d, h) => Object.assign({ audData: d, audHora: h, situacao: 'pendente', avisado: false, avisadoEm: '', meioAviso: '', confirmouEm: '' }, SEM_RES);
+  // janela com uma data só (execução, alvará…)
+  function janelaData(r, t, campo, rot, msg, mais){
+    janela({ t, s: r.nome, ok: 'Salvar', c: '<div class="cps">' + cp(rot, campo, hoje(), { tipo: 'date', x: ' max="' + hoje() + '"' }) + (mais || '') + '</div>',
+      fn: async f => { const d = val(f, campo), c = {}; if (!d || d > hoje()) falha('Informe a data (não pode ser no futuro).', campo); c[campo] = d; if (mais){ c.valorRecebido = valorDe(val(f, 'valor')); if (!c.valorRecebido) falha('Informe o valor recebido.', 'valor'); } await salvar(r, c, msg + ' · ' + r.nome); } });
+  }
+  const A = {
+    abrir: r => abrirCard(r.id), trocar: async r => { await guardarObs(); E.card = r.id; pintarCard(true); }, fechar: fecharCard, fecharDlg: () => $('dlg').close(),
+    desfazer: async () => { const f = desfaz; $('toast').hidden = true; desfaz = null; if (f) await f(); },
+    aba: (r, b) => { E.aba[E.etapa] = b.dataset.v; E.max = 150; desenhar(); }, mes: (r, b) => { E.mes[E.etapa] = b.dataset.v; E.max = 150; desenhar(); }, mais: () => { E.max += 300; desenhar(); },
+    todos: () => { location.hash = 'todos'; },
+    copiar: async (r, b) => { try { await navigator.clipboard.writeText(b.dataset.v); toast('Copiado: ' + b.dataset.v); } catch(e){ toast('Não consegui copiar.'); } },
+    conversar: r => abrirWa(r),
+    excel: async () => {
+      const v = V, m = v.mes ? ' - ' + mesTxt(v.mes, 1) : '', a = (v.def.abas.filter(x => x[0] === v.aba)[0] || [])[1] || '';
+      if (!v.linhas.length) return toast('Não há clientes nesta lista.');
+      const cols = [['Nº', (r, i) => i + 1], ['Cliente', r => r.nome || ''], ['CPF', r => r.cpf || ''], ['Processo', proc]].concat(v.def.cols.map(c => [c.t, r => c.t === 'Valor' ? (r.repasse && r.repasse.valor || valorCli(r)) : c.t === 'Valor recebido' ? Number(r.valorRecebido) || '' : c.x(r) || '']));
+      await excel(v.def.n + m + (a && a !== 'Todos' ? ' - ' + a : ''), cols, v.linhas, v.def.n); toast('Planilha gerada: ' + plural(v.linhas.length, 'cliente', 'clientes') + '.');
+    },
+
+    /* cadastro */
+    adicionar: () => formCliente(null), nova: r => formCliente(r), renovar: r => formCliente(r),
+    arquivo: (r, b) => { const k = b.dataset.k; escolher(k, async l => { toast('Enviando ' + docTxt(k) + '…'); try { await anexar(r, k, l); toast(DOC[k] + ': anexado na pasta de ' + r.nome + '.'); } catch(e){ toast(e.message); } }); },
+    anexarNova: r => A.anexar(novaAcao(r)),
+    anexar: r => {
+      const corpo = () => docsDe(r).map(k => '<div><div class="nm">' + DOC[k] + '</div>' + chip(...DS[doc(r, k)]) + '<button type="button" class="btn" data-doc="' + k + '">' + (doc(r, k) === 'ok' ? 'Trocar' : 'Anexar') + '</button></div>').join('');
+      const f = janela({ t: 'Anexar documentos', s: r.nome, c: '<div class="lista">' + corpo() + '</div><p class="dica">Foto ou PDF. Pode escolher mais de um arquivo.</p>' });
+      f.addEventListener('click', e => { const b = e.target.closest('[data-doc]'); if (!b) return; const k = b.dataset.doc; escolher(k, async l => {
+        const er = f.querySelector('.erro'); er.textContent = ''; b.disabled = true; b.textContent = 'Enviando…';
+        try { await anexar(r, k, l); r = porId[r.id]; } catch(x){ er.textContent = x.message; }
+        if (f.isConnected) f.querySelector('.lista').innerHTML = corpo();
+        if (!faltam(r).length && $('dlg').open && f.isConnected && !er.textContent){ $('dlg').close(); toast('Documentos completos · ' + r.nome); }
+      }); });
+    },
+    conferir: r => {
+      const p = perLer(r.periodo), an = anterior(r);
+      janela({ g: 1, t: 'Conferir e gerar a petição', s: r.nome, ok: 'Conferido, gerar petição', extra: url(r.pastaUrl) ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(url(r.pastaUrl)) + '">Ver documentos</a>' : '',
+        c: '<div class="cps">' + cp('Nome', 'nome', r.nome) + cp('CPF', 'cpf', r.cpf, { m: 'cpf' }) + endHtml(r.endereco) + cp('UC (unidade consumidora)', 'uc', r.uc, { w: 'c2' }) + cp('Sem energia desde', 'ini', p.ini, { w: 'c2', tipo: 'date', d: an && an.protocolo ? 'Depois de ' + br(an.protocolo) + ', protocolo da ação anterior' : '' }) + cp('Até', 'fim', p.fim, { w: 'c2', tipo: 'date', d: 'Em branco: até a presente data' }) + '</div><label class="ck"><input type="checkbox" name="cheio"' + (p.cheio ? ' checked' : '') + '>Contar o mês inteiro (sem dizer o dia)</label>' +
+          '<div class="cks"><p class="dica">Marque o que está certo na pasta:</p>' + docsDe(r).map(k => '<label class="ck"><input type="checkbox" name="doc" value="' + k + '"' + (doc(r, k) === 'ok' ? ' checked' : '') + '>' + DOC[k] + '</label>').join('') + '</div>',
+        fn: async (f, passo) => {
+          const docs = Array.from(f.querySelectorAll('[name=doc]')), ok = docs.filter(x => x.checked).map(x => x.value), nao = docs.filter(x => !x.checked).map(x => x.value);
+          const c = { nome: val(f, 'nome').replace(/\s+/g, ' '), cpf: mCpf(val(f, 'cpf')), uc: val(f, 'uc') }, ini = val(f, 'ini'), fim = val(f, 'fim'), ch = f.elements.cheio.checked;
+          if (!c.nome) falha('Preencha o nome.', 'nome'); if (!cpfOk(c.cpf)) falha('Este CPF não existe. Confira os números.', 'cpf');
+          c.endereco = endLer(f, true); if (!c.uc) falha('Preencha a UC (está no talão de luz).', 'uc'); if (!ini) falha('Informe desde quando ficou sem energia.', 'ini');
+          if (ini > hoje() || (fim && (fim < ini || fim > hoje()))) falha('Confira as datas do período.', 'ini');
+          if (an && an.protocolo && ini <= an.protocolo) falha('O início precisa ser depois do protocolo da ação anterior (' + br(an.protocolo) + ').', 'ini');
+          if (nao.length) falha('Falta marcar: ' + nao.map(k => DOC[k]).join(', ') + '. Se não estiver na pasta, anexe antes.');
+          c.periodo = perUm(ini, ch) + ' ATÉ ' + (fim ? perUm(fim, ch) : 'A PRESENTE DATA');
+          if (!r.pastaId) falha('Este cliente ainda não tem pasta no Drive.');
+          passo('Gerando a petição…');
+          const s = await SB.auth.getSession(), d = await post({ acao: 'peticao', jwt: s.data.session ? s.data.session.access_token : '', pastaId: r.pastaId, dados: { nome: nomeP(c.nome), cpf: c.cpf, endereco: c.endereco, uc: c.uc, periodo: c.periodo } });
+          await salvar(r, Object.assign(c, { faltaDocs: [], docsCompletos: true, conferirDados: false, campoDocs: Array.from(new Set((r.campoDocs || []).concat(ok))), peticaoUrl: d.url, peticaoEm: agora(), peticaoChave: [c.nome, c.cpf, c.endereco, c.uc, c.periodo].join('|') }), 'Petição pronta · ' + c.nome + ' foi para o Protocolo');
+        } });
+    },
+    editar: r => janela({ t: 'Editar cliente', s: r.nome, ok: 'Salvar', extra: proc(r) ? '' : '<button type="button" class="lk r" data-ac="descartar" data-id="' + esc(r.id) + '">Descartar cadastro</button>',
+      c: '<div class="cps">' + cp('Nome', 'nome', r.nome) + cp('CPF', 'cpf', r.cpf, { m: 'cpf' }) + cp('Telefone', 'tel', mTel(r.contato), { m: 'tel', ph: '(97) 90000-0000' }) + prospSel(r.responsavelId) + endHtml(r.endereco) + cp('UC (unidade consumidora)', 'uc', r.uc) + (proc(r) ? cp('Número do processo', 'proc', proc(r), { m: 'processo' }) : '') + '</div>',
+      fn: async f => {
+        const c = { nome: val(f, 'nome').replace(/\s+/g, ' '), cpf: mCpf(val(f, 'cpf')), uc: val(f, 'uc'), responsavelId: val(f, 'prosp') };
+        if (!c.nome) falha('Preencha o nome.', 'nome'); if (c.cpf !== r.cpf && !cpfOk(c.cpf)) falha('Este CPF não existe. Confira os números.', 'cpf');
+        c.contato = telLer(f); const e = endSep(r.endereco); if (['log', 'num', 'bai'].some(k => val(f, k) !== e[k])) c.endereco = endLer(f);
+        if (f.elements.proc){ c.processo = mProc(val(f, 'proc')); if (c.processo !== proc(r)) livre(c.processo, r); }
+        await salvar(r, c, 'Cadastro salvo · ' + c.nome);
+      } }),
+    descartar: r => janela({ t: 'Descartar cadastro', s: r.nome, ok: 'Descartar', c: '<p style="margin:0">Ele sai das listas. Dá para desfazer logo em seguida.</p><label class="cp"><span>Motivo</span><select name="m"><option>Já tem processo com outro advogado</option><option>Desistiu</option><option>Não é de Alvarães</option><option>Cadastro repetido</option><option>Outro motivo</option></select></label>',
+      fn: async f => { const m = val(f, 'm'); E.card = null; $('card').hidden = $('veu').hidden = true; await salvar(r, { descartado: true, descarteMotivo: m, descartadoEm: agora() }, 'Descartado · ' + r.nome); } }),
+
+    /* protocolo */
+    numero: r => janela({ t: 'Lançar número do processo', s: r.nome, ok: 'Salvar', extra: url(r.peticaoUrl) ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(url(r.peticaoUrl)) + '">Abrir petição</a>' : '',
+      c: '<div class="cps">' + cp('Número do processo', 'proc', '', { w: 'c4', m: 'processo', ph: '0000000-00.2026.8.04.0000' }) + cp('Protocolado em', 'data', hoje(), { w: 'c2', tipo: 'date', x: ' max="' + hoje() + '"' }) + '</div>',
+      fn: async f => {
+        const n = mProc(val(f, 'proc')), d = val(f, 'data'); livre(n, r); if (!d || d > hoje()) falha('Informe a data do protocolo.', 'data');
+        const antes = { processo: r.processo || '', protocolo: r.protocolo || '' }, q = await SB.rpc('protocolo_registrar', { p_cliente: r.id, p_processo: n, p_protocolo: d });
+        if (q.error || (q.data && q.data.erro)) falha(q.data && q.data.erro || 'Não foi possível salvar. Tente de novo.', 'proc');
+        Object.assign(r, { processo: n, protocolo: d }); indexar(); desenhar();
+        toast('Protocolado · ' + r.nome, async () => { await gravar(r.id, antes); indexar(); desenhar(); toast('Desfeito.'); });
+      } }),
+    listaSec: () => {
+      const l = lista('protocolo').filter(proc).sort(ET.protocolo.ord); if (!l.length) return toast('Nenhum processo parado.');
+      let tipo = 'pdf';
+      const f = janela({ t: 'Lista para a secretaria', s: 'Processos sem audiência marcada', ok: 'Baixar PDF', extra: '<button type="button" class="btn" data-xl>Baixar Excel</button>',
+        c: '<div class="lista">' + l.map(r => '<label class="ck"><input type="checkbox" name="p" value="' + esc(r.id) + '"' + (r.listaEnviadaEm ? '' : ' checked') + '><span class="nm">' + esc(r.nome) + '<small>' + esc(proc(r)) + ' · protocolo ' + br(r.protocolo) + '</small></span>' + (r.listaEnviadaEm ? chip('Enviado em ' + br(r.listaEnviadaEm), 'b') : '') + '</label>').join('') + '</div><p class="dica">Ao baixar, os marcados passam para "Esperando a pauta".</p>',
+        fn: async g => {
+          const s = Array.from(g.querySelectorAll('[name=p]:checked')).map(x => porId[x.value]), t = tipo; tipo = 'pdf'; if (!s.length) falha('Marque pelo menos um processo.');
+          if (t === 'xl') await excel('Processos aguardando audiência', [['Nº', (r, i) => i + 1], ['Processo', proc], ['Autor', r => r.nome || ''], ['Protocolo', r => br(r.protocolo)], ['Dia da audiência', () => ''], ['Hora', () => '']], s, 'Lista para a secretaria'); else await pdfSecretaria(s);
+          await salvar(s, { listaEnviadaEm: hoje() }, 'Lista gerada com ' + plural(s.length, 'processo', 'processos'));
+        } });
+      f.querySelector('[data-xl]').addEventListener('click', () => { tipo = 'xl'; f.requestSubmit(); });
+    },
+    pautar: r => janela({ t: r.audData ? 'Alterar audiência' : 'Lançar audiência', s: r.nome, ok: 'Salvar', c: '<div class="cps">' + cp('Dia', 'd', r.audData, { tipo: 'date' }) + cp('Hora', 'h', r.audHora, { tipo: 'time' }) + '</div>' + (r.audData ? '<p class="dica">Se mudar, o cliente volta para "Falta avisar" e o resultado lançado é limpo.</p>' : ''),
+      fn: async f => { const d = val(f, 'd'), h = val(f, 'h'); if (!d) falha('Informe o dia.', 'd'); if (!h) falha('Informe a hora.', 'h'); if (d === r.audData && h === r.audHora) return; E.mes.audiencia = d.slice(0, 7); await salvar(r, pautaCampos(d, h), 'Audiência em ' + br(d) + ', ' + h + ' · ' + r.nome); } }),
+    pauta: () => {
+      const l = lista('protocolo').filter(proc).sort(ET.protocolo.ord); if (!l.length) return toast('Nenhum processo esperando pauta.');
+      janela({ g: 1, t: 'Lançar pauta recebida', s: plural(l.length, 'processo esperando', 'processos esperando') + ' audiência', ok: 'Salvar pauta',
+        c: '<div class="cps">' + cp('Dia da audiência', 'dg', '', { w: 'c2', tipo: 'date', d: 'Vale para quem ficar sem dia próprio' }) + '<label class="cp c4"><span>Cole aqui a pauta da secretaria</span><textarea name="cola" placeholder="Uma linha por processo, com o número e a hora. Ex.: 0000000-00.2026.8.04.0000 09:30"></textarea><small data-lido></small></label></div><div class="lista">' + l.map(r => '<div data-p="' + dig(proc(r)) + '" data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>' + esc(proc(r)) + '</small></div><input type="date" aria-label="Dia"><input type="time" aria-label="Hora"></div>').join('') + '</div><p class="dica">Só entra na pauta quem tiver a hora preenchida.</p>',
+        muda: (f, e) => {
+          if (!e || e.name !== 'cola') return; let ok = 0, fora = 0;
+          e.value.split('\n').forEach(t => {
+            const m = t.match(/\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}/); if (!m) return;
+            const s = t.replace(m[0], ' '), h = s.match(/\b([01]?\d|2[0-3])\s*[:hH]\s*([0-5]\d)?/), d = s.match(/\b(\d{1,2})[\/.](\d{1,2})[\/.](\d{4}|\d{2})\b/), li = f.querySelector('[data-p="' + dig(m[0]) + '"]');
+            if (!li || !h){ fora++; return; } ok++; const i = li.querySelectorAll('input'); i[1].value = p2(h[1]) + ':' + (h[2] || '00'); if (d) i[0].value = (d[3].length === 2 ? '20' : '') + d[3] + '-' + p2(d[2]) + '-' + p2(d[1]);
+          });
+          f.querySelector('[data-lido]').textContent = ok || fora ? plural(ok, 'processo reconhecido', 'processos reconhecidos') + (fora ? ' · ' + plural(fora, 'linha', 'linhas') + ' sem hora ou de processo que não está esperando pauta' : '') : '';
+        },
+        fn: async f => {
+          const dg = val(f, 'dg'), c = {}, s = [];
+          f.querySelectorAll('[data-r]').forEach(x => { const i = x.querySelectorAll('input'); if (i[1].value){ const d = i[0].value || dg; if (!d) falha('Informe o dia da audiência.', 'dg'); c[x.dataset.r] = pautaCampos(d, i[1].value); s.push(porId[x.dataset.r]); } else if (i[0].value) falha('Falta a hora de ' + porId[x.dataset.r].nome + '.'); });
+          if (!s.length) falha('Preencha a hora de pelo menos um cliente.');
+          E.mes.audiencia = c[s[0].id].audData.slice(0, 7); await salvar(s, r => c[r.id], plural(s.length, 'audiência lançada', 'audiências lançadas') + '. Agora é avisar os clientes.');
+        } });
+    },
+
+    /* audiência */
+    avisar: r => {
+      const m = msgAviso(r);
+      const f = janela({ t: 'Avisar da audiência', s: r.nome + ' · ' + br(r.audData) + ', ' + (r.audHora || 'sem hora'), ok: 'Marcar como avisado', extra: temTel(r) ? '<button type="button" class="btn" data-wa>Abrir WhatsApp</button>' : '',
+        c: (temTel(r) ? '<p class="msg">' + esc(m) + '</p>' : '<p class="dica">Este cliente está sem número. Avise por convite ou pelo prospectador' + (prosp(r) ? ' (' + esc(prosp(r)) + ')' : '') + '.</p>') + '<div><p class="dica" style="margin-bottom:8px">Avisado por:</p>' + ops('m', [['whatsapp', 'WhatsApp'], ['convite', 'Convite'], ['prospectador', 'Prospectador']], temTel(r) ? 'whatsapp' : 'convite') + '</div>',
+        fn: async g => { await salvar(r, campoAviso(val(g, 'm')), 'Avisado · ' + r.nome); } });
+      const w = f.querySelector('[data-wa]'); if (w) w.addEventListener('click', () => abrirWa(r, m));
+    },
+    avisarLote: () => {
+      const l = V.base.filter(r => !ganhou(r) && !passou(r) && !avisado(r)).sort(ET.audiencia.ord), c = l.filter(temTel), sem = l.length - c.length;
+      if (!l.length) return toast('Não há audiência futura sem aviso neste mês.');
+      if (!c.length) return toast('Os ' + sem + ' que faltam avisar estão sem número. Use Imprimir convites.');
+      const f = janela({ g: 1, t: 'Avisar no WhatsApp', s: plural(c.length, 'cliente com número', 'clientes com número') + (sem ? ' · ' + sem + ' sem número (use o convite)' : ''),
+        c: '<p class="msg">' + esc(msgAviso(c[0])) + '</p><p class="dica">Abra a conversa, envie e marque como avisado. A mensagem já vai com o nome, o dia e a hora de cada um.</p><div class="lista">' + c.map(r => '<div data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>' + esc(mTel(r.contato)) + ' · ' + br(r.audData) + ', ' + esc(r.audHora || '') + '</small></div><button type="button" class="btn" data-w="abrir">Abrir conversa</button><button type="button" class="btn pri" data-w="ok">Avisado</button></div>').join('') + '</div>' });
+      f.addEventListener('click', async e => {
+        const b = e.target.closest('[data-w]'); if (!b) return; const x = b.closest('[data-r]'), r = porId[x.dataset.r];
+        if (b.dataset.w === 'abrir'){ if (window.QE_TESTE) f.querySelector('.erro').textContent = 'No site de teste o WhatsApp não abre (número inventado).'; else abrirWa(r, msgAviso(r)); return; }
+        b.disabled = true; try { await salvar(r, campoAviso('whatsapp')); x.innerHTML = '<div class="nm">' + esc(r.nome) + '</div>' + chip('Avisado', 'g'); } catch(er){ b.disabled = false; f.querySelector('.erro').textContent = er.message; }
+      });
+    },
+    convites: () => {
+      const l = V.base.filter(r => !ganhou(r) && !passou(r) && !avisado(r)), s = l.filter(r => !temTel(r));
+      if (!l.length) return toast('Não há audiência futura sem aviso neste mês.');
+      janela({ t: 'Imprimir convites', s: '8 convites por folha A4', ok: 'Baixar PDF', c: ops('q', [['sem', 'Só quem não tem número (' + s.length + ')'], ['todos', 'Todos sem aviso (' + l.length + ')']], s.length ? 'sem' : 'todos') + '<label class="ck"><input type="checkbox" name="m">Já marcar como avisados por convite</label>',
+        fn: async f => { const x = val(f, 'q') === 'sem' ? s : l; if (!x.length) falha('Todos têm número. Escolha a outra opção.'); baixar('Convites audiência ' + hoje() + '.pdf', window.NovoConvites.pdf(await pdfLib(), x, CONV).output('blob')); if (f.elements.m.checked) await salvar(x, campoAviso('convite'), plural(x.length, 'avisado', 'avisados') + ' por convite'); else toast(plural(x.length, 'convite gerado', 'convites gerados') + '.'); } });
+    },
+    confirmou: r => salvar(r, { confirmouEm: r.confirmouEm ? '' : hoje() }, (r.confirmouEm ? 'Confirmação retirada · ' : 'Confirmou · ') + r.nome),
+    resultado: r => janela({ t: concl(r) ? 'Lançar a sentença' : 'Resultado da audiência', s: r.nome + ' · ' + br(r.audData), ok: 'Salvar', c: ops('v', [['parcial', 'Procedente'], ['aguardando', 'Conclusos'], ['ausente', 'Faltou'], ['improcedente', 'Improcedente']], ganhou(r) ? 'parcial' : faltou(r) ? 'ausente' : perdeu(r) ? 'improcedente' : ''),
+      fn: async f => { const v = val(f, 'v'); if (!v) falha('Escolha o resultado.'); if (ganhou(r) && v !== 'parcial' && (pago(r) || r.execucaoEm)) falha('Esta ação já tem pagamento ou execução lançada. Desfaça antes de mudar o resultado.'); await salvar(r, resCampos(v), { parcial: 'Procedente: foi para Execução e Pagamento', aguardando: 'Conclusos', ausente: 'Faltou', improcedente: 'Improcedente' }[v] + ' · ' + r.nome); } }),
+    loteProc: async () => { const l = V.linhas.slice(); if (await confirmar('Marcar como procedentes', 'Os <b>' + l.length + '</b> clientes que ainda não têm resultado em ' + mesTxt(V.mes, 1) + ' passam a procedentes e vão para Execução e Pagamento. Lance antes quem faltou ou ficou concluso.', 'Marcar ' + l.length)) await salvar(l, resCampos('parcial'), l.length + ' marcados como procedentes'); },
+
+    /* execução */
+    executar: r => janelaData(r, 'Iniciar a execução', 'execucaoEm', 'Execução iniciada em', 'Execução iniciada'),
+    loteExec: async () => { const l = V.linhas.slice(); if (await confirmar('Iniciar todas as execuções', 'Marca a execução como iniciada hoje para os <b>' + l.length + '</b> clientes de ' + mesTxt(V.mes, 1) + '.', 'Iniciar ' + l.length)) await salvar(l, { execucaoEm: hoje() }, l.length + ' execuções iniciadas'); },
+    alvara: r => janelaData(r, 'Alvará expedido', 'alvaraEm', 'Alvará expedido em', 'Alvará expedido'),
+    recebido: r => janelaData(r, 'Dinheiro recebido', 'recebidoEm', 'Recebido em', 'Recebido', cp('Valor recebido', 'valor', '', { ph: 'R$ 0,00', x: ' inputmode="decimal"' })),
+
+    /* pagamento */
+    pix: r => janela({ t: 'Como o cliente vai receber', s: r.nome, ok: 'Salvar',
+      c: ops('forma', [['pix', 'Pix'], ['dinheiro', 'Dinheiro']], r.formaReceber === 'dinheiro' ? 'dinheiro' : 'pix') + '<div class="cps" data-pix><label class="cp c2"><span>Tipo da chave</span><select name="tipo">' + [['cpf', 'CPF'], ['celular', 'Celular'], ['email', 'E-mail'], ['aleatoria', 'Aleatória'], ['cnpj', 'CNPJ']].map(o => '<option value="' + o[0] + '"' + (o[0] === (r.pixTipo || 'cpf') ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>' + cp('Chave Pix', 'chave', r.pixChave || (pixErrado(r) ? '' : r.cpf), { w: 'c4', d: pixErrado(r) ? 'Esta chave foi marcada como errada' : '' }) + cp('No nome de quem', 'tit', r.pixTitular || r.nome, { w: 'c6', d: 'Troque se a conta for de outra pessoa' }) + '</div>',
+      muda: f => { f.querySelector('[data-pix]').hidden = val(f, 'forma') === 'dinheiro'; },
+      fn: async f => {
+        if (val(f, 'forma') === 'dinheiro') return salvar(r, { formaReceber: 'dinheiro', pixEm: agora(), pixErrado: false }, 'Vai receber em dinheiro · ' + r.nome);
+        const t = val(f, 'tipo'); let c = val(f, 'chave'); if (!c) falha('Informe a chave Pix.', 'chave');
+        if (t === 'cpf'){ if (!cpfOk(c)) falha('Este CPF não existe. Confira a chave.', 'chave'); c = mCpf(c); } if (t === 'celular'){ if (foneD(c).length < 10) falha('Celular incompleto. Use DDD e número.', 'chave'); c = '+55 ' + mTel(c); } if (t === 'email' && !/^\S+@\S+\.\S+$/.test(c)) falha('Confira o e-mail.', 'chave'); if (t === 'cnpj' && dig(c).length !== 14) falha('O CNPJ tem 14 números.', 'chave');
+        if (pixErrado(r) && c === r.pixChave) falha('Esta é a chave que foi marcada como errada. Informe outra.', 'chave');
+        await salvar(r, { formaReceber: 'pix', pixTipo: t, pixChave: c, pixTitular: norm(val(f, 'tit')) === norm(r.nome) ? '' : val(f, 'tit'), pixEm: agora(), pixErrado: false }, 'Pix salvo · ' + r.nome);
+      } }),
+    pixErrado: r => janela({ t: 'Marcar Pix como errado', s: r.nome + ' · ' + r.pixChave, ok: 'Marcar como errado', c: '<div class="cps">' + cp('O que está errado', 'm', '', { w: 'c6', ph: 'Ex.: chave não existe, outro nome' }) + '</div>', fn: async f => { if (!val(f, 'm')) falha('Escreva o que está errado.', 'm'); await salvar(r, { pixErrado: true, pixErradoMotivo: val(f, 'm'), pixErradoChave: r.pixChave }, 'Pix marcado como errado · ' + r.nome); } }),
+    naoQuis: r => janela({ t: 'Não quis renovar', s: r.nome, ok: 'Salvar', c: '<div class="cps">' + cp('Motivo', 'm', r.naoRenovaMotivo, { w: 'c6' }) + '</div>', fn: async f => { if (!val(f, 'm')) falha('Escreva o motivo.', 'm'); await salvar(r, { naoRenova: true, naoRenovaMotivo: val(f, 'm'), naoRenovaEm: hoje() }, 'Não quis renovar · ' + r.nome); } }),
+    renovaSim: r => salvar(r, { naoRenova: false, naoRenovaMotivo: '' }, 'Pode renovar · ' + r.nome),
+    pagar: async r => {
+      const q = await SB.from('clientes').select('data').eq('id', r.id).maybeSingle(), at = q.data && q.data.data;
+      if (q.error || !at) return toast('Não consegui conferir se já foi pago. Tente de novo.');
+      if (at.repasse && at.repasse.data){ Object.assign(r, at); desenhar(); return toast('ATENÇÃO: ' + r.nome + ' já está como pago em ' + br(at.repasse.data) + '. Não pague de novo.'); }
+      Object.assign(r, { pixChave: at.pixChave, pixTitular: at.pixTitular, formaReceber: at.formaReceber, pixErrado: at.pixErrado, pixErradoChave: at.pixErradoChave });
+      if (sit(r, 'pagamento').ac !== 'pagar'){ desenhar(); return toast('Os dados mudaram: ' + sit(r, 'pagamento').t + '.'); }
+      const lim = iso(new Date(Date.now() - 60 * 864e5)), o = mesmos(r).filter(x => x.id !== r.id && x.repasse && x.repasse.data >= lim)[0];
+      if (o && !(await confirmar('Este CPF já recebeu', esc(o.nome) + ' recebeu ' + brl(o.repasse.valor) + ' em ' + br(o.repasse.data) + ' por outra ação (' + esc(proc(o)) + '). Se for a mesma indenização, cancele.', 'Pagar mesmo assim'))) return;
+      const din = r.formaReceber === 'dinheiro', t = !din && terceiro(r);
+      await salvar(r, { repasse: { data: hoje(), valor: valorCli(r), forma: din ? 'dinheiro' : t ? 'pix_terceiro' : 'pix_cliente', chavePix: din ? '' : r.pixChave, terceiroNome: t ? r.pixTitular : '', por: E.eu }, pagamento: 'pago', arquivado: true, arquivadoEm: hoje() }, 'Pago: ' + r.nome + ' · ' + brl(valorCli(r)));
+    },
+
+    config: () => janela({ t: 'Configurações', ok: 'Salvar', extra: '<a class="btn" href="./?atual=1">Abrir o sistema atual</a>', c: '<label class="cp"><span>Mensagem de aviso da audiência</span><textarea name="wa" style="min-height:230px">' + esc(E.cfg.waAviso || WA) + '</textarea><small>{nome} é o primeiro nome. {audiencia} é o dia e a hora, 30 minutos antes.</small></label>',
+      fn: async f => { const t = f.elements.wa.value.trim(); if (t.indexOf('{audiencia}') < 0) falha('A mensagem precisa ter {audiencia}, senão o cliente não recebe o dia e a hora.', 'wa'); const d = Object.assign({}, E.cfg, { waAviso: t }), q = await SB.from('config').upsert({ id: 'novo_sistema', data: d }); if (q.error) falha('Não foi possível salvar.'); E.cfg = d; toast('Mensagem salva.'); } })
+  };
+  const resCampos = v => ({ resultado: v, comparecimento: v === 'ausente' ? 'faltou' : 'compareceu', concluso: v === 'aguardando' });
+  function livre(n, r){ if (dig(n).length !== 20) falha('O número do processo tem 20 dígitos. Confira.', 'proc'); const o = E.rows.filter(x => x.id !== r.id && !x.descartado && dig(proc(x)) === dig(n))[0]; if (o) falha('Este número já está em ' + o.nome + '.', 'proc'); }
+
+  /* novo cliente, renovação e nova ação: a mesma janela; o CPF diz qual é */
+  function formCliente(r0){
+    const arq = {}, envio = novoEnvio(); let ant = null, visto = null;
+    const linha = k => '<div><div class="nm">' + DOC[k] + '<small>' + (arq[k] ? esc(arq[k].map(a => a.name).join(', ')) : k === 'cliente' ? 'Opcional' : ant && k !== 'cliente' ? 'Precisa ser atualizado' : '') + '</small></div>' + (arq[k] ? chip('Anexado', 'g') : '') + '<button type="button" class="btn" data-doc="' + k + '">' + (arq[k] ? 'Trocar' : 'Anexar') + '</button></div>';
+    const quais = () => ant ? ['procuracao', 'luz'] : ['rg_frente', 'cpf', 'procuracao', 'luz', 'cliente'];
+    const f = janela({ t: r0 ? (faltou(r0) ? 'Nova ação' : 'Renovar cliente') : 'Adicionar cliente', s: r0 ? r0.nome : 'Digite o CPF primeiro: se já for cliente, os dados vêm sozinhos', g: 1, ok: 'Salvar',
+      c: '<div class="cps">' + cp('CPF', 'cpf', r0 && r0.cpf, { w: 'c2', m: 'cpf' }) + cp('Nome completo', 'nome', r0 && r0.nome, { w: 'c4' }) + cp('Telefone', 'tel', r0 && mTel(r0.contato), { m: 'tel', ph: '(97) 90000-0000' }) + prospSel(r0 && r0.responsavelId) + endHtml(r0 && r0.endereco) + '</div><p class="dica" data-tipo></p><div class="lista" data-docs></div>',
+      muda: (g, e) => {
+        const d = dig(val(g, 'cpf')); if (d === visto) return; visto = d;
+        const l = cpfOk(d) ? (porCpf[d] || []) : []; ant = l.filter(proc).sort((a, b) => ref(b).localeCompare(ref(a)))[0] || null;
+        if (ant && e){ g.elements.nome.value = ant.nome || ''; g.elements.tel.value = mTel(ant.contato); g.elements.prosp.value = ant.responsavelId || ''; const x = endSep(ant.endereco); ['log', 'num', 'bai'].forEach(k => { g.elements[k].value = x[k]; }); }
+        g.querySelector('[data-tipo]').innerHTML = ant ? chip('Já é cliente', 'b') + ' RG e CPF já temos. Só precisa da procuração e do talão de luz atualizados.' : d.length === 11 ? (cpfOk(d) ? chip('Cliente novo', 'g') : chip('CPF não existe', 'r')) : '';
+        g.querySelector('[data-docs]').innerHTML = quais().map(linha).join('');
+      },
+      fn: async (g, passo) => {
+        const cpf = mCpf(val(g, 'cpf')), nome = nomeP(val(g, 'nome')), pr = val(g, 'prosp');
+        if (!cpfOk(cpf)) falha('Este CPF não existe. Confira os números.', 'cpf'); if (!nome || nome.indexOf(' ') < 0) falha('Informe o nome completo.', 'nome');
+        const ab = (porCpf[dig(cpf)] || []).filter(x => !proc(x))[0]; if (ab) falha(ab.nome + ' já está no Cadastro ou no Protocolo com uma ação aberta.', 'cpf');
+        const tel = telLer(g), end = endLer(g, true), docs = quais().filter(k => arq[k]), falta = quais().filter(k => k !== 'cliente' && !arq[k]), tk = await token(pr);
+        for (const k of docs){ passo('Enviando ' + docTxt(k) + '…'); for (const a of await montar(k, arq[k], !!ant)) await post({ acao: 'arquivo', token: tk, envio, completar: '', cliente: nome.toUpperCase(), nome: a.nome, mime: a.mime, b64: a.b64 }); }
+        passo('Salvando…');
+        const mini = arq.cliente ? (await reduzir(arq.cliente[0], 360, .72)).d : '', d = await post({ acao: 'fechar', token: tk, envio, atribuirA: '', cliente: nome.toUpperCase(), contato: tel, cpf, rg: '', endereco: end, local: null, docs, faltam: falta, identidade: '', foto: mini }), id = d.id || 'campo-' + envio;
+        const c = { nome, contato: tel, cpf, endereco: end, origem: 'sistema', responsavelId: pr, campoDocs: docs, faltaDocs: falta, conferirDados: false, obs: '' };
+        if (mini) Object.assign(c, { fotoCliente: mini, temFoto: true }); if (ant) Object.assign(c, { renovacao: true, acaoAnteriorId: ant.id, uc: ant.uc || '', rg: ant.rg || '' });
+        await gravar(id, c); if (ant && ant.naoRenova) await gravar(ant.id, { naoRenova: false, naoRenovaMotivo: '' });
+        await carregarUm(id); desenhar(); toast((ant ? 'Nova ação cadastrada · ' : 'Cliente cadastrado · ') + nome + (falta.length ? ' · falta ' + falta.map(docTxt).join(', ') : ''));
+      } });
+    f.addEventListener('click', e => { const b = e.target.closest('[data-doc]'); if (b) escolher(b.dataset.doc, l => { arq[b.dataset.doc] = l; f.querySelector('[data-docs]').innerHTML = quais().map(linha).join(''); }); });
+  }
+  async function carregarUm(id){ const q = await SB.from('clientes_lista').select('*').eq('id', id).maybeSingle(); if (q.data) receber(q.data); }
+  function receber(x){ const r = linhaDe(x), i = E.rows.findIndex(y => y.id === r.id); if (i < 0) E.rows.push(r); else E.rows[i] = r; indexar(); }
+
+  /* ===== eventos ===== */
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-ac]'), tr = e.target.closest('#tela tr[data-id]');
+    if (!b){ if (tr && !e.target.closest('a,button') && !String(getSelection())) abrirCard(tr.dataset.id); return; }
+    const f = A[b.dataset.ac]; if (!f) return;
+    const id = b.dataset.id || (tr && tr.dataset.id);
+    if (tr) E.ctx = V.et === 'todos' ? '' : V.et;
+    try { await f(id ? porId[id] : undefined, b); } catch(x){ toast(x.message || 'Algo deu errado. Tente de novo.'); }
+  });
+  $('veu').addEventListener('click', fecharCard);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dlg').open && E.card) fecharCard(); });
+  document.addEventListener('change', e => { if (e.target.id === 'obs') guardarObs(); if (e.target.id === 'mes-sel'){ E.mes[E.etapa] = e.target.value; desenhar(); } });
+  let buscaT = 0;
+  $('busca').addEventListener('input', e => { clearTimeout(buscaT); buscaT = setTimeout(() => { E.busca = e.target.value; E.max = 150; desenhar(); }, 120); });
+  function rota(){ const h = location.hash.slice(1); E.etapa = ET[h] || h === 'todos' ? h : 'cadastro'; E.busca = ''; $('busca').value = ''; E.max = 150; if (E.card) fecharCard(); desenhar(); scrollTo(0, 0); }
+  window.addEventListener('hashchange', rota);
+  $('etapas').addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.hash === location.hash && E.busca){ e.preventDefault(); rota(); } });
+
+  (async function(){
+    try {
+      const u = await SB.auth.getUser(); E.eu = (u.data && u.data.user && u.data.user.email) || '';
+      const [c, p, g] = await Promise.all([lerTudo('clientes_lista'), lerTudo('prospectadores'), SB.from('config').select('*').eq('id', 'novo_sistema').maybeSingle()]);
+      E.rows = c.map(linhaDe); E.prosp = p.map(linhaDe); E.cfg = (g.data && g.data.data) || {}; E.pronto = true; indexar(); rota();
+      let t = 0;
+      SB.channel('novo-clientes').on('postgres_changes', { event: '*', schema: 'public', table: 'clientes' }, m => {
+        if (m.eventType === 'DELETE') E.rows = E.rows.filter(r => r.id !== m.old.id); else receber(m.new);
+        clearTimeout(t); t = setTimeout(() => { indexar(); desenhar(); }, 250);
+      }).subscribe();
+    } catch(e){ $('tela').innerHTML = '<p class="vazio">Não consegui carregar os clientes. Confira a internet e recarregue a página.</p>'; }
+  })();
+})();
