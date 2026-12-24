@@ -656,7 +656,7 @@
     desfazer: async () => { const f = desfaz; $('toast').hidden = true; desfaz = null; if (f) await f(); },
     aba: (r, b) => { fecharFiltro(); E.aba[E.etapa] = b.dataset.v; E.max = 150; desenhar(); }, mes: (r, b) => { E.mes[E.etapa] = b.dataset.v; E.max = 150; desenhar(); }, mais: () => { E.max += 300; desenhar(); },
     aud: (r, b) => { E.mes.pagamento = b.dataset.v; E.grupo = ''; E.max = 150; desenhar(); scrollTo(0, 0); }, sairAud: () => { E.mes.pagamento = ''; desenhar(); scrollTo(0, 0); }, encerradas: () => { E.enc = !E.enc; desenhar(); },
-    grupo: (r, b) => { const k = b.dataset.v; E.grupo = k; E.max = 150; desenhar(); document.querySelector('.painel [data-v="' + k + '"]').focus({ preventScroll: true }); if (innerWidth <= 900) document.querySelector('.gt').scrollIntoView(); else if (scrollY > 200) scrollTo(0, 0);; },
+    grupo: (r, b) => { const k = b.dataset.v; E.grupo = k; E.max = 150; desenhar(); document.querySelector('.painel [data-v="' + k + '"]').focus({ preventScroll: true }); if (innerWidth <= 900) document.querySelector('.gt').scrollIntoView(); else if (scrollY > 200) scrollTo(0, 0); },
     todos: () => { location.hash = 'todos'; },
     copiar: async (r, b) => { try { await navigator.clipboard.writeText(b.dataset.v); toast('Copiado: ' + b.dataset.v); } catch(e){ toast('Não consegui copiar.'); } },
     conversar: r => abrirWa(r),
