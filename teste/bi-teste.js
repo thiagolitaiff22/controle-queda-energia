@@ -130,6 +130,16 @@
       c.data = Object.assign({}, c.data, { processo: fmt, protocolo: a.p_protocolo || agora().slice(0, 10) }); c.atualizado_em = agora(); salvar(); avisar('clientes', 'UPDATE', c);
       return { ok: true, processo: fmt };
     }
+    if (nome === 'cliente_reservar'){
+      var rc = db.clientes.filter(function(x){ return x.id === a.p_id; })[0], em = rc && rc.data[a.p_campo];
+      if (!rc || (em && Date.now() - Date.parse(em) < a.p_minutos * 60e3)) return false;
+      rc.data[a.p_campo] = agora(); salvar(); return true;
+    }
+    if (nome === 'campo_login_status') return (db.logins || {})[a.p_prosp] || null;
+    if (nome === 'campo_zerar_senha'){
+      var cod = String(100000 + Math.floor(Math.random() * 900000)); db.logins = db.logins || {};
+      db.logins[a.p_prosp] = { senhaPropria: false, codigo: cod, codigoExpira: new Date(Date.now() + 7 * 864e5).toISOString() }; salvar(); return cod;
+    }
     if (nome === 'painel_token_envio') return 'teste-token';
     if (nome === 'campo_url_equipe') return 'https://teste.invalid/script';
     if (nome === 'campo_url_status') return true;
@@ -155,7 +165,7 @@
       auth: {
         getSession: function(){ return Promise.resolve({ data: { session: SESSAO }, error: null }); },
         getUser: function(){ return Promise.resolve({ data: { user: SESSAO.user }, error: null }); },
-        onAuthStateChange: function(cb){ authCbs.push(cb); setTimeout(function(){ cb('INITIAL_SESSION', SESSAO); }, 0); return { data: { subscription: { unsubscribe: function(){} } } }; },
+        onAuthStateChange: function(cb){ authCbs.push(cb); setTimeout(function(){ cb('INITIAL_SESSION', /[?&]login=1/.test(location.search) ? null : SESSAO); }, 0); return { data: { subscription: { unsubscribe: function(){} } } }; },
         signOut: function(){ return Promise.resolve({ error: null }); },
         signInWithPassword: function(){ return Promise.resolve({ data: { session: SESSAO }, error: null }); },
         signUp: function(){ return Promise.resolve({ data: { session: SESSAO }, error: null }); },

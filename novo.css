@@ -261,3 +261,18 @@ html{font-size:clamp(13.5px,8.1px + .41vw,19px)}
   .robo{flex-wrap:wrap;padding:.625rem 1rem}.robo>div{flex:1 0 100%}.robo progress{flex:1 0 100%;margin:0}
 }
 @media (prefers-reduced-motion:no-preference){.card:not([hidden]){animation:entra .18s ease-out}@keyframes entra{from{transform:translateX(40px);opacity:0}}}
+/* entrada (login) e configurações */
+body.fora>:not(.acesso):not(#faixa-teste){display:none!important}
+.acesso{min-height:100dvh;display:grid;place-items:center;padding:1.5rem}
+.acesso form{width:min(24rem,100%);background:#fff;border:1px solid var(--ln);border-radius:1.125rem;padding:2rem;display:flex;flex-direction:column;gap:.875rem}
+.acesso h1{margin:.5rem 0 0;font-size:1.375rem;letter-spacing:-.015em}.acesso p{margin:0;color:var(--i3)}
+.acesso .btn{height:2.75rem}.acesso .recado{color:var(--r);font-weight:500}.acesso .recado.ok{color:var(--i2)}.acesso .recado:empty{display:none}
+.acesso .lks{display:flex;justify-content:space-between;gap:1rem}
+.opcoes{display:grid;gap:.5rem}
+.opcoes button{display:block;width:100%;text-align:left;border:1px solid var(--ln);border-radius:.75rem;background:#fff;padding:.75rem 1rem;font-weight:600}
+.opcoes button:hover{background:var(--bg)}.opcoes small{display:block;font-weight:400;color:var(--i3)}
+.quem{flex:1;color:var(--i3)}
+.lista .pg{display:flex;align-items:center;gap:.4rem;font-size:.8125rem;white-space:nowrap}
+.codigo{font-size:1.5rem;font-weight:700;letter-spacing:.14em;font-variant-numeric:tabular-nums}
+.abas{align-self:flex-start;flex:none}.lista.alta{max-height:52vh;flex:none}
+@media (max-width:900px){.lista.alta .nm{flex:1 0 100%}.abas{align-self:stretch}.abas button{flex:1 0 auto;padding:0 .5rem;font-size:.8125rem;white-space:nowrap}}

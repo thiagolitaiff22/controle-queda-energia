@@ -1,4 +1,4 @@
-/* SISTEMA NOVO (em construção, só no site de teste).
+/* SISTEMA AM ENERGIA.
    5 etapas no topo (Cadastro, Protocolo, Audiência, Execução, Pagamento) e um card lateral por cliente.
    Usa os mesmos campos do sistema atual. Campos novos em clientes.data:
    listaEnviadaEm, confirmouEm, execucaoEm, alvaraEm, recebidoEm, valorRecebido.
@@ -7,8 +7,6 @@
 (function(){
   'use strict';
   const $ = id => document.getElementById(id);
-  // trava: enquanto não for aprovado, não conversa com o banco de verdade (sem login ele nem abriria)
-  if (!window.QE_TESTE){ $('tela').innerHTML = '<p class="vazio">O sistema novo ainda está em teste. <a href="./">Abrir o sistema atual</a></p>'; return; }
   const cfg = window.QE_CONFIG || {};
   const SB = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true } });
 
@@ -37,7 +35,7 @@
   const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 
   /* ===== dados ===== */
-  const E = { rows: [], prosp: [], cfg: {}, eu: '', pronto: false, etapa: 'cadastro', aba: {}, mes: {}, busca: '', max: 150, grupo: '', card: null, acao: null, ctx: '' };
+  const E = { rows: [], prosp: [], cfg: {}, eu: '', nome: '', equipe: [], pronto: false, etapa: 'cadastro', aba: {}, mes: {}, busca: '', max: 150, grupo: '', card: null, acao: null, ctx: '' };
   let porId = {}, porCpf = {};
   function indexar(){
     porId = {}; porCpf = {};
@@ -51,7 +49,7 @@
       l = l.concat(q.data); if (q.data.length < 1000) return l; de += 1000;
     }
   }
-  const linhaDe = x => { const d = Object.assign({ id: x.id }, x.data || {}); if (d.fotoCliente){ d.temFoto = true; delete d.fotoCliente; } return d; };
+  const linhaDe = x => { const d = Object.assign({ id: x.id }, x.data || {}); if (d.fotoCliente){ d.temFoto = true; delete d.fotoCliente; } if (/[A-ZÀ-Ý]{2}/.test(d.nome) && d.nome === d.nome.toUpperCase()) d.nome = nomeP(d.nome); return d; };   // o aplicativo manda o nome em maiúsculas
   async function gravar(id, campos){
     campos = Object.assign({ atualizadoEm: agora() }, campos);
     const q = await SB.rpc('atualizar_doc', { p_tabela: 'clientes', p_id: id, p_campos: campos });
@@ -80,10 +78,10 @@
   const anterior = r => porId[r.acaoAnteriorId] || (dig(r.cpf).length !== 11 ? null : mesmos(r).filter(x => x.id !== r.id && proc(x) && ref(x) < (ref(r) || '9')).sort((a, b) => ref(b).localeCompare(ref(a)))[0]) || null;
   const renov = r => r.renovacao === true || !!anterior(r);
   const curu = r => mesmos(r).some(x => norm(x.endereco).indexOf('sebastiao do curumit') >= 0);
-  const ganhou = r => r.resultado === 'parcial' || r.resultado === 'procedente';
+  const ganhou = r => r.resultado === 'parcial' || r.resultado === 'procedente' || (pago(r) && !perdeu(r) && !faltou(r));   // já recebeu: a sentença saiu, mesmo sem lançar
   const perdeu = r => r.resultado === 'improcedente' || r.resultado === 'extinto';
   const faltou = r => r.comparecimento === 'faltou' || r.resultado === 'ausente';
-  const concl = r => r.resultado === 'aguardando' || !!r.concluso;
+  const concl = r => !ganhou(r) && (r.resultado === 'aguardando' || !!r.concluso);
   const pago = r => !!(r.repasse && r.repasse.data) || r.pagamento === 'pago';
   const passou = r => { const h = hoje(); if (r.audData !== h) return r.audData < h; const n = new Date(); return !!r.audHora && r.audHora <= p2(n.getHours()) + ':' + p2(n.getMinutes()); };
   const valorCli = r => Math.round((Number(r.valorCondenacao) > 0 ? Number(r.valorCondenacao) : 2000) * 50) / 100;   // metade da condenação (padrão: R$ 1.000)
@@ -173,9 +171,9 @@
       return { k: 'nao', t: 'Não iniciada', c: 'a', ac: 'executar', bt: 'Iniciar', pri: 1, f: 'Iniciar a execução' };
     }
     if (pago(r)) return { k: 'pago', t: 'Pago', c: 'g', fim: 1 };
-    const n = novaAcao(r);
-    if (!n) return r.naoRenova ? { k: 'pagar', o: 5, t: 'Não quis renovar', c: 'r', ac: 'renovar', bt: 'Renovar', f: 'Cliente não quis renovar' } : { k: 'pagar', o: 4, t: 'Não renovou', c: 'n', ac: 'renovar', bt: 'Renovar', f: 'Renovar para poder pagar' };
-    if (doc(n, 'luz') !== 'ok') return { k: 'pagar', o: 3, t: 'Falta talão', c: 'a', ac: 'anexarNova', bt: 'Anexar', f: 'Anexar o talão de luz da renovação' };
+    const n = novaAcao(r), lib = r.liberadoPagar === true;   // liberadoPagar: o Thiago autorizou pagar sem renovação ou talão
+    if (!n && !lib) return r.naoRenova ? { k: 'pagar', o: 5, t: 'Não quis renovar', c: 'r', ac: 'renovar', bt: 'Renovar', f: 'Cliente não quis renovar' } : { k: 'pagar', o: 4, t: 'Não renovou', c: 'n', ac: 'renovar', bt: 'Renovar', f: 'Renovar para poder pagar' };
+    if (!lib && doc(n, 'luz') !== 'ok') return { k: 'pagar', o: 3, t: 'Falta talão', c: 'a', ac: 'anexarNova', bt: 'Anexar', f: 'Anexar o talão de luz da renovação' };
     if (pixErrado(r)) return { k: 'pagar', o: 1, t: 'Pix errado', c: 'r', ac: 'pix', bt: 'Corrigir Pix', f: 'Corrigir a chave Pix' };
     if (r.formaReceber !== 'dinheiro' && !r.pixChave) return { k: 'pagar', o: 2, t: 'Falta o Pix', c: 'a', ac: 'pix', bt: 'Informar Pix', f: 'Informar o Pix ou dinheiro' };
     return { k: 'pagar', o: 0, t: 'Pagar', c: 'b', ac: 'pagar', bt: 'Pago', pri: 1, f: 'Pagar ' + brl(valorCli(r)) + ' ao cliente' };
@@ -358,21 +356,41 @@
   const fecharFiltro = () => { const f = document.querySelector('.filtro[open]'); if (f) f.open = false; return !!f; };
 
   /* ===== petição inicial automática: uma por vez, para quem está no Protocolo com os dados completos ===== */
-  const petErro = {}; let petT = 0, petOn = false;
+  const petErro = {}, petFora = {}; let petT = 0, petOn = false;
+  // um computador por vez: o banco diz se a vez é deste (cliente_reservar)
+  const reservar = async (id, campo, min) => { const q = await SB.rpc('cliente_reservar', { p_id: id, p_campo: campo, p_minutos: min }); return !q.error && q.data === true; };
   async function criarPeticoes(){
     if (petOn) return; petOn = true;
     try {
       for (;;){
-        const r = lista('protocolo').filter(x => sit(x, 'protocolo').k === 'gerando')[0]; if (!r) break;
+        const r = lista('protocolo').filter(x => sit(x, 'protocolo').k === 'gerando' && !(petFora[x.id] > Date.now()))[0]; if (!r) break;
         const c = chavePet(r), per = periodo(r);
+        if (!(await reservar(r.id, 'peticaoReservaEm', 5))){ petFora[r.id] = Date.now() + 5 * 60e3; continue; }   // outro computador está fazendo
         try {
           await garantirPasta(r);
           const s = await SB.auth.getSession(), d = await post({ acao: 'peticao', jwt: s.data.session ? s.data.session.access_token : '', pastaId: porId[r.id].pastaId, dados: { nome: nomeP(r.nome), cpf: String(r.cpf).trim(), endereco: String(r.endereco).trim(), uc: String(r.uc).trim(), periodo: per } });
-          await gravar(r.id, { periodo: per, peticaoUrl: d.url, peticaoEm: agora(), peticaoChave: c });
-        } catch(e){ petErro[r.id] = c; }
+          await gravar(r.id, { periodo: per, peticaoUrl: d.url, peticaoEm: agora(), peticaoChave: c, peticaoReservaEm: '' });
+        } catch(e){ petErro[r.id] = c; try { await gravar(r.id, { peticaoReservaEm: '' }); } catch(x){} }
         desenhar();
       }
     } finally { petOn = false; }
+  }
+
+  /* renovação: olha a pasta do Drive até chegarem a procuração e o talão, no máximo a cada 6 horas por cliente e 12 por abertura */
+  let vigN = 0;
+  async function vigiarPastas(){
+    const seis = 6 * 3600e3;
+    while (vigN < 12){
+      const r = lista('cadastro').filter(x => x.pastaId && renov(x) && !(Date.now() - Date.parse(x.pastaConfEm || 0) < seis)).sort((a, b) => String(a.pastaConfEm || '').localeCompare(String(b.pastaConfEm || '')))[0]; if (!r) return;
+      vigN++;
+      const minha = await reservar(r.id, 'pastaConfEm', 360); r.pastaConfEm = agora(); if (!minha) continue;
+      try {
+        const s = await SB.auth.getSession(), d = await post({ acao: 'conferirDocs', jwt: s.data.session ? s.data.session.access_token : '', pastaId: r.pastaId }), x = porId[r.id] || r, tem = d.tem; if (!tem) continue;
+        const pd = Array.from(new Set((x.pastaDocs || []).concat([['procuracao', 'procuracao'], ['rg', 'rg_frente'], ['cpf', 'cpf'], ['luz', 'luz']].filter(c => tem[c[0]]).map(c => c[1])))), falta = ['procuracao', 'luz'].filter(k => pd.concat(x.campoDocs || []).indexOf(k) < 0);
+        await gravar(r.id, Object.assign({ pastaDocs: pd, faltaDocs: falta }, falta.length ? {} : { docsCompletos: true })); indexar(); desenhar();
+        if (!falta.length) toast('Documentos completos · ' + r.nome + ' foi para o Protocolo');
+      } catch(e){}
+    }
   }
 
   /* ===== card lateral ===== */
@@ -452,7 +470,7 @@
     if (ganhou(r)){
       const p = sit(r, 'pagamento'), e = sit(r, 'execucao'), din = r.formaReceber === 'dinheiro';
       h += '<section><h3>Dinheiro</h3>' + li('Cliente', pago(r) ? chip('Recebeu ' + brl(r.repasse && r.repasse.valor || valorCli(r)), 'g') : chip(p.t, p.c), !pago(r) && s !== p && p.ac && p.ac !== s.ac ? lk(p.bt, p.ac, r) : '');
-      if (!pago(r)) h += li('Recebe por', din ? 'Dinheiro' : r.pixChave ? esc(r.pixChave) + (terceiro(r) ? '<br><small>no nome de ' + esc(r.pixTitular) + '</small>' : '') : 'Não informado', lk(din || r.pixChave ? 'Alterar' : 'Informar', 'pix', r)) + (!din && r.pixChave && !pixErrado(r) ? li('', '', lk('Marcar Pix como errado', 'pixErrado', r, 'r')) : '') + (!novaAcao(r) ? li('Renovação', r.naoRenova ? 'Não quis' + (r.naoRenovaMotivo ? ': ' + esc(r.naoRenovaMotivo) : '') : 'Ainda não renovou', r.naoRenova ? lk('Desfazer', 'renovaSim', r) : lk('Não quis renovar', 'naoQuis', r)) : '');
+      if (!pago(r)) h += li('Recebe por', din ? 'Dinheiro' : r.pixChave ? esc(r.pixChave) + (terceiro(r) ? '<br><small>no nome de ' + esc(r.pixTitular) + '</small>' : '') : 'Não informado', lk(din || r.pixChave ? 'Alterar' : 'Informar', 'pix', r)) + (!din && r.pixChave && !pixErrado(r) ? li('', '', lk('Marcar Pix como errado', 'pixErrado', r, 'r')) : '') + (r.liberadoPagar === true ? li('Liberado', 'Pode pagar sem renovação') : '') + (!novaAcao(r) ? li('Renovação', r.naoRenova ? 'Não quis' + (r.naoRenovaMotivo ? ': ' + esc(r.naoRenovaMotivo) : '') : 'Ainda não renovou', r.naoRenova ? lk('Desfazer', 'renovaSim', r) : lk('Não quis renovar', 'naoQuis', r)) : '');
       h += li('Execução', chip(e.t, e.c), e.ac && e.ac !== s.ac ? lk(e.bt, e.ac, r) : '') + (r.recebidoEm ? li('Escritório', 'Recebeu ' + brl(r.valorRecebido)) : '') + (r.execucaoEm || r.alvaraEm || r.recebidoEm ? li('', '', lk('Corrigir datas da execução', 'corrigirExec', r)) : '') + (pago(r) ? li('', '', lk('Desfazer pagamento', 'desfazerPago', r, 'r')) : '') + '</section>';
     }
     const en = [r.endereco && li('Endereço', esc(r.endereco)), r.uc && li('UC', esc(r.uc)), prosp(r) && li('Prospectador', esc(prosp(r)))].filter(Boolean).join('');
@@ -912,10 +930,8 @@
       const din = r.formaReceber === 'dinheiro', t = !din && terceiro(r);
       await salvar(r, { repasse: { data: hoje(), valor: valorCli(r), forma: din ? 'dinheiro' : t ? 'pix_terceiro' : 'pix_cliente', chavePix: din ? '' : r.pixChave, terceiroNome: t ? r.pixTitular : '', por: E.eu }, pagamento: 'pago', arquivado: true, arquivadoEm: hoje() }, 'Pago: ' + r.nome + ' · ' + brl(valorCli(r)));
     },
-
-    config: () => janela({ t: 'Configurações', ok: 'Salvar', extra: '<button type="button" class="btn" data-ac="descartados">Cadastros descartados</button><a class="btn" href="./?atual=1">Abrir o sistema atual</a>', c: '<label class="cp"><span>Mensagem de aviso da audiência</span><textarea name="wa" style="min-height:230px">' + esc(E.cfg.waAviso || WA) + '</textarea><small>{nome} é o primeiro nome. {audiencia} é o dia e a hora, 30 minutos antes.</small></label><label class="cp"><span>Mensagem de cobrança de documento</span><textarea name="cobra" style="min-height:170px">' + esc(E.cfg.waCobra || COBRA) + '</textarea><small>{nome} é o primeiro nome. {documentos} é a lista do que falta.</small></label>',
-      fn: async f => { const t = f.elements.wa.value.trim(); if (t.indexOf('{audiencia}') < 0) falha('A mensagem precisa ter {audiencia}, senão o cliente não recebe o dia e a hora.', 'wa'); const k = f.elements.cobra.value.trim(); if (k.indexOf('{documentos}') < 0) falha('A mensagem precisa ter {documentos}, senão o cliente não sabe o que falta.', 'cobra'); const d = Object.assign({}, E.cfg, { waAviso: t, waCobra: k }), q = await SB.from('config').upsert({ id: 'novo_sistema', data: d }); if (q.error) falha('Não foi possível salvar.'); E.cfg = d; toast('Mensagens salvas.'); } })
   };
+  Object.assign(A, window.NovoConfig({ E, SB, esc, dig, mCpf, mTel, foneD, cpfOk, br, hoje, agora, plural, chip, janela, falha, cp, val, confirmar, toast, salvar, proc, pago, porNome, WA, COBRA }));
   // grava o número de um ou vários; se um falhar, os anteriores ficam gravados e a mensagem diz quem parou
   async function lancarNumeros(l, d){
     const antes = [];
@@ -1007,15 +1023,18 @@
   $('etapas').addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.hash === location.hash && E.busca){ e.preventDefault(); rota(); } });
 
   (async function(){
+    const u = await window.NovoAcesso.entrar(SB); E.eu = u.email; E.nome = u.nome;
     try {
-      const u = await SB.auth.getUser(); E.eu = (u.data && u.data.user && u.data.user.email) || '';
       const [c, p, g] = await Promise.all([lerTudo('clientes_lista'), lerTudo('prospectadores'), SB.from('config').select('*').eq('id', 'novo_sistema').maybeSingle()]);
       E.rows = c.map(linhaDe); E.prosp = p.map(linhaDe); E.cfg = (g.data && g.data.data) || {}; E.pronto = true; indexar(); rota();
       let t = 0;
       SB.channel('novo-clientes').on('postgres_changes', { event: '*', schema: 'public', table: 'clientes' }, m => {
         if (m.eventType === 'DELETE') E.rows = E.rows.filter(r => r.id !== m.old.id); else receber(m.new);
         clearTimeout(t); t = setTimeout(() => { indexar(); desenhar(); }, 250);
-      }).subscribe();
+      }).on('postgres_changes', { event: '*', schema: 'public', table: 'prospectadores' }, m => {
+        const id = (m.eventType === 'DELETE' ? m.old : m.new).id; E.prosp = E.prosp.filter(p => p.id !== id); if (m.eventType !== 'DELETE') E.prosp.push(linhaDe(m.new));
+      }).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'equipe' }, m => { if (m.new.email === E.eu && !m.new.ativo) window.NovoAcesso.sair(SB); }).subscribe();
+      vigiarPastas(); setInterval(() => { vigN = 0; vigiarPastas(); }, 3600e3);
     } catch(e){ $('tela').innerHTML = '<p class="vazio">Não consegui carregar os clientes. Confira a internet e recarregue a página.</p>'; }
   })();
 })();
