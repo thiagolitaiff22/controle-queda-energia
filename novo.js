@@ -1,7 +1,8 @@
 /* SISTEMA NOVO (em construção, só no site de teste).
    5 etapas no topo (Cadastro, Protocolo, Audiência, Execução, Pagamento) e um card lateral por cliente.
    Usa os mesmos campos do sistema atual. Campos novos em clientes.data:
-   listaEnviadaEm, confirmouEm, execucaoEm, alvaraEm, recebidoEm, valorRecebido. */
+   listaEnviadaEm, confirmouEm, execucaoEm, alvaraEm, recebidoEm, valorRecebido.
+   Documentos ok levam o cliente sozinho ao Protocolo, onde a petição sai sozinha; protocolar é sempre com clique (robô: novo-robo.js). */
 (function(){
   'use strict';
   const $ = id => document.getElementById(id);
@@ -98,6 +99,28 @@
     return '?';
   }
   const faltam = r => docsDe(r).filter(k => doc(r, k) === 'falta');
+  const conferidos = r => docsDe(r).every(k => { const d = doc(r, k); return d === 'ok' || d === 'tem'; });
+
+  /* petição: o que falta no cadastro, o período certo e se a petição pronta é a dos dados de hoje */
+  const amanha = d => { const p = dia(d).split('-'); return iso(new Date(+p[0], +p[1] - 1, +p[2] + 1)); };
+  function periodo(r){   // renovação: nunca antes do dia seguinte ao protocolo da ação anterior (senão repete o período já pedido)
+    const an = anterior(r), p = perLer(r.periodo), t = String(r.periodo || '').trim();
+    return an && an.protocolo && p.ini <= dia(an.protocolo) ? perUm(amanha(an.protocolo)) + ' ATÉ A PRESENTE DATA' : t;
+  }
+  const deAlvaraes = e => /alvar[aã]es/i.test(String(e || '').normalize('NFC')) || /69\.?475/.test(e || '');
+  function faltaDado(r){
+    const f = [], p = perLer(periodo(r));
+    if (!String(r.nome || '').trim()) f.push('nome');
+    if (!cpfOk(r.cpf)) f.push('CPF certo');
+    if (!String(r.endereco || '').trim()) f.push('endereço'); else if (!deAlvaraes(r.endereco)) f.push('endereço de Alvarães');
+    if (!String(r.uc || '').trim()) f.push('UC');
+    if (!p.ini || p.ini > hoje()) f.push('período');
+    if (!r.pastaId) f.push('pasta no Drive');
+    return f;
+  }
+  const chavePet = r => [r.nome, r.cpf, r.endereco, r.uc, periodo(r)].map(v => String(v || '').trim()).join('|');   // mesma chave do sistema atual
+  const petPronta = r => !!r.peticaoUrl && r.peticaoChave === chavePet(r);
+  const robo = window.NovoRobo;
   const prosp = r => (E.prosp.filter(p => p.id === r.responsavelId)[0] || {}).nome || '';
   const MEIO = { whatsapp: 'WhatsApp', convite: 'Convite', prospectador: 'Prospectador' };
   const avisado = r => r.situacao === 'avisado' || r.avisado === true;
@@ -105,8 +128,8 @@
   // onde a ação está (Execução e Pagamento correm juntos depois da procedência)
   function em(r, et){
     if (r.descartado) return false;
-    if (et === 'cadastro') return !proc(r) && !r.peticaoEm;
-    if (et === 'protocolo') return (!proc(r) && !!r.peticaoEm) || (!!proc(r) && !r.audData && !r.resultado);
+    if (et === 'cadastro') return !proc(r) && !conferidos(r);
+    if (et === 'protocolo') return (!proc(r) && conferidos(r)) || (!!proc(r) && !r.audData && !r.resultado);
     if (et === 'audiencia') return !!proc(r) && !!r.audData;
     return ganhou(r);
   }
@@ -115,10 +138,19 @@
   function sit(r, et){
     if (et === 'cadastro'){
       const f = faltam(r);
-      return f.length ? { k: 'falta', t: 'Falta documento', c: 'a', ac: 'anexar', bt: 'Anexar', f: 'Anexar ' + f.map(docTxt).join(', ') } : { k: 'pronto', t: 'Pronto', c: 'g', ac: 'conferir', bt: 'Conferir', pri: 1, f: 'Conferir e gerar a petição' };
+      return f.length ? { k: 'falta', t: 'Falta documento', c: 'a', ac: 'anexar', bt: 'Anexar', f: 'Anexar ' + f.map(docTxt).join(', ') } : { k: 'conferir', t: 'Conferir documentos', c: 'n', ac: 'conferirDocs', bt: 'Conferir', pri: 1, f: 'Conferir os documentos na pasta' };
     }
     if (et === 'protocolo'){
-      if (!proc(r)) return { k: 'protocolar', t: 'Falta protocolar', c: 'a', ac: 'numero', bt: 'Lançar número', pri: 1, f: 'Protocolar e lançar o número' };
+      if (!proc(r)){
+        const ro = robo.estado(r), f = faltaDado(r);
+        if (ro === 'rodando') return { k: 'pronto', o: 0, t: 'Protocolando', c: 'b', f: 'Robô protocolando' };
+        if (ro === 'fila') return { k: 'pronto', o: 1, t: 'Na fila', c: 'b', f: 'Esperando a vez no robô' };
+        if (ro === 'outro') return { k: 'pronto', o: 1, t: 'Em outro computador', c: 'b', f: 'Sendo protocolado em outro computador' };
+        if (ro === 'revisar') return { k: 'revisar', o: 0, t: 'Revisar', c: 'r', ac: 'revisar', bt: 'Revisar', pri: 1, f: 'Conferir por que o robô parou' };
+        if (f.length) return { k: 'dados', o: 4, t: 'Falta ' + f[0] + (f.length > 1 ? ' +' + (f.length - 1) : ''), c: 'a', ac: 'dados', bt: 'Completar', f: 'Completar: ' + f.join(', ') };
+        if (petPronta(r)) return { k: 'pronto', o: 2, t: 'Pronto', c: 'g', ac: 'protocolar', bt: 'Protocolar', pri: 1, f: 'Protocolar' };
+        return petErro[r.id] === chavePet(r) ? { k: 'dados', o: 3, t: 'Petição não saiu', c: 'r', ac: 'tentarPet', bt: 'Tentar de novo', f: 'Gerar a petição de novo' } : { k: 'gerando', o: 3, t: 'Criando petição', c: 'n', f: 'A petição está sendo criada' };
+      }
       return r.listaEnviadaEm ? { k: 'espera', t: 'Esperando a pauta', c: 'b', ac: 'pautar', bt: 'Lançar pauta', f: 'Esperar a secretaria marcar a audiência' } : { k: 'parado', t: 'Parado', c: 'n', ac: 'pautar', bt: 'Lançar pauta', f: 'Mandar na lista para a secretaria' };
     }
     if (et === 'audiencia'){
@@ -161,13 +193,13 @@
   const ET = {
     cadastro: { n: 'Cadastro', sub: r => r.cpf,
       cols: [cTel(13), col('Tipo', 10, r => renov(r) ? 'Renovação' : 'Novo'), docCol('RG e CPF', 9, r => { const a = [doc(r, 'rg_frente'), doc(r, 'cpf')]; return a.indexOf('falta') >= 0 ? 'falta' : a.indexOf('?') >= 0 ? '?' : a[0]; }), docCol('Procuração', 10, r => doc(r, 'procuracao')), docCol('Talão de luz', 10, r => doc(r, 'luz')), cSit('cadastro', 13)],
-      abas: [['', 'Todos'], ['falta', 'Falta documento'], ['pronto', 'Prontos para conferir']],
+      abas: [['', 'Todos'], ['falta', 'Falta documento'], ['conferir', 'Conferir documentos']], some: ['conferir'],
       ord: (a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')) },
     protocolo: { n: 'Protocolo', sub: r => proc(r) || r.cpf,
-      cols: [{ t: 'Petição', w: 8, x: r => r.peticaoEm || proc(r) ? 'Pronta' : '', h: r => r.peticaoEm || proc(r) ? chip('Pronta', 'g') : '' }, col('Protocolado em', 11, r => br(r.protocolo)), col('Lista enviada', 11, r => br(r.listaEnviadaEm)), col('Endereço', 18, r => endSep(r.endereco).bai || r.endereco || ''), cSit('protocolo', 14)],
-      abas: [['', 'Todos'], ['protocolar', 'Falta protocolar'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']],
-      topo: [['pauta', 'Lançar pauta recebida'], ['listaSec', 'Gerar lista para a secretaria', 1]],
-      ord: (a, b) => (proc(a) ? 1 : 0) - (proc(b) ? 1 : 0) || String(a.protocolo || '').localeCompare(String(b.protocolo || '')) || porNome(a, b) },
+      cols: [{ t: 'Petição', w: 8, x: r => proc(r) || petPronta(r) ? 'Pronta' : '', h: r => proc(r) || petPronta(r) ? chip('Pronta', 'g') : '' }, col('Protocolado em', 11, r => br(r.protocolo)), col('Lista enviada', 11, r => br(r.listaEnviadaEm)), col('Endereço', 18, r => endSep(r.endereco).bai || r.endereco || ''), cSit('protocolo', 14)],
+      abas: [['', 'Todos'], ['dados', 'Faltam dados'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']], some: ['gerando', 'revisar'],
+      topo: [['pauta', 'Lançar pauta recebida'], ['listaSec', 'Gerar lista para a secretaria'], ['massa', 'Protocolar em massa', 1]], lote: ['dados', 'dadosLote', 'Completar em lote'],
+      ord: (a, b) => (proc(a) ? 1 : 0) - (proc(b) ? 1 : 0) || (sit(a, 'protocolo').o || 0) - (sit(b, 'protocolo').o || 0) || String(a.protocolo || '').localeCompare(String(b.protocolo || '')) || porNome(a, b) },
     audiencia: { n: 'Audiência', mes: 1, sub: r => proc(r),
       cols: [cTel(13), col('Dia', 9, r => br(r.audData)), col('Hora', 6, r => r.audHora || ''), { t: 'Avisado por', w: 11, x: r => avisado(r) ? MEIO[r.meioAviso] || 'Avisado' : '', h: r => avisado(r) ? chip(MEIO[r.meioAviso] || 'Avisado', 'g') : '' }, simNao('Confirmou', 11, r => r.confirmouEm ? true : avisado(r) && !passou(r) ? false : null, 'Não respondeu', 'a'), Object.assign(cSit('audiencia', 11), { t: 'Resultado' })],
       abas: [['', 'Todos'], ['marcada', 'Marcadas'], ['lancar', 'Falta lançar'], ['conc', 'Conclusos'], ['faltou', 'Faltaram'], ['proc', 'Procedentes'], ['improc', 'Improcedentes']], some: ['marcada', 'improc'],
@@ -217,6 +249,8 @@
   /* ===== desenho ===== */
   function desenhar(){
     if (!E.pronto) return;
+    clearTimeout(petT); petT = setTimeout(criarPeticoes, 500);
+    robo.barra();
     const v = visao(); V = v;
     $('etapas').innerHTML = KS.map((k, i) => '<a href="#' + k + '"' + (v.et === k ? ' aria-current="page"' : '') + '><b>' + (i + 1) + '</b>' + ET[k].n + '<span title="Pendentes nesta etapa">' + lista(k).filter(r => !sit(r, k).fim).length + '</span></a>').join('');
     const at = $('etapas').querySelector('[aria-current]'); if (at && $('etapas').scrollWidth > $('etapas').clientWidth) $('etapas').scrollLeft = at.offsetLeft - 16;   // celular: mostra a etapa aberta
@@ -251,6 +285,23 @@
     pintarCard();
   }
   let V = null;
+
+  /* ===== petição inicial automática: uma por vez, para quem está no Protocolo com os dados completos ===== */
+  const petErro = {}; let petT = 0, petOn = false;
+  async function criarPeticoes(){
+    if (petOn) return; petOn = true;
+    try {
+      for (;;){
+        const r = lista('protocolo').filter(x => sit(x, 'protocolo').k === 'gerando')[0]; if (!r) break;
+        const c = chavePet(r), per = periodo(r);
+        try {
+          const s = await SB.auth.getSession(), d = await post({ acao: 'peticao', jwt: s.data.session ? s.data.session.access_token : '', pastaId: r.pastaId, dados: { nome: nomeP(r.nome), cpf: String(r.cpf).trim(), endereco: String(r.endereco).trim(), uc: String(r.uc).trim(), periodo: per } });
+          await gravar(r.id, { periodo: per, peticaoUrl: d.url, peticaoEm: agora(), peticaoChave: c });
+        } catch(e){ petErro[r.id] = c; }
+        desenhar();
+      }
+    } finally { petOn = false; }
+  }
 
   /* ===== card lateral ===== */
   const X = '<button type="button" class="x" data-ac="fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>';
@@ -309,7 +360,11 @@
     h += '<div class="prox"><div><small>' + (s.fim ? 'Situação' : 'Próximo passo') + '</small><b>' + esc(s.f || (ganhou(r) ? 'Tudo concluído' : s.t)) + '</b></div>' + (s.ac ? '<button type="button" data-ac="' + s.ac + '" data-id="' + esc(r.id) + '">' + s.bt + '</button>' : '') + '</div>';
     if (et === 'cadastro' || (et === 'protocolo' && !proc(r))){
       const ds = ['rg_frente', 'cpf', 'procuracao', 'luz'];
-      h += '<section><h3>Documentos</h3>' + ds.map(k => li(DOC[k], chip(...DS[doc(r, k)]), doc(r, k) === 'falta' || doc(r, k) === '?' ? lk('Anexar', 'arquivo', r, '', ' data-k="' + k + '"') : lkUrl('Ver', (doc(r, k) === 'tem' && anterior(r) || r).pastaUrl))).join('') + (r.peticaoEm ? li('Petição', chip('Pronta', 'g'), lkUrl('Abrir', r.peticaoUrl)) : '') + '</section>';
+      h += '<section><h3>Documentos</h3>' + ds.map(k => li(DOC[k], chip(...DS[doc(r, k)]), doc(r, k) === 'falta' || doc(r, k) === '?' ? lk('Anexar', 'arquivo', r, '', ' data-k="' + k + '"') : lkUrl('Ver', (doc(r, k) === 'tem' && anterior(r) || r).pastaUrl))).join('') + (petPronta(r) || proc(r) && r.peticaoUrl ? li('Petição', chip('Pronta', 'g'), lkUrl('Abrir', r.peticaoUrl)) : '') + '</section>';
+    }
+    if (!proc(r) && em(r, 'protocolo')){
+      const at = robo.ocupado(r);
+      h += '<section><h3>Protocolo</h3>' + li('Período', esc(periodo(r)) || 'Não informado', at ? '' : lk('Alterar dados', 'dados', r)) + (at ? '' : li('Já protocolou à mão?', '', lk('Lançar número', 'numero', r))) + (r.robo && (r.robo.log || []).length ? li('Robô', esc(r.robo.log[r.robo.log.length - 1].msg), lk('Ver passos', 'revisar', r)) : '') + '</section>';
     }
     if (proc(r)){
       h += '<section><h3>Processo</h3>' + li('Número', esc(proc(r)), lk('Copiar', 'copiar', r, '', ' data-v="' + esc(proc(r)) + '"')) + li('Protocolo', esc(br(r.protocolo)) || '–') +
@@ -398,6 +453,7 @@
     const u = await SB.rpc('campo_url_equipe'); if (u.error || !u.data) throw new Error('O envio para o Drive não está configurado.');
     const r = await fetch(u.data, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo) });
     let d = null; try { d = JSON.parse(await r.text()); } catch(e){}
+    if (d && d.falta && d.falta.length) throw new Error('Falta na pasta do Drive: ' + d.falta.map(k => ({ peticao: 'petição inicial', procuracao: 'procuração', documentos: 'documentos pessoais', identidade: 'RG e CPF (pasta da ação anterior)', luz: 'talão de luz' }[k] || k)).join(', ') + '.');
     if (!d || !d.ok) throw new Error(d && d.erro || 'O Drive não respondeu. Tente de novo.');
     return d;
   }
@@ -519,7 +575,7 @@
 
     /* cadastro */
     adicionar: () => formCliente(null), nova: r => formCliente(r), renovar: r => formCliente(r),
-    arquivo: (r, b) => { const k = b.dataset.k; pegar(k, async l => { toast('Enviando ' + docTxt(k) + '…'); try { await anexar(r, k, l); toast(DOC[k] + ': anexado na pasta de ' + r.nome + '.'); } catch(e){ toast(e.message); } }); },
+    arquivo: (r, b) => { const k = b.dataset.k, antes = em(r, 'cadastro'); pegar(k, async l => { toast('Enviando ' + docTxt(k) + '…'); try { await anexar(r, k, l); toast(antes && em(porId[r.id], 'protocolo') ? 'Documentos completos · ' + r.nome + ' foi para o Protocolo' : DOC[k] + ': anexado na pasta de ' + r.nome + '.'); } catch(e){ toast(e.message); } }); },
     anexarNova: r => A.anexar(novaAcao(r)),
     anexar: r => {
       const corpo = () => docsDe(r).map(k => '<div><div class="nm">' + DOC[k] + '</div>' + chip(...DS[doc(r, k)]) + '<button type="button" class="btn" data-doc="' + k + '">' + (doc(r, k) === 'ok' ? 'Trocar' : 'Anexar') + '</button></div>').join('');
@@ -528,29 +584,15 @@
         const er = f.querySelector('.erro'); er.textContent = ''; b.disabled = true; b.textContent = 'Enviando…';
         try { await anexar(r, k, l); r = porId[r.id]; } catch(x){ er.textContent = x.message; }
         if (f.isConnected) f.querySelector('.lista').innerHTML = corpo();
-        if (!faltam(r).length && $('dlg').open && f.isConnected && !er.textContent){ $('dlg').close(); toast('Documentos completos · ' + r.nome); }
+        if (!faltam(r).length && $('dlg').open && f.isConnected && !er.textContent){ $('dlg').close(); toast('Documentos completos · ' + r.nome + ' foi para o Protocolo'); }
       }); });
     },
-    conferir: r => {
-      const p = perLer(r.periodo), an = anterior(r);
-      janela({ g: 1, t: 'Conferir e gerar a petição', s: r.nome, ok: 'Conferido, gerar petição', extra: url(r.pastaUrl) ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(url(r.pastaUrl)) + '">Ver documentos</a>' : '',
-        c: '<div class="cps">' + cp('Nome', 'nome', r.nome) + cp('CPF', 'cpf', r.cpf, { m: 'cpf' }) + endHtml(r.endereco) + cp('UC (unidade consumidora)', 'uc', r.uc, { w: 'c2' }) + cp('Sem energia desde', 'ini', p.ini, { w: 'c2', tipo: 'date', d: an && an.protocolo ? 'Depois de ' + br(an.protocolo) + ', protocolo da ação anterior' : '' }) + cp('Até', 'fim', p.fim, { w: 'c2', tipo: 'date', d: 'Em branco: até a presente data' }) + '</div><label class="ck"><input type="checkbox" name="cheio"' + (p.cheio ? ' checked' : '') + '>Contar o mês inteiro (sem dizer o dia)</label>' +
-          '<div class="cks"><p class="dica">Marque o que está certo na pasta:</p>' + docsDe(r).map(k => '<label class="ck"><input type="checkbox" name="doc" value="' + k + '"' + (doc(r, k) === 'ok' ? ' checked' : '') + '>' + DOC[k] + '</label>').join('') + '</div>',
-        fn: async (f, passo) => {
-          const docs = Array.from(f.querySelectorAll('[name=doc]')), ok = docs.filter(x => x.checked).map(x => x.value), nao = docs.filter(x => !x.checked).map(x => x.value);
-          const c = { nome: val(f, 'nome').replace(/\s+/g, ' '), cpf: mCpf(val(f, 'cpf')), uc: val(f, 'uc') }, ini = val(f, 'ini'), fim = val(f, 'fim'), ch = f.elements.cheio.checked;
-          if (!c.nome) falha('Preencha o nome.', 'nome'); if (!cpfOk(c.cpf)) falha('Este CPF não existe. Confira os números.', 'cpf');
-          c.endereco = endLer(f, true); if (!c.uc) falha('Preencha a UC (está no talão de luz).', 'uc'); if (!ini) falha('Informe desde quando ficou sem energia.', 'ini');
-          if (ini > hoje() || (fim && (fim < ini || fim > hoje()))) falha('Confira as datas do período.', 'ini');
-          if (an && an.protocolo && ini <= an.protocolo) falha('O início precisa ser depois do protocolo da ação anterior (' + br(an.protocolo) + ').', 'ini');
-          if (nao.length) falha('Falta marcar: ' + nao.map(k => DOC[k]).join(', ') + '. Se não estiver na pasta, anexe antes.');
-          c.periodo = perUm(ini, ch) + ' ATÉ ' + (fim ? perUm(fim, ch) : 'A PRESENTE DATA');
-          if (!r.pastaId) falha('Este cliente ainda não tem pasta no Drive.');
-          passo('Gerando a petição…');
-          const s = await SB.auth.getSession(), d = await post({ acao: 'peticao', jwt: s.data.session ? s.data.session.access_token : '', pastaId: r.pastaId, dados: { nome: nomeP(c.nome), cpf: c.cpf, endereco: c.endereco, uc: c.uc, periodo: c.periodo } });
-          await salvar(r, Object.assign(c, { faltaDocs: [], docsCompletos: true, conferirDados: false, campoDocs: Array.from(new Set((r.campoDocs || []).concat(ok))), peticaoUrl: d.url, peticaoEm: agora(), peticaoChave: [c.nome, c.cpf, c.endereco, c.uc, c.periodo].join('|') }), 'Petição pronta · ' + c.nome + ' foi para o Protocolo');
-        } });
-    },
+    conferirDocs: r => janela({ t: 'Conferir documentos', s: r.nome, ok: 'Salvar', extra: url(r.pastaUrl) ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(url(r.pastaUrl)) + '">Ver documentos</a>' : '',
+      c: '<p class="dica">Marque o que está certo na pasta. Se estiver tudo certo, ele vai para o Protocolo.</p><div class="cks">' + docsDe(r).map(k => '<label class="ck"><input type="checkbox" name="doc" value="' + k + '"' + (doc(r, k) === 'ok' ? ' checked' : '') + '>' + DOC[k] + '</label>').join('') + '</div>',
+      fn: async f => {
+        const l = Array.from(f.querySelectorAll('[name=doc]')), ok = l.filter(x => x.checked).map(x => x.value), nao = l.filter(x => !x.checked).map(x => x.value);
+        await salvar(r, { faltaDocs: nao, docsCompletos: !nao.length, conferirDados: false, campoDocs: Array.from(new Set((r.campoDocs || []).filter(k => nao.indexOf(k) < 0).concat(ok))) }, nao.length ? 'Falta ' + nao.map(docTxt).join(', ') + ' · ' + r.nome : 'Documentos completos · ' + r.nome + ' foi para o Protocolo');
+      } }),
     editar: r => janela({ t: 'Editar cliente', s: r.nome, ok: 'Salvar', extra: proc(r) ? '' : '<button type="button" class="lk r" data-ac="descartar" data-id="' + esc(r.id) + '">Descartar cadastro</button>',
       c: '<div class="cps">' + cp('Nome', 'nome', r.nome) + cp('CPF', 'cpf', r.cpf, { m: 'cpf' }) + cp('Telefone', 'tel', mTel(r.contato), { m: 'tel', ph: '(97) 90000-0000' }) + prospSel(r.responsavelId) + endHtml(r.endereco) + cp('UC (unidade consumidora)', 'uc', r.uc) + (proc(r) ? cp('Número do processo', 'proc', proc(r), { m: 'processo' }) : '') + '</div>',
       fn: async f => {
@@ -564,13 +606,69 @@
       fn: async f => { const m = val(f, 'm'); E.card = null; $('card').hidden = $('veu').hidden = true; await salvar(r, { descartado: true, descarteMotivo: m, descartadoEm: agora() }, 'Descartado · ' + r.nome); } }),
 
     /* protocolo */
+    dados: r => {
+      if (robo.ocupado(r)) return toast('O robô está com este cliente. Espere terminar.');
+      const p = perLer(periodo(r)), an = anterior(r), de = k => !String(r[k] || '').trim() && an && an[k] ? 'Veio da ação anterior. Confira no talão novo.' : '';
+      janela({ g: 1, t: 'Dados da petição', s: r.nome, ok: 'Salvar', extra: url(r.pastaUrl) ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(url(r.pastaUrl)) + '">Ver documentos</a>' : '',
+        c: '<div class="cps">' + cp('Nome', 'nome', r.nome) + cp('CPF', 'cpf', r.cpf, { m: 'cpf' }) + endHtml(r.endereco || (an && an.endereco)) + cp('UC (unidade consumidora)', 'uc', r.uc || (an && an.uc), { w: 'c2', d: de('uc') }) + cp('Sem energia desde', 'ini', p.ini, { w: 'c2', tipo: 'date', d: an && an.protocolo ? 'Depois de ' + br(an.protocolo) + ', protocolo da ação anterior' : '' }) + cp('Até', 'fim', p.fim, { w: 'c2', tipo: 'date', d: 'Em branco: até a presente data' }) + '</div>' + (de('endereco') ? '<p class="dica">O endereço veio da ação anterior. Confira no talão novo.</p>' : '') + '<label class="ck"><input type="checkbox" name="cheio"' + (p.cheio ? ' checked' : '') + '>Contar o mês inteiro (sem dizer o dia)</label>',
+        fn: async f => {
+          const c = { nome: val(f, 'nome').replace(/\s+/g, ' '), cpf: mCpf(val(f, 'cpf')), uc: val(f, 'uc') }, fim = val(f, 'fim'), ch = f.elements.cheio.checked; let ini = val(f, 'ini');
+          if (!c.nome) falha('Preencha o nome.', 'nome'); if (!cpfOk(c.cpf)) falha('Este CPF não existe. Confira os números.', 'cpf');
+          c.endereco = endLer(f, true); if (!c.uc) falha('Preencha a UC (está no talão de luz).', 'uc'); if (!ini) falha('Informe desde quando ficou sem energia.', 'ini');
+          if (ch) ini = ini.slice(0, 8) + '01';
+          if (ini > hoje() || (fim && (fim < ini || fim > hoje()))) falha('Confira as datas do período.', 'ini');
+          if (an && an.protocolo && ini <= dia(an.protocolo)) falha('O início precisa ser depois do protocolo da ação anterior (' + br(an.protocolo) + ').' + (ch ? ' Desmarque o mês inteiro.' : ''), 'ini');
+          c.periodo = perUm(ini, ch) + ' ATÉ ' + (fim ? perUm(fim, ch) : 'A PRESENTE DATA'); delete petErro[r.id];
+          await salvar(r, c, 'Dados salvos · ' + c.nome);
+        } });
+    },
+    // todos os que faltam dados numa lista só, já preenchida com o que veio da ação anterior
+    dadosLote: () => {
+      const l = V.linhas.filter(r => faltaDado(r).length); if (!l.length) return toast('Nenhum cliente com dados faltando.');
+      const cps = r => { const an = anterior(r) || {}, d = perLer(periodo(r)).ini; return '<div class="lin" data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>Falta ' + esc(faltaDado(r).join(', ')) + (url(r.pastaUrl) ? ' · <a target="_blank" rel="noopener" href="' + esc(url(r.pastaUrl)) + '">ver talão</a>' : '') + '</small></div><input class="e" aria-label="Endereço" placeholder="Endereço" value="' + esc(r.endereco || an.endereco || '') + '"><input class="u" aria-label="UC" placeholder="UC" value="' + esc(r.uc || an.uc || '') + '"><input class="d" type="date" aria-label="Sem energia desde" max="' + hoje() + '" value="' + d + '"></div>'; };
+      janela({ g: 1, t: 'Completar em lote', s: plural(l.length, 'cliente', 'clientes') + ' com dados faltando', ok: 'Salvar os completos',
+        c: '<div class="cps">' + cp('Sem energia desde (para quem está em branco)', 'dg', '', { tipo: 'date', x: ' max="' + hoje() + '"' }) + '</div><p class="dica">Nas renovações, o endereço e a UC já vêm da ação anterior. Confira no talão novo antes de salvar.</p><div class="lista">' + l.map(cps).join('') + '</div>',
+        fn: async f => {
+          const dg = val(f, 'dg'), c = {}, s = [];
+          f.querySelectorAll('[data-r]').forEach(x => {
+            const r = porId[x.dataset.r], e = x.querySelector('.e').value.trim(), u = x.querySelector('.u').value.trim(), i = x.querySelector('.d').value || dg, velho = perLer(periodo(r)), n = { endereco: e && !deAlvaraes(e) ? e.replace(/[,\s]+$/, '') + ', ' + FIM : e, uc: u, periodo: i && i !== velho.ini ? perUm(i) + ' ATÉ A PRESENTE DATA' : periodo(r) };
+            if (!faltaDado(Object.assign({}, r, n)).length){ c[r.id] = n; s.push(r); }
+          });
+          if (!s.length) falha('Nenhum cliente ficou completo. Preencha endereço, UC e data de pelo menos um.');
+          await salvar(s, r => c[r.id], plural(s.length, 'cliente completo', 'clientes completos') + (l.length > s.length ? ' · ' + (l.length - s.length) + ' ainda com dados faltando' : ''));
+        } });
+    },
+    tentarPet: r => { delete petErro[r.id]; desenhar(); },
+    protocolar: r => A.massa(null, null, [r]),
+    // nada é protocolado sem este clique: a lista mostra quem está pronto e quem ficou de fora, com o motivo
+    massa: (x, b, so) => {
+      const l = (so || lista('protocolo').filter(r => !proc(r)).sort(ET.protocolo.ord)).filter(r => !robo.ocupado(r)), ok = l.filter(r => !problemas(r).length), fora = l.filter(r => problemas(r).length);
+      if (!ok.length) return toast(fora.length ? 'Ninguém pronto para protocolar. ' + (so ? problemas(fora[0]).join(', ') + '.' : 'Complete primeiro quem está em Faltam dados.') : 'Nenhum cliente esperando protocolo.');
+      const linha = r => '<label class="ck"><input type="checkbox" name="p" value="' + esc(r.id) + '" checked><span class="nm">' + esc(r.nome) + '<small>' + esc(r.cpf) + ' · ' + esc(periodo(r).toLowerCase()) + '</small></span>' + (url(r.peticaoUrl) ? '<a class="lk" target="_blank" rel="noopener" href="' + esc(url(r.peticaoUrl)) + '">Petição</a>' : '') + '</label>';
+      const f = janela({ g: 1, t: so ? 'Protocolar' : 'Protocolar em massa', s: so ? so[0].nome : plural(ok.length, 'cliente pronto', 'clientes prontos') + (fora.length ? ' · ' + plural(fora.length, 'ficou de fora', 'ficaram de fora') : ''), ok: 'Protocolar ' + ok.length,
+        c: '<p class="dica">Conferido em cada um: documentos, CPF, endereço, UC, período, petição e se já existe ação igual. O PROJUDI abre em outra aba e o robô faz um por vez. Depois de protocolado não dá para desfazer.</p>' + (so ? '' : '<label class="ck"><input type="checkbox" data-todos checked>Marcar todos</label>') + '<div class="lista">' + ok.map(linha).join('') + '</div>' + (fora.length ? '<details class="fora"><summary>Quem ficou de fora e por quê (' + fora.length + ')</summary><div class="lista">' + fora.map(r => '<div><span class="nm">' + esc(r.nome) + '<small>' + esc(problemas(r).join(' · ')) + '</small></span></div>').join('') + '</div></details>' : ''),
+        fn: async g => {
+          const s = Array.from(g.querySelectorAll('[name=p]:checked')).map(i => porId[i.value]); if (!s.length) falha('Marque pelo menos um cliente.');
+          robo.comecar(s);   // antes de qualquer espera: o navegador só deixa abrir a aba no próprio clique
+        } });
+      const conta = () => { f.querySelector('[type=submit]').textContent = 'Protocolar ' + f.querySelectorAll('[name=p]:checked').length; };
+      f.addEventListener('change', e => { if (e.target.dataset.todos != null) f.querySelectorAll('[name=p]').forEach(i => { i.checked = e.target.checked; }); conta(); });
+    },
+    revisar: r => {
+      const ro = r.robo || {}, rev = robo.estado(r) === 'revisar';
+      const f = janela({ t: rev ? 'Revisar protocolo' : 'Passos do robô', s: r.nome, ok: rev ? 'Tentar de novo' : '', extra: rev ? '<button type="button" class="btn" data-num>Já foi protocolado: lançar número</button>' : '',
+        c: (rev ? '<p class="msg al">' + esc(robo.motivo(r)) + '</p>' : '') + '<ol class="passos">' + (ro.log || []).slice().reverse().map(x => '<li><time>' + esc(new Date(x.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '</time>' + esc(x.msg) + '</li>').join('') + '</ol>' + (rev ? '<label class="ck"><input type="checkbox" name="certo">Conferi no PROJUDI e esta ação não foi protocolada</label>' : ''),
+        fn: async g => { if (!g.elements.certo.checked) falha('Confira no PROJUDI antes, para não protocolar duas vezes.'); await gravar(r.id, { robo: { st: '', log: ro.log || [] } }); indexar(); desenhar(); toast('Liberado para protocolar de novo · ' + r.nome); } });
+      const n = f.querySelector('[data-num]'); if (n) n.addEventListener('click', () => { $('dlg').close(); A.numero(porId[r.id]); });
+    },
+    roboPausar: () => robo.pausar(), roboParar: () => robo.parar(), roboAba: () => robo.verAba(),
     numero: r => janela({ t: 'Lançar número do processo', s: r.nome, ok: 'Salvar', extra: url(r.peticaoUrl) ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(url(r.peticaoUrl)) + '">Abrir petição</a>' : '',
       c: '<div class="cps">' + cp('Número do processo', 'proc', '', { w: 'c4', m: 'processo', ph: '0000000-00.2026.8.04.0000' }) + cp('Protocolado em', 'data', hoje(), { w: 'c2', tipo: 'date', x: ' max="' + hoje() + '"' }) + '</div>',
       fn: async f => {
         const n = mProc(val(f, 'proc')), d = val(f, 'data'); livre(n, r); if (!d || d > hoje()) falha('Informe a data do protocolo.', 'data');
         const antes = { processo: r.processo || '', protocolo: r.protocolo || '' }, q = await SB.rpc('protocolo_registrar', { p_cliente: r.id, p_processo: n, p_protocolo: d });
         if (q.error || (q.data && q.data.erro)) falha(q.data && q.data.erro || 'Não foi possível salvar. Tente de novo.', 'proc');
-        Object.assign(r, { processo: n, protocolo: d }); indexar(); desenhar();
+        Object.assign(r, { processo: n, protocolo: d }); if (r.robo && r.robo.st) await gravar(r.id, { robo: Object.assign({}, r.robo, { st: 'feito' }) }); indexar(); desenhar();
         toast('Protocolado · ' + r.nome, async () => { await gravar(r.id, antes); indexar(); desenhar(); toast('Desfeito.'); });
       } }),
     listaSec: () => {
@@ -674,6 +772,24 @@
     config: () => janela({ t: 'Configurações', ok: 'Salvar', extra: '<a class="btn" href="./?atual=1">Abrir o sistema atual</a>', c: '<label class="cp"><span>Mensagem de aviso da audiência</span><textarea name="wa" style="min-height:230px">' + esc(E.cfg.waAviso || WA) + '</textarea><small>{nome} é o primeiro nome. {audiencia} é o dia e a hora, 30 minutos antes.</small></label>',
       fn: async f => { const t = f.elements.wa.value.trim(); if (t.indexOf('{audiencia}') < 0) falha('A mensagem precisa ter {audiencia}, senão o cliente não recebe o dia e a hora.', 'wa'); const d = Object.assign({}, E.cfg, { waAviso: t }), q = await SB.from('config').upsert({ id: 'novo_sistema', data: d }); if (q.error) falha('Não foi possível salvar.'); E.cfg = d; toast('Mensagem salva.'); } })
   };
+  // tudo o que precisa estar certo para o robô protocolar
+  function problemas(r){
+    const p = faltaDado(r).map(x => 'Falta ' + x), d = dig(r.cpf), per = norm(periodo(r));
+    if (!conferidos(r)) p.push('Documentos incompletos');
+    if (proc(r)) p.push('Já tem processo');
+    if (!p.length && !petPronta(r)) p.push('Petição ainda não foi criada');
+    if (robo.estado(r) === 'revisar') p.push('Precisa revisar: o robô parou nele');
+    const o = (porCpf[d] || []).filter(x => x.id !== r.id && (!proc(x) || norm(x.periodo) === per))[0];
+    if (o) p.push(proc(o) ? 'Mesmo período do processo ' + proc(o) : 'Tem outro cadastro aberto com o mesmo CPF');
+    return p;
+  }
+  robo.ligar({
+    porId: id => porId[id], gravar, problemas, desenhar: () => { indexar(); desenhar(); }, toast, post, hoje, mProc, eu: () => E.eu, anterior,
+    jwt: async () => { const s = await SB.auth.getSession(); return s.data.session ? s.data.session.access_token : ''; },
+    reler: async id => { const q = await SB.from('clientes').select('data').eq('id', id).maybeSingle(); if (q.error || !q.data) throw new Error('não consegui reler o cadastro'); const { fotoCliente, ...d } = q.data.data; if (fotoCliente) d.temFoto = true; Object.assign(porId[id], d); return porId[id]; },
+    dono: n => E.rows.filter(x => !x.descartado && dig(proc(x)) === dig(n))[0],
+    registrar: async (r, n) => { const q = await SB.rpc('protocolo_registrar', { p_cliente: r.id, p_processo: n, p_protocolo: hoje() }); if (q.error || (q.data && q.data.erro)) throw new Error(q.data && q.data.erro || 'não gravou no sistema'); Object.assign(porId[r.id], { processo: n, protocolo: hoje() }); }
+  });
   const resCampos = v => ({ resultado: v, comparecimento: v === 'ausente' ? 'faltou' : 'compareceu', concluso: v === 'aguardando' });
   function livre(n, r){ if (dig(n).length !== 20) falha('O número do processo tem 20 dígitos. Confira.', 'proc'); const o = E.rows.filter(x => x.id !== r.id && !x.descartado && dig(proc(x)) === dig(n))[0]; if (o) falha('Este número já está em ' + o.nome + '.', 'proc'); }
 
@@ -683,11 +799,11 @@
     const linha = k => { const fo = (arq[k] || []).filter(a => !a.pdf); return '<div>' + (fo.length ? '<img class="mini" alt="" src="' + fo[0].url + '">' : '') + '<div class="nm">' + DOC[k] + '<small>' + (arq[k] ? esc(arq[k].map(a => a.nome).join(', ')) : k === 'cliente' ? 'Opcional' : ant && k !== 'cliente' ? 'Precisa ser atualizado' : '') + '</small></div>' + (arq[k] ? chip('Anexado', 'g') : '') + (fo.length ? '<button type="button" class="btn" data-aj="' + k + '">Ajustar recorte</button>' : '') + '<button type="button" class="btn" data-doc="' + k + '">' + (arq[k] ? 'Trocar' : 'Anexar') + '</button></div>'; };
     const quais = () => ant ? ['procuracao', 'luz'] : ['rg_frente', 'cpf', 'procuracao', 'luz', 'cliente'];
     const f = janela({ t: r0 ? (faltou(r0) ? 'Nova ação' : 'Renovar cliente') : 'Adicionar cliente', s: r0 ? r0.nome : 'Digite o CPF primeiro: se já for cliente, os dados vêm sozinhos', g: 1, ok: 'Salvar',
-      c: '<div class="cps">' + cp('CPF', 'cpf', r0 && r0.cpf, { w: 'c2', m: 'cpf' }) + cp('Nome completo', 'nome', r0 && r0.nome, { w: 'c4' }) + cp('Telefone', 'tel', r0 && mTel(r0.contato), { m: 'tel', ph: '(97) 90000-0000' }) + prospSel(r0 && r0.responsavelId) + endHtml(r0 && r0.endereco) + '</div><p class="dica" data-tipo></p><div class="lista" data-docs></div>',
+      c: '<div class="cps">' + cp('CPF', 'cpf', r0 && r0.cpf, { w: 'c2', m: 'cpf' }) + cp('Nome completo', 'nome', r0 && r0.nome, { w: 'c4' }) + cp('Telefone', 'tel', r0 && mTel(r0.contato), { m: 'tel', ph: '(97) 90000-0000' }) + prospSel(r0 && r0.responsavelId) + endHtml(r0 && r0.endereco) + cp('UC (unidade consumidora)', 'uc', r0 && r0.uc, { d: 'Está no talão de luz' }) + '</div><p class="dica" data-tipo></p><div class="lista" data-docs></div>',
       muda: (g, e) => {
         const d = dig(val(g, 'cpf')); if (d === visto) return; visto = d;
         const l = cpfOk(d) ? (porCpf[d] || []) : []; ant = l.filter(proc).sort((a, b) => ref(b).localeCompare(ref(a)))[0] || null;
-        if (ant && e){ g.elements.nome.value = ant.nome || ''; g.elements.tel.value = mTel(ant.contato); g.elements.prosp.value = ant.responsavelId || ''; const x = endSep(ant.endereco); ['log', 'num', 'bai'].forEach(k => { g.elements[k].value = x[k]; }); }
+        if (ant && e){ g.elements.nome.value = ant.nome || ''; g.elements.tel.value = mTel(ant.contato); g.elements.prosp.value = ant.responsavelId || ''; g.elements.uc.value = ant.uc || ''; const x = endSep(ant.endereco); ['log', 'num', 'bai'].forEach(k => { g.elements[k].value = x[k]; }); }
         g.querySelector('[data-tipo]').innerHTML = ant ? chip('Já é cliente', 'b') + ' RG e CPF já temos. Só precisa da procuração e do talão de luz atualizados.' : d.length === 11 ? (cpfOk(d) ? chip('Cliente novo', 'g') : chip('CPF não existe', 'r')) : '';
         g.querySelector('[data-docs]').innerHTML = quais().map(linha).join('');
       },
@@ -699,10 +815,10 @@
         for (const k of docs){ passo('Enviando ' + docTxt(k) + '…'); for (const a of await montar(k, arq[k], !!ant)) await post({ acao: 'arquivo', token: tk, envio, completar: '', cliente: nome.toUpperCase(), nome: a.nome, mime: a.mime, b64: a.b64 }); }
         passo('Salvando…');
         const mini = arq.cliente ? (await reduzir(arq.cliente[0].blob, 360, .72)).d : '', d = await post({ acao: 'fechar', token: tk, envio, atribuirA: '', cliente: nome.toUpperCase(), contato: tel, cpf, rg: '', endereco: end, local: null, docs, faltam: falta, identidade: '', foto: mini }), id = d.id || 'campo-' + envio;
-        const c = { nome, contato: tel, cpf, endereco: end, origem: 'sistema', responsavelId: pr, campoDocs: docs, faltaDocs: falta, conferirDados: false, obs: '' };
-        if (mini) Object.assign(c, { fotoCliente: mini, temFoto: true }); if (ant) Object.assign(c, { renovacao: true, acaoAnteriorId: ant.id, uc: ant.uc || '', rg: ant.rg || '' });
+        const c = { nome, contato: tel, cpf, endereco: end, origem: 'sistema', responsavelId: pr, campoDocs: docs, faltaDocs: falta, conferirDados: false, uc: val(g, 'uc'), obs: '' };
+        if (mini) Object.assign(c, { fotoCliente: mini, temFoto: true }); if (ant) Object.assign(c, { renovacao: true, acaoAnteriorId: ant.id, rg: ant.rg || '' });
         await gravar(id, c); if (ant && ant.naoRenova) await gravar(ant.id, { naoRenova: false, naoRenovaMotivo: '' });
-        await carregarUm(id); desenhar(); toast((ant ? 'Nova ação cadastrada · ' : 'Cliente cadastrado · ') + nome + (falta.length ? ' · falta ' + falta.map(docTxt).join(', ') : ''));
+        await carregarUm(id); desenhar(); toast((ant ? 'Nova ação cadastrada · ' : 'Cliente cadastrado · ') + nome + (falta.length ? ' · falta ' + falta.map(docTxt).join(', ') : ' · já foi para o Protocolo'));
       } });
     const pintar = () => { f.querySelector('[data-docs]').innerHTML = quais().map(linha).join(''); };
     f.addEventListener('click', async e => {

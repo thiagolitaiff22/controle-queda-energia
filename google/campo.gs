@@ -409,22 +409,37 @@ function peticaoInicial(p){
   return { ok: true, id: arq.getId(), url: arq.getUrl(), nome: nome, sexo: fem ? 'F' : 'M' };
 }
 /* ---------- robô de protocolo: entrega ao BI os PDFs que vão para o PROJUDI ---------- */
-/* petição inicial, procuração e documentos pessoais da pasta do cliente, em base64, na ordem da juntada.
-   Complementos (" - complemento dd-mm-aaaa") entram depois dos documentos pessoais. */
-var PACOTE_ORDEM = [['peticao', /^PETI[ÇC][ÃA]O INICIAL.*\.pdf$/i], ['procuracao', /^PROCURA[ÇC][ÃA]O.*\.pdf$/i], ['documentos', /^DOCUMENTOS PESSOAIS.*\.pdf$/i]];
-function pacoteProtocolo(p){
-  var pasta = pastaDoClienteLogado(p.jwt, p.pastaId);
+/* petição inicial, procuração, documentos pessoais e talão da pasta do cliente, em base64, na ordem da juntada.
+   Aceita os nomes que existem nas pastas (TALÃO DE LUZ, Comprovante de residência, sem ".pdf" no fim).
+   Renovação: RG e CPF estão na pasta da ação anterior (p.pastaAnteriorId); de lá vêm só os documentos pessoais. */
+var PACOTE_ORDEM = [
+  ['peticao', /^PETI[ÇC][ÃA]O INICIAL/i], ['procuracao', /^PROCURA[ÇC][ÃA]O/i],
+  ['documentos', /^(DOCUMENTOS PESSOAIS|DOCUMENTOS A ROGO|RG\b|CPF\b|CIN\b)/i],
+  ['luz', /^(TAL[ÃA]O|CONTA DE LUZ|COMPROVANTE DE RESID)/i]
+];
+function pdfsDaPasta_(pasta){
   var arq = [], it = pasta.getFiles();
   while (it.hasNext()){ var a = it.next(); if (!a.isTrashed() && a.getMimeType() === 'application/pdf') arq.push(a); }
-  var falta = [], saidaArq = [];
+  return arq;
+}
+function pacoteProtocolo(p){
+  var pasta = pastaDoClienteLogado(p.jwt, p.pastaId), arq = pdfsDaPasta_(pasta), tem = {}, saidaArq = [];
+  function juntar(tipo, a, extra){
+    var b = a.getBlob().getBytes(), nome = String(a.getName()).normalize('NFC').replace(/\.pdf$/i, '') + (extra || '') + '.pdf';
+    saidaArq.push({ tipo: tipo, nome: nome, tamanho: b.length, base64: Utilities.base64Encode(b) }); tem[tipo] = true;
+  }
+  function doTipo(lista, re){
+    return lista.filter(function(a){ return re.test(String(a.getName()).normalize('NFC')); }).sort(function(x, y){ return x.getName().length - y.getName().length || x.getLastUpdated() - y.getLastUpdated(); });
+  }
   PACOTE_ORDEM.forEach(function(o){
-    var achados = arq.filter(function(a){ return o[1].test(a.getName()); }).sort(function(x, y){ return x.getName().length - y.getName().length || x.getLastUpdated() - y.getLastUpdated(); });
-    if (!achados.length){ falta.push(o[0]); return; }
-    achados.forEach(function(a){
-      var b = a.getBlob();
-      saidaArq.push({ tipo: o[0], nome: a.getName(), tamanho: b.getBytes().length, base64: Utilities.base64Encode(b.getBytes()) });
-    });
+    doTipo(arq, o[1]).forEach(function(a){ juntar(o[0], a); });
+    if (o[0] === 'documentos' && p.renovacao && p.pastaAnteriorId)
+      doTipo(pdfsDaPasta_(pastaDoClienteLogado(p.jwt, p.pastaAnteriorId)), o[1]).forEach(function(a){ juntar('identidade', a, ' (ação anterior)'); });
   });
+  // DOCUMENTOS PESSOAIS do aplicativo já traz o talão junto; na renovação, o RG e o CPF vêm da pasta anterior
+  var falta = ['peticao', 'procuracao'].filter(function(k){ return !tem[k]; });
+  if (p.renovacao){ if (!tem.identidade) falta.push('identidade'); if (!tem.documentos && !tem.luz) falta.push('luz'); }
+  else if (!tem.documentos) falta.push('documentos');
   var total = saidaArq.reduce(function(s, x){ return s + x.tamanho; }, 0);
   return { ok: !falta.length, falta: falta, arquivos: saidaArq, total: total, pasta: pasta.getName() };
 }

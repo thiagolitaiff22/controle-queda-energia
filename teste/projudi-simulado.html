@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Simulação do protocolo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f8;color:#141414;font:400 15px/1.45 Inter,system-ui,sans-serif}
+.aviso{background:#d97706;color:#fff;font-weight:600;text-align:center;padding:10px 16px}
+main{max-width:720px;margin:28px auto;padding:0 16px}
+section{background:#fff;border:1px solid #e2e4ea;border-radius:14px;padding:22px 24px}
+h1{font-size:20px;margin:0 0 4px}
+p{margin:0;color:#566173}
+ol{list-style:none;margin:18px 0 0;padding:0}
+li{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #e2e4ea;color:#566173}
+li::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid #cdd2db;flex:none}
+li.on{color:#141414;font-weight:600}li.on::before{border-color:#1f5fb0}
+li.ok{color:#141414}li.ok::before{background:#1b6e47;border-color:#1b6e47}
+li small{margin-left:auto;font-weight:400;color:#566173;text-align:right}
+.b{margin-top:18px}
+button{font:600 14px Inter,system-ui,sans-serif;height:38px;padding:0 16px;border-radius:9px;border:1px solid #cdd2db;background:#fff;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+</style>
+</head>
+<body>
+<div class="aviso">SIMULAÇÃO · isto não é o PROJUDI · nada é enviado ao tribunal</div>
+<main><section>
+  <h1 id="t">Entrando no PROJUDI</h1><p id="s">Com o login do escritório, salvo no Chrome</p>
+  <ol id="l"></ol>
+  <div class="b"><button type="button" id="erro" disabled>Simular um problema neste cliente</button></div>
+</section></main>
+<script>
+/* Só no site de teste: faz o papel da extensão, com as mesmas mensagens, para mostrar como o robô vai trabalhar. */
+(function(){
+  if (!/vercel\.app$/.test(location.hostname) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+  var $ = function(i){ return document.getElementById(i); }, bi = window.opener, job = null, pausado = false, problema = false;
+  if (!bi){ $('t').textContent = 'Abra pelo botão Protocolar do sistema'; $('s').textContent = ''; return; }
+  var RAPIDO = /[?&]rapido/.test(bi.location.search) ? 0.1 : 1;
+  function falar(m){ bi.postMessage(m, location.origin); }
+  function espera(ms){ return new Promise(function(r){ setTimeout(r, ms * RAPIDO); }); }
+  async function semPausa(){ while (pausado){ $('s').textContent = 'Pausado pelo sistema'; await espera(500); } }
+  var PASSOS = [
+    ['Informações iniciais', function(j){ return 'Comarca de ' + j.padrao.comarca; }], ['Informações processuais', function(){ return 'Classe, assunto e valor da causa'; }],
+    ['Partes', function(j){ return j.dados.nome + ' x Âmbar Energia'; }], ['Advogados', function(){ return 'Escritório'; }],
+    ['Documentos', function(j){ return j.arquivos.length + ' PDFs anexados'; }], ['Concluir', function(){ return 'Número do processo'; }]];
+  function pintar(n){ $('l').innerHTML = ''; PASSOS.forEach(function(p, i){ var li = document.createElement('li'), s = document.createElement('small'); li.className = i < n ? 'ok' : i === n ? 'on' : ''; li.textContent = p[0]; s.textContent = i <= n ? p[1](job) : ''; li.appendChild(s); $('l').appendChild(li); }); }
+  async function protocolar(){
+    problema = false; $('erro').disabled = false; $('t').textContent = job.dados.nome;
+    for (var i = 0; i < PASSOS.length; i++){
+      await semPausa(); $('s').textContent = 'CPF ' + job.dados.cpf; pintar(i); await espera(700);
+      if (problema){ $('s').textContent = 'Parou: ficou para revisar'; falar({ tipo: 'qe-prot-revisar', id: job.id, msg: 'Parou em "' + PASSOS[i][0] + '": um campo não bateu com o cadastro (problema simulado).' }); return; }
+      falar({ tipo: 'qe-prot-passo', id: job.id, passo: PASSOS[i][0], msg: PASSOS[i][0] + ': ' + PASSOS[i][1](job) });
+    }
+    pintar(PASSOS.length); $('erro').disabled = true;
+    var n = String(Date.now()).slice(-7) + '00' + new Date().getFullYear() + '8040000';   // número inventado
+    $('s').textContent = 'Protocolado'; falar({ tipo: 'qe-prot-feito', id: job.id, processo: n });
+  }
+  $('erro').onclick = function(){ problema = true; $('erro').disabled = true; };
+  window.addEventListener('message', async function(e){
+    if (e.origin !== location.origin || e.source !== bi || !e.data) return; var m = e.data;
+    if (m.tipo === 'qe-prot-pausa') pausado = true;
+    if (m.tipo === 'qe-prot-continua'){ pausado = false; if (!job) falar({ tipo: 'qe-prot-pronto' }); }
+    if (m.tipo === 'qe-prot-fim'){ $('t').textContent = 'Fila terminada'; $('s').textContent = 'Pode fechar esta aba.'; $('l').innerHTML = ''; $('erro').disabled = true; }
+    if (m.tipo === 'qe-prot-job' && !job){ job = m.job; await protocolar(); job = null; await espera(700); if (!pausado) falar({ tipo: 'qe-prot-pronto' }); }
+  });
+  espera(1500).then(function(){ falar({ tipo: 'qe-prot-pronto' }); });
+})();
+</script>
+</body>
+</html>

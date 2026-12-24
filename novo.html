@@ -7,7 +7,7 @@
 <title>AM Energia</title>
 <link rel="icon" href="img/icone-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="novo.css?v=3">
+<link rel="stylesheet" href="novo.css?v=4">
 </head>
 <body>
 <header class="topo">
@@ -25,6 +25,7 @@
   </div>
   <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
 </header>
+<div id="robo" class="robo" role="status" hidden></div>
 <main id="tela"><p class="vazio">Carregando os clientes…</p></main>
 <div id="veu" class="veu" hidden></div>
 <aside id="card" class="card" role="dialog" aria-label="Card do cliente" tabindex="-1" hidden></aside>
@@ -32,9 +33,10 @@
 <div id="toast" class="toast" role="status" hidden></div>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="teste/bi-teste.js?v=3"></script>
+<script src="teste/bi-teste.js?v=4"></script>
 <script src="novo-convites.js?v=1"></script>
 <script src="novo-recorte.js?v=1"></script>
-<script src="novo.js?v=3"></script>
+<script src="novo-robo.js?v=1"></script>
+<script src="novo.js?v=4"></script>
 </body>
 </html>

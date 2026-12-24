@@ -176,6 +176,7 @@
     var corpo = {}; try { corpo = JSON.parse((op && op.body) || '{}'); } catch(e){}
     var resp = { ok: true, teste: true, id: 'teste-pasta', url: 'https://drive.google.com/', achou: true, dados: {}, arquivos: [], docs: [], pastaDocs: [], faltaDocs: [] };
     if (corpo.acao === 'peticao') resp.url = 'https://drive.google.com/';
+    if (corpo.acao === 'pacote') resp.arquivos = ['PETIÇÃO INICIAL.pdf', 'PROCURAÇÃO.pdf', 'DOCUMENTOS PESSOAIS.pdf'].map(function(n){ return { nome: n, base64: '' }; });
     // "fechar" (novo cliente ou renovação): cria o cliente no banco falso, como faz o campo_cadastrar do banco de verdade
     if (corpo.acao === 'fechar' && corpo.envio){
       var cid = 'campo-' + corpo.envio, ja = db.clientes.filter(function(x){ return x.id === cid; })[0];

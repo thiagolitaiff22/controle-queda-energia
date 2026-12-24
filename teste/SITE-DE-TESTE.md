@@ -17,3 +17,12 @@
 - `novo.js` só funciona no site de teste (`window.QE_TESTE`). No site oficial mostra um aviso e não acessa o banco.
 - Campos novos em `clientes.data`: `listaEnviadaEm`, `confirmouEm`, `execucaoEm`, `alvaraEm`, `recebidoEm`, `valorRecebido`.
 - Antes de ir para o `main`: aprovação do Thiago, login na página nova e conferência dos campos novos no banco.
+
+## Protocolo no sistema novo
+
+- Documentação ok leva o cliente sozinho do Cadastro para o Protocolo (`conferidos` em `novo.js`). Documento que ninguém conferiu ("Conferir") segura no Cadastro.
+- A petição sai sozinha quando nome, CPF, endereço, UC, período e pasta estão completos, e é refeita se um desses dados mudar.
+- Renovação: o período começa, no mínimo, no dia seguinte ao protocolo da ação anterior.
+- Protocolar é sempre com clique ("Protocolar em massa" ou "Protocolar" na linha). O robô (`novo-robo.js`) usa as mesmas mensagens da extensão (`extensao-projudi/protocolo.js`).
+- No teste, a aba do PROJUDI é `teste/projudi-simulado.html`. Ela tem um botão para simular um problema. `novo?rapido=1` acelera a simulação.
+- Antes de usar de verdade: ensaio no PROJUDI (a extensão só preenche a primeira tela), `google/campo.gs` publicado (o pacote de PDFs aceita os nomes das pastas e busca RG/CPF na pasta da ação anterior) e login na página nova.

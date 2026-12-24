@@ -159,6 +159,21 @@ textarea:focus,.cp input:focus,.cp select:focus{outline:0;border-color:var(--ink
 .toast{position:fixed;left:50%;bottom:3.5rem;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:0.875rem;max-width:min(38.75rem,94vw);background:var(--ink);color:#fff;border-radius:0.75rem;padding:0.75rem 1.125rem;font-weight:500;box-shadow:0 0.625rem 1.875rem rgba(0,0,0,.28)}
 .toast button{border:0;background:none;color:#fff;font-weight:700;text-decoration:underline;padding:0.25rem;white-space:nowrap}
 
+/* robô de protocolo */
+.robo{display:flex;align-items:center;gap:.625rem;background:var(--ink);color:#fff;padding:.625rem 1.75rem}
+.robo>div{flex:0 1 auto;min-width:0}
+.robo b{display:block;font-weight:600}
+.robo span{display:block;font-size:.8125rem;color:#c9ced8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.robo progress{flex:1;min-width:5rem;height:.4rem;margin:0 .75rem;accent-color:#4ade80}
+.msg.al{background:var(--af);color:var(--a);flex:none}
+.passos{list-style:none;margin:0;padding:0;font-size:.8438rem}
+.passos li{display:flex;gap:.875rem;padding:.375rem 0;border-bottom:1px solid var(--ln)}
+.passos time{flex:none;color:var(--i3);font-variant-numeric:tabular-nums}
+.fora summary{cursor:pointer;font-weight:600;padding:.25rem 0 .625rem}
+.lin .nm{flex:1 1 9rem}
+.lin input{border:1px solid var(--bd);border-radius:.5rem;padding:.375rem .5rem;height:2.25rem;background:#fff;min-width:0}
+.lin .e{flex:1.6 1 12rem}.lin .u{flex:0 1 8rem}.lin .d{flex:none}
+
 /* o tamanho acompanha a tela: tudo é medido em rem e a base varia com a largura da janela */
 html{font-size:clamp(13.5px,8.1px + .41vw,19px)}
 /* telas baixas (notebook): menos altura por linha, para caber mais clientes */
@@ -214,5 +229,6 @@ html{font-size:clamp(13.5px,8.1px + .41vw,19px)}
   .cp,.cp.c4,.cp.c2{grid-column:span 6}
   .dlg .corpo,.dlg footer{padding-left:1rem;padding-right:1rem}
   .lista>*{flex-wrap:wrap}
+  .robo{flex-wrap:wrap;padding:.625rem 1rem}.robo>div{flex:1 0 100%}.robo progress{flex:1 0 100%;margin:0}
 }
 @media (prefers-reduced-motion:no-preference){.card:not([hidden]){animation:entra .18s ease-out}@keyframes entra{from{transform:translateX(40px);opacity:0}}}
