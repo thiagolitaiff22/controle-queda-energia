@@ -191,7 +191,7 @@
     if (corpo.acao === 'pacote') resp.arquivos = ['PETIÇÃO INICIAL.pdf', 'PROCURAÇÃO.pdf', 'DOCUMENTOS PESSOAIS.pdf'].map(function(n){ return { nome: n, tipo: /^DOC/.test(n) ? 'documentos' : /^PROC/.test(n) ? 'procuracao' : 'peticao', base64: pdfTeste(n) }; });
     if (corpo.acao === 'arquivo' && /^RG E CPF/.test(corpo.nome || '')) trouxe[corpo.completar] = 1;
     // metade das pastas tem RG e CPF; a outra metade não (para ver os dois casos)
-    if (corpo.acao === 'conferirDocs' && corpo.pastaId){ var nova = db.clientes.filter(function(x){ return (x.data || {}).pastaId === corpo.pastaId; })[0], ok = !nova || trouxe[nova.id] || String(nova.id).split('').reduce(function(a, c){ return a + c.charCodeAt(0); }, 0) % 2 === 0; resp.tem = { procuracao: true, luz: true, rg: ok, cpf: ok }; }
+    if (corpo.acao === 'conferirDocs' && corpo.pastaId){ var nova = db.clientes.filter(function(x){ return (x.data || {}).pastaId === corpo.pastaId; })[0], ok = !nova || trouxe[nova.id] || String(nova.id).split('').reduce(function(a, c){ return a + c.charCodeAt(0); }, 0) % 2 === 0; if (ok && nova && (nova.data.campoDocs || []).concat(nova.data.pastaDocs || []).indexOf('luz') < 0 && !nova.data.docsCompletos) ok = false; resp.tem = Object.assign({}, resp.tem, { rg: ok, cpf: ok }); }
     // "fechar" (novo cliente ou renovação): cria o cliente no banco falso, como faz o campo_cadastrar do banco de verdade
     if (corpo.acao === 'fechar' && corpo.envio){
       var cid = 'campo-' + corpo.envio, ja = db.clientes.filter(function(x){ return x.id === cid; })[0];
