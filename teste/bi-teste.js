@@ -198,7 +198,7 @@
   function faixa(){
     document.title = 'TESTE · ' + document.title.replace(/^TESTE · /, '');
     var f = document.createElement('div'); f.id = 'faixa-teste';
-    f.innerHTML = '<span>SITE DE TESTE · clientes fictícios · nada daqui vai para o sistema oficial</span>';
+    f.innerHTML = '<span>' + (innerWidth < 700 ? 'TESTE' : 'SITE DE TESTE · clientes fictícios · nada daqui vai para o sistema oficial') + '</span>';
     f.style.cssText = 'position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:10px;padding:5px 6px 5px 14px;border-radius:999px;background:#d97706;color:#fff;font:600 12px/1.3 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:94vw;width:max-content;box-sizing:border-box';
     var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Recomeçar teste';
     b.style.cssText = 'border:0;border-radius:999px;padding:4px 10px;background:rgba(255,255,255,.22);color:#fff;font:600 12px system-ui,sans-serif;white-space:nowrap;cursor:pointer';

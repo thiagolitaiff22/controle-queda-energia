@@ -219,6 +219,7 @@
     if (!E.pronto) return;
     const v = visao(); V = v;
     $('etapas').innerHTML = KS.map((k, i) => '<a href="#' + k + '"' + (v.et === k ? ' aria-current="page"' : '') + '><b>' + (i + 1) + '</b>' + ET[k].n + '<span title="Pendentes nesta etapa">' + lista(k).filter(r => !sit(r, k).fim).length + '</span></a>').join('');
+    const at = $('etapas').querySelector('[aria-current]'); if (at && $('etapas').scrollWidth > $('etapas').clientWidth) $('etapas').scrollLeft = at.offsetLeft - 16;   // celular: mostra a etapa aberta
     const d = v.def, cont = k => k ? v.base.filter(r => sit(r, v.et).k === k).length : v.base.length;
     let h = '<div class="cab"><h1>' + (E.busca.trim() ? 'Busca' : d.n) + '</h1>';
     if (v.meses && v.meses.length){
