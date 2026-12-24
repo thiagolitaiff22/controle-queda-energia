@@ -2,7 +2,8 @@
    5 etapas no topo (Cadastro, Protocolo, Audiência, Execução, Pagamento) e um card lateral por cliente.
    Usa os mesmos campos do sistema atual. Campos novos em clientes.data:
    listaEnviadaEm, confirmouEm, execucaoEm, alvaraEm, recebidoEm, valorRecebido.
-   Documentos ok levam o cliente sozinho ao Protocolo, onde a petição sai sozinha; protocolar é sempre com clique (robô: novo-robo.js). */
+   Documentos ok levam o cliente sozinho ao Protocolo, onde a petição sai sozinha; protocolar é à mão no PROJUDI e o número é lançado aqui.
+   O robô (novo-robo.js) está pronto e desligado (ROBO = false) até resolver o acesso ao PROJUDI. */
 (function(){
   'use strict';
   const $ = id => document.getElementById(id);
@@ -120,7 +121,7 @@
   }
   const chavePet = r => [r.nome, r.cpf, r.endereco, r.uc, periodo(r)].map(v => String(v || '').trim()).join('|');   // mesma chave do sistema atual
   const petPronta = r => !!r.peticaoUrl && r.peticaoChave === chavePet(r);
-  const robo = window.NovoRobo;
+  const ROBO = false, robo = ROBO ? window.NovoRobo : { estado: () => '', ocupado: () => false, barra: () => {} };
   const prosp = r => (E.prosp.filter(p => p.id === r.responsavelId)[0] || {}).nome || '';
   const MEIO = { whatsapp: 'WhatsApp', convite: 'Convite', prospectador: 'Prospectador' };
   const avisado = r => r.situacao === 'avisado' || r.avisado === true;
@@ -148,7 +149,7 @@
         if (ro === 'outro') return { k: 'pronto', o: 1, t: 'Em outro computador', c: 'b', f: 'Sendo protocolado em outro computador' };
         if (ro === 'revisar') return { k: 'revisar', o: 0, t: 'Revisar', c: 'r', ac: 'revisar', bt: 'Revisar', pri: 1, f: 'Conferir por que o robô parou' };
         if (f.length) return { k: 'dados', o: 4, t: 'Falta ' + f[0] + (f.length > 1 ? ' +' + (f.length - 1) : ''), c: 'a', ac: 'dados', bt: 'Completar', f: 'Completar: ' + f.join(', ') };
-        if (petPronta(r)) return { k: 'pronto', o: 2, t: 'Pronto', c: 'g', ac: 'protocolar', bt: 'Protocolar', pri: 1, f: 'Protocolar' };
+        if (petPronta(r)) return { k: 'pronto', o: 2, t: 'Pronto', c: 'g', ac: ROBO ? 'protocolar' : 'numero', bt: ROBO ? 'Protocolar' : 'Lançar número', pri: 1, f: ROBO ? 'Protocolar' : 'Protocolar no PROJUDI e lançar o número' };
         return petErro[r.id] === chavePet(r) ? { k: 'dados', o: 3, t: 'Petição não saiu', c: 'r', ac: 'tentarPet', bt: 'Tentar de novo', f: 'Gerar a petição de novo' } : { k: 'gerando', o: 3, t: 'Criando petição', c: 'n', f: 'A petição está sendo criada' };
       }
       return r.listaEnviadaEm ? { k: 'espera', t: 'Esperando a pauta', c: 'b', ac: 'pautar', bt: 'Lançar pauta', f: 'Esperar a secretaria marcar a audiência' } : { k: 'parado', t: 'Parado', c: 'n', ac: 'pautar', bt: 'Lançar pauta', f: 'Mandar na lista para a secretaria' };
@@ -198,7 +199,7 @@
     protocolo: { n: 'Protocolo', sub: r => proc(r) || r.cpf,
       cols: [{ t: 'Petição', w: 8, x: r => proc(r) || petPronta(r) ? 'Pronta' : '', h: r => proc(r) || petPronta(r) ? chip('Pronta', 'g') : '' }, col('Protocolado em', 11, r => br(r.protocolo)), col('Lista enviada', 11, r => br(r.listaEnviadaEm)), col('Endereço', 18, r => endSep(r.endereco).bai || r.endereco || ''), cSit('protocolo', 14)],
       abas: [['', 'Todos'], ['dados', 'Faltam dados'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']], some: ['gerando', 'revisar'],
-      topo: [['pauta', 'Lançar pauta recebida'], ['listaSec', 'Gerar lista para a secretaria'], ['massa', 'Protocolar em massa', 1]], lote: ['dados', 'dadosLote', 'Completar em lote'],
+      topo: [['pauta', 'Lançar pauta recebida'], ['listaSec', 'Gerar lista para a secretaria'], [ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Lançar números em lote', 1]], lote: ['dados', 'dadosLote', 'Completar em lote'],
       ord: (a, b) => (proc(a) ? 1 : 0) - (proc(b) ? 1 : 0) || (sit(a, 'protocolo').o || 0) - (sit(b, 'protocolo').o || 0) || String(a.protocolo || '').localeCompare(String(b.protocolo || '')) || porNome(a, b) },
     audiencia: { n: 'Audiência', mes: 1, sub: r => proc(r),
       cols: [cTel(13), col('Dia', 9, r => br(r.audData)), col('Hora', 6, r => r.audHora || ''), { t: 'Avisado por', w: 11, x: r => avisado(r) ? MEIO[r.meioAviso] || 'Avisado' : '', h: r => avisado(r) ? chip(MEIO[r.meioAviso] || 'Avisado', 'g') : '' }, simNao('Confirmou', 11, r => r.confirmouEm ? true : avisado(r) && !passou(r) ? false : null, 'Não respondeu', 'a'), Object.assign(cSit('audiencia', 11), { t: 'Resultado' })],
@@ -364,7 +365,7 @@
     }
     if (!proc(r) && em(r, 'protocolo')){
       const at = robo.ocupado(r);
-      h += '<section><h3>Protocolo</h3>' + li('Período', esc(periodo(r)) || 'Não informado', at ? '' : lk('Alterar dados', 'dados', r)) + (at ? '' : li('Já protocolou à mão?', '', lk('Lançar número', 'numero', r))) + (r.robo && (r.robo.log || []).length ? li('Robô', esc(r.robo.log[r.robo.log.length - 1].msg), lk('Ver passos', 'revisar', r)) : '') + '</section>';
+      h += '<section><h3>Protocolo</h3>' + li('Período', esc(periodo(r)) || 'Não informado', at ? '' : lk('Alterar dados', 'dados', r)) + (at || (!ROBO && sit(r, 'protocolo').ac === 'numero') ? '' : li('Já protocolou?', '', lk('Lançar número', 'numero', r))) + (ROBO && r.robo && (r.robo.log || []).length ? li('Robô', esc(r.robo.log[r.robo.log.length - 1].msg), lk('Ver passos', 'revisar', r)) : '') + '</section>';
     }
     if (proc(r)){
       h += '<section><h3>Processo</h3>' + li('Número', esc(proc(r)), lk('Copiar', 'copiar', r, '', ' data-v="' + esc(proc(r)) + '"')) + li('Protocolo', esc(br(r.protocolo)) || '–') +
@@ -666,11 +667,36 @@
       c: '<div class="cps">' + cp('Número do processo', 'proc', '', { w: 'c4', m: 'processo', ph: '0000000-00.2026.8.04.0000' }) + cp('Protocolado em', 'data', hoje(), { w: 'c2', tipo: 'date', x: ' max="' + hoje() + '"' }) + '</div>',
       fn: async f => {
         const n = mProc(val(f, 'proc')), d = val(f, 'data'); livre(n, r); if (!d || d > hoje()) falha('Informe a data do protocolo.', 'data');
-        const antes = { processo: r.processo || '', protocolo: r.protocolo || '' }, q = await SB.rpc('protocolo_registrar', { p_cliente: r.id, p_processo: n, p_protocolo: d });
-        if (q.error || (q.data && q.data.erro)) falha(q.data && q.data.erro || 'Não foi possível salvar. Tente de novo.', 'proc');
-        Object.assign(r, { processo: n, protocolo: d }); if (r.robo && r.robo.st) await gravar(r.id, { robo: Object.assign({}, r.robo, { st: 'feito' }) }); indexar(); desenhar();
-        toast('Protocolado · ' + r.nome, async () => { await gravar(r.id, antes); indexar(); desenhar(); toast('Desfeito.'); });
+        await lancarNumeros([[r, n]], d);
       } }),
+    // vários de uma vez: digita ao lado do nome ou cola a lista (CPF ou nome + número do processo em cada linha)
+    numerosLote: () => {
+      const l = lista('protocolo').filter(r => !proc(r) && petPronta(r)).sort(ET.protocolo.ord); if (!l.length) return toast('Nenhum cliente pronto para protocolar.');
+      const RE = /\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}/;
+      janela({ g: 1, t: 'Lançar números em lote', s: plural(l.length, 'cliente com petição pronta', 'clientes com petição pronta'), ok: 'Salvar números',
+        c: '<div class="cps">' + cp('Protocolado em', 'data', hoje(), { w: 'c2', tipo: 'date', x: ' max="' + hoje() + '"' }) + '<label class="cp c4"><span>Cole aqui a lista, se tiver</span><textarea name="cola" placeholder="Uma linha por cliente: CPF ou nome completo e o número do processo"></textarea><small data-lido></small></label></div><div class="lista">' +
+          l.map(r => '<div class="lin" data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>' + esc(r.cpf) + [['petição', r.peticaoUrl], ['pasta', r.pastaUrl]].filter(x => url(x[1])).map(x => ' · <a target="_blank" rel="noopener" href="' + esc(url(x[1])) + '">' + x[0] + '</a>').join('') + '</small></div><input class="n" data-m="processo" inputmode="numeric" autocomplete="off" aria-label="Número do processo de ' + esc(r.nome) + '" placeholder="Número do processo"></div>').join('') + '</div><p class="dica">Só muda quem estiver com o número preenchido.</p>',
+        muda: (f, e) => {
+          if (!e || e.name !== 'cola') return; let ok = 0; const fora = [];
+          e.value.split('\n').forEach(t => {
+            const m = t.match(RE); if (!m) return; const x = t.replace(m[0], ' '), c = (x.match(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/) || [''])[0], nm = ' ' + norm(x).replace(/[^a-z]+/g, ' ').trim() + ' ';
+            const a = c ? l.filter(r => dig(r.cpf) === dig(c)) : l.filter(r => nm.indexOf(' ' + norm(r.nome).replace(/[^a-z]+/g, ' ').trim() + ' ') >= 0);
+            if (a.length !== 1){ fora.push(m[0]); return; }   // nome repetido ou que não está na lista: não adivinha
+            f.querySelector('[data-r="' + CSS.escape(a[0].id) + '"] .n').value = mProc(m[0]); ok++;
+          });
+          f.querySelector('[data-lido]').textContent = ok || fora.length ? plural(ok, 'número reconhecido', 'números reconhecidos') + (fora.length ? ' · não achei o cliente de ' + fora.slice(0, 3).join(', ') + (fora.length > 3 ? ' e mais ' + (fora.length - 3) : '') : '') : '';
+        },
+        fn: async f => {
+          const d = val(f, 'data'), s = [], visto = {}; if (!d || d > hoje()) falha('Informe a data do protocolo.', 'data');
+          for (const x of f.querySelectorAll('[data-r]')){
+            const i = x.querySelector('.n'), r = porId[x.dataset.r], n = mProc(i.value); if (!n) continue;
+            try { livre(n, r); if (visto[n]) falha('Número repetido: também está em ' + visto[n] + '.'); } catch(e){ i.focus(); falha(r.nome + ': ' + e.message); }
+            visto[n] = r.nome; s.push([r, n]);
+          }
+          if (!s.length) falha('Preencha o número de pelo menos um cliente.');
+          await lancarNumeros(s, d);
+        } });
+    },
     listaSec: () => {
       const l = lista('protocolo').filter(proc).sort(ET.protocolo.ord); if (!l.length) return toast('Nenhum processo parado.');
       let tipo = 'pdf';
@@ -772,6 +798,18 @@
     config: () => janela({ t: 'Configurações', ok: 'Salvar', extra: '<a class="btn" href="./?atual=1">Abrir o sistema atual</a>', c: '<label class="cp"><span>Mensagem de aviso da audiência</span><textarea name="wa" style="min-height:230px">' + esc(E.cfg.waAviso || WA) + '</textarea><small>{nome} é o primeiro nome. {audiencia} é o dia e a hora, 30 minutos antes.</small></label>',
       fn: async f => { const t = f.elements.wa.value.trim(); if (t.indexOf('{audiencia}') < 0) falha('A mensagem precisa ter {audiencia}, senão o cliente não recebe o dia e a hora.', 'wa'); const d = Object.assign({}, E.cfg, { waAviso: t }), q = await SB.from('config').upsert({ id: 'novo_sistema', data: d }); if (q.error) falha('Não foi possível salvar.'); E.cfg = d; toast('Mensagem salva.'); } })
   };
+  // grava o número de um ou vários; se um falhar, os anteriores ficam gravados e a mensagem diz quem parou
+  async function lancarNumeros(l, d){
+    const antes = [];
+    try {
+      for (const [r, n] of l){
+        const a = { processo: r.processo || '', protocolo: r.protocolo || '' }, q = await SB.rpc('protocolo_registrar', { p_cliente: r.id, p_processo: n, p_protocolo: d });
+        if (q.error || (q.data && q.data.erro)) falha((l.length > 1 ? r.nome + ': ' : '') + (q.data && q.data.erro || 'Não foi possível salvar. Tente de novo.'), 'proc');
+        Object.assign(porId[r.id] || r, { processo: n, protocolo: d }); antes.push([r.id, a]);
+      }
+    } finally { indexar(); desenhar(); }
+    toast(l.length > 1 ? l.length + ' protocolados. Agora estão em Parados.' : 'Protocolado · ' + l[0][0].nome, async () => { for (const [id, a] of antes) await gravar(id, a); indexar(); desenhar(); toast('Desfeito.'); });
+  }
   // tudo o que precisa estar certo para o robô protocolar
   function problemas(r){
     const p = faltaDado(r).map(x => 'Falta ' + x), d = dig(r.cpf), per = norm(periodo(r));
@@ -783,7 +821,7 @@
     if (o) p.push(proc(o) ? 'Mesmo período do processo ' + proc(o) : 'Tem outro cadastro aberto com o mesmo CPF');
     return p;
   }
-  robo.ligar({
+  if (ROBO) robo.ligar({
     porId: id => porId[id], gravar, problemas, desenhar: () => { indexar(); desenhar(); }, toast, post, hoje, mProc, eu: () => E.eu, anterior,
     jwt: async () => { const s = await SB.auth.getSession(); return s.data.session ? s.data.session.access_token : ''; },
     reler: async id => { const q = await SB.from('clientes').select('data').eq('id', id).maybeSingle(); if (q.error || !q.data) throw new Error('não consegui reler o cadastro'); const { fotoCliente, ...d } = q.data.data; if (fotoCliente) d.temFoto = true; Object.assign(porId[id], d); return porId[id]; },

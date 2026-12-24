@@ -172,7 +172,7 @@ textarea:focus,.cp input:focus,.cp select:focus{outline:0;border-color:var(--ink
 .fora summary{cursor:pointer;font-weight:600;padding:.25rem 0 .625rem}
 .lin .nm{flex:1 1 9rem}
 .lin input{border:1px solid var(--bd);border-radius:.5rem;padding:.375rem .5rem;height:2.25rem;background:#fff;min-width:0}
-.lin .e{flex:1.6 1 12rem}.lin .u{flex:0 1 8rem}.lin .d{flex:none}
+.lin .e{flex:1.6 1 12rem}.lin .u{flex:0 1 8rem}.lin .d{flex:none}.lin .n{flex:0 1 15rem}
 
 /* o tamanho acompanha a tela: tudo é medido em rem e a base varia com a largura da janela */
 html{font-size:clamp(13.5px,8.1px + .41vw,19px)}

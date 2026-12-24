@@ -23,6 +23,7 @@
 - Documentação ok leva o cliente sozinho do Cadastro para o Protocolo (`conferidos` em `novo.js`). Documento que ninguém conferiu ("Conferir") segura no Cadastro.
 - A petição sai sozinha quando nome, CPF, endereço, UC, período e pasta estão completos, e é refeita se um desses dados mudar.
 - Renovação: o período começa, no mínimo, no dia seguinte ao protocolo da ação anterior.
+- 24/12: o robô está DESLIGADO (`ROBO = false` em `novo.js`) até resolver o acesso ao PROJUDI. O protocolo é feito à mão e o número é lançado um a um ou em "Lançar números em lote". Os itens abaixo valem para quando ele for ligado.
 - Protocolar é sempre com clique ("Protocolar em massa" ou "Protocolar" na linha). O robô (`novo-robo.js`) usa as mesmas mensagens da extensão (`extensao-projudi/protocolo.js`).
 - No teste, a aba do PROJUDI é `teste/projudi-simulado.html`. Ela tem um botão para simular um problema. `novo?rapido=1` acelera a simulação.
 - Antes de usar de verdade: ensaio no PROJUDI (a extensão só preenche a primeira tela), `google/campo.gs` publicado (o pacote de PDFs aceita os nomes das pastas e busca RG/CPF na pasta da ação anterior) e login na página nova.
