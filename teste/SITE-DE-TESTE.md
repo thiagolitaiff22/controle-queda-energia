@@ -10,13 +10,14 @@
 - Os fictícios são gerados de uma amostra do banco SÓ com campos de situação/datas; nome, CPF, telefone, endereço, Pix,
   processo e pasta são inventados.
 
-## Sistema novo (em teste desde 24/12/2026)
+## Sistema novo (no oficial desde 24/12/2026)
 
-- O endereço de teste abre em `novo.html` (5 etapas no topo + card lateral). O sistema atual continua em `/?atual=1`.
-- Arquivos: `novo.html`, `novo.css`, `novo.js`, `novo-convites.js` (convites em PDF) e `novo-recorte.js` (recorte automático); os dois últimos copiados do `index.html`.
-- `novo.js` só funciona no site de teste (`window.QE_TESTE`). No site oficial mostra um aviso e não acessa o banco.
-- Campos novos em `clientes.data`: `listaEnviadaEm`, `confirmouEm`, `execucaoEm`, `alvaraEm`, `recebidoEm`, `valorRecebido`.
-- Antes de ir para o `main`: aprovação do Thiago, login na página nova e conferência dos campos novos no banco.
+- `index.html` é o sistema novo (5 etapas no topo + card lateral). O antigo saiu do site e está guardado no branch `sistema-antigo`.
+- Arquivos: `index.html`, `novo.css`, `novo.js`, `novo-acesso.js` (login), `novo-config.js` (logins da equipe, prospectadores, aplicativo, indicações, mensagens), `novo-convites.js`, `novo-recorte.js` e `novo-robo.js` (desligado). `novo.html` só leva para `./`.
+- Campos novos em `clientes.data`: `listaEnviadaEm`, `confirmouEm`, `execucaoEm`, `alvaraEm`, `recebidoEm`, `valorRecebido`, `cobradoEm`, `peticaoReservaEm`.
+- Tarefas automáticas (petição e conferência das pastas das renovações) usam a função `cliente_reservar` do banco, para só um computador fazer cada uma.
+- `?leitura=1`: abre com os dados reais sem gravar nem criar nada. `?login=1` (só no teste): mostra a tela de entrada.
+- `liberadoPagar` = o Thiago autorizou pagar sem renovação ou talão. Cliente já pago conta como procedente mesmo sem sentença lançada.
 
 ## Protocolo no sistema novo
 
@@ -25,8 +26,8 @@
 - Renovação: o período começa, no mínimo, no dia seguinte ao protocolo da última ação que cobrou um período. Se o cliente FALTOU, aquela ação não conta e o período pode ser pedido de novo.
 - 24/12: o robô está DESLIGADO (`ROBO = false` em `novo.js`) até resolver o acesso ao PROJUDI. O protocolo é feito à mão e o número é lançado um a um ou em "Lançar números em lote". Os itens abaixo valem para quando ele for ligado.
 - Protocolar é sempre com clique ("Protocolar em massa" ou "Protocolar" na linha). O robô (`novo-robo.js`) usa as mesmas mensagens da extensão (`extensao-projudi/protocolo.js`).
-- No teste, a aba do PROJUDI é `teste/projudi-simulado.html`. Ela tem um botão para simular um problema. `novo?rapido=1` acelera a simulação.
-- Antes de usar de verdade: ensaio no PROJUDI (a extensão só preenche a primeira tela), `google/campo.gs` publicado (o pacote de PDFs aceita os nomes das pastas e busca RG/CPF na pasta da ação anterior) e login na página nova.
+- No teste, a aba do PROJUDI é `teste/projudi-simulado.html`. Ela tem um botão para simular um problema. `?rapido=1` acelera a simulação.
+- Antes de usar de verdade: ensaio no PROJUDI (a extensão só preenche a primeira tela), `google/campo.gs` publicado (o pacote de PDFs aceita os nomes das pastas e busca RG/CPF na pasta da ação anterior).
 
 ## Saídas para o cliente não ficar preso (24/12)
 

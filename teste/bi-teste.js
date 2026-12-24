@@ -6,13 +6,6 @@
   var h = location.hostname;
   if (!/vercel\.app$/.test(h) && !/^(localhost|127\.0\.0\.1)$/.test(h)) return;
   window.QE_TESTE = true;
-  // o endereço de teste abre no sistema novo (novo.html); o atual continua em /?atual=1, até fechar a aba
-  var NOVO = /\/novo(\.html)?$/.test(location.pathname);
-  try {
-    if (NOVO) sessionStorage.removeItem('bi-teste:atual');
-    else if (/[?&]atual=1/.test(location.search)) sessionStorage.setItem('bi-teste:atual', '1');
-    else if (/\/(index(\.html)?)?$/.test(location.pathname) && !sessionStorage.getItem('bi-teste:atual')){ location.replace('novo'); return; }
-  } catch(e){}
   var CHAVE = 'bi-teste:db:v1';
   var EU = { email: 'teste@teste.local' };
   var SESSAO = { access_token: 'teste', token_type: 'bearer', user: { id: 'teste', email: EU.email } };
@@ -222,9 +215,6 @@
     b.style.cssText = 'border:0;border-radius:999px;padding:4px 10px;background:rgba(255,255,255,.22);color:#fff;font:600 12px system-ui,sans-serif;white-space:nowrap;cursor:pointer';
     b.title = 'Apaga o que foi feito no teste e volta aos clientes fictícios do início';
     b.onclick = function(){ try { localStorage.removeItem(CHAVE); } catch(e){} location.reload(); };
-    var o = document.createElement('a'); o.href = NOVO ? './?atual=1' : 'novo'; o.textContent = NOVO ? 'Ver sistema atual' : 'Ver sistema novo';
-    o.style.cssText = 'padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.22);color:#fff;font:600 12px system-ui,sans-serif;white-space:nowrap;text-decoration:none';
-    f.appendChild(o);
     f.appendChild(b); document.body.appendChild(f);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', faixa); else faixa();

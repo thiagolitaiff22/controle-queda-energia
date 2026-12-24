@@ -2,7 +2,7 @@
 
 Sistema do escritório Rodrigues Litaiff Advogados para o produto Queda de Energia (Âmbar Energia, Alvarães/AM): cadastro de clientes, pauta de audiências, avisos, convites, pós-audiência e retorno.
 
-- Tela: `index.html` (HTML e JavaScript, sem etapa de build)
+- Tela: `index.html` + `novo*.js` e `novo.css` (HTML e JavaScript, sem etapa de build)
 - Banco e login: Supabase (`supabase/01_estrutura.sql`)
 - Hospedagem: Vercel, publicando a partir deste repositório
 
