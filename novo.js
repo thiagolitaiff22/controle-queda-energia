@@ -103,7 +103,9 @@
   // para protocolar, os documentos têm que estar na pasta DESTA ação; na renovação o RG e o CPF costumam estar só na pasta da ação anterior
   function naPasta(r, k){
     const d = doc(r, k); if (d !== 'tem' || proc(r)) return d;
-    if ((r.campoDocs || []).concat(r.pastaDocs || []).some(x => x === k || (k === 'rg_frente' && x === 'rg_verso'))) return 'ok';
+    const deu = l => (l || []).some(x => x === k || (k === 'rg_frente' && x === 'rg_verso')), rg = l => (l || []).some(x => x === 'rg_frente' || x === 'rg_verso');
+    // a leitura automática conta o CPF escrito na procuração; sem RG na pasta, "cpf" lido sozinho não é documento
+    if (deu(r.campoDocs) || (deu(r.pastaDocs) && (k !== 'cpf' || rg(r.pastaDocs) || rg(r.campoDocs)))) return 'ok';
     return r.rgCpfSt !== 'naoTem' && (anterior(r) || {}).pastaId ? 'antiga' : 'falta';
   }
   const faltaPasta = r => ['rg_frente', 'cpf', 'procuracao', 'luz'].filter(k => naPasta(r, k) !== 'ok');
