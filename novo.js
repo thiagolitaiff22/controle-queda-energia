@@ -10,6 +10,8 @@
   const cfg = window.QE_CONFIG || {};
   const SB = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true } });
 
+  const LEITURA = /[?&]leitura=1/.test(location.search);   // ?leitura=1: abre com os dados reais sem gravar nem criar nada (conferência)
+
   /* ===== textos, datas e números ===== */
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -51,6 +53,7 @@
   }
   const linhaDe = x => { const d = Object.assign({ id: x.id }, x.data || {}); if (d.fotoCliente){ d.temFoto = true; delete d.fotoCliente; } if (/[A-ZÀ-Ý]{2}/.test(d.nome) && d.nome === d.nome.toUpperCase()) d.nome = nomeP(d.nome); return d; };   // o aplicativo manda o nome em maiúsculas
   async function gravar(id, campos){
+    if (LEITURA) throw new Error('Modo só leitura: nada foi gravado.');
     campos = Object.assign({ atualizadoEm: agora() }, campos);
     const q = await SB.rpc('atualizar_doc', { p_tabela: 'clientes', p_id: id, p_campos: campos });
     if (q.error) throw new Error('Não foi possível salvar. Confira a internet e tente de novo.');
@@ -360,7 +363,7 @@
   // um computador por vez: o banco diz se a vez é deste (cliente_reservar)
   const reservar = async (id, campo, min) => { const q = await SB.rpc('cliente_reservar', { p_id: id, p_campo: campo, p_minutos: min }); return !q.error && q.data === true; };
   async function criarPeticoes(){
-    if (petOn) return; petOn = true;
+    if (petOn || LEITURA) return; petOn = true;
     try {
       for (;;){
         const r = lista('protocolo').filter(x => sit(x, 'protocolo').k === 'gerando' && !(petFora[x.id] > Date.now()))[0]; if (!r) break;
@@ -379,7 +382,7 @@
   /* renovação: olha a pasta do Drive até chegarem a procuração e o talão, no máximo a cada 6 horas por cliente e 12 por abertura */
   let vigN = 0;
   async function vigiarPastas(){
-    const seis = 6 * 3600e3;
+    if (LEITURA) return; const seis = 6 * 3600e3;
     while (vigN < 12){
       const r = lista('cadastro').filter(x => x.pastaId && renov(x) && !(Date.now() - Date.parse(x.pastaConfEm || 0) < seis)).sort((a, b) => String(a.pastaConfEm || '').localeCompare(String(b.pastaConfEm || '')))[0]; if (!r) return;
       vigN++;
@@ -541,6 +544,7 @@
 
   /* ===== Drive (script do escritório) ===== */
   async function post(corpo){
+    if (LEITURA) throw new Error('Modo só leitura: nada foi enviado.');
     const u = await SB.rpc('campo_url_equipe'); if (u.error || !u.data) throw new Error('O envio para o Drive não está configurado.');
     const r = await fetch(u.data, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo) });
     let d = null; try { d = JSON.parse(await r.text()); } catch(e){}
