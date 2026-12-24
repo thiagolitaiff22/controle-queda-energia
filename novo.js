@@ -413,15 +413,31 @@
     } finally { URL.revokeObjectURL(u); }
   }
   const NOMEDOC = { procuracao: 'PROCURAÇÃO', rg_frente: 'RG', cpf: 'CPF', luz: 'TALÃO DE LUZ', cliente: 'FOTO DO CLIENTE' };
-  // fotos viram um PDF só; PDF vai como está; a foto do cliente vai em JPG
-  async function montar(k, arqs, ren){
-    const base = NOMEDOC[k] + (ren && k === 'luz' ? ' ATUALIZADO' : ren && k === 'procuracao' ? ' ATUALIZADA' : ''), out = [], pdfs = arqs.filter(a => a.type === 'application/pdf'), imgs = arqs.filter(a => /^image\//.test(a.type));
-    if (pdfs.length + imgs.length !== arqs.length || (k === 'cliente' && pdfs.length)) throw new Error(k === 'cliente' ? 'A foto do cliente tem que ser imagem.' : 'Só fotos (JPG, PNG) ou PDF.');
-    for (const [i, p] of pdfs.entries()) out.push({ nome: base + (pdfs.length + imgs.length > 1 ? ' - ' + (i + 1) : '') + '.pdf', mime: 'application/pdf', b64: await b64(p) });
-    if (k === 'cliente') for (const im of imgs){ const g = await reduzir(im, 1600, .85); out.push({ nome: base + '.jpg', mime: 'image/jpeg', b64: g.d.split(',')[1] }); }
+  // escolhe os arquivos e passa cada foto pelo recorte; cancelar o recorte deixa a foto de fora
+  function pegar(k, fn){
+    escolher(k, async arqs => {
+      const l = [], imgs = arqs.filter(a => /^image\//.test(a.type)); let n = 0;
+      if (arqs.some(a => imgs.indexOf(a) < 0 && (a.type !== 'application/pdf' || k === 'cliente'))) return avisoArq(k === 'cliente' ? 'A foto do cliente tem que ser imagem.' : 'Só fotos (JPG, PNG) ou PDF.');
+      try {
+        for (const a of arqs){
+          if (imgs.indexOf(a) < 0){ l.push({ pdf: true, file: a, nome: a.name }); continue; }
+          const it = await window.NovoRecorte.nova(k, a); n++;
+          if (await window.NovoRecorte.editar(DOC[k] + (imgs.length > 1 ? ' · foto ' + n + ' de ' + imgs.length : ''), k, it)) l.push(it);
+        }
+      } catch(e){ return avisoArq(e.message); }
+      if (l.length) fn(l);
+    });
+  }
+  // com janela aberta o aviso preto fica atrás dela: a mensagem vai para o rodapé da janela
+  function avisoArq(m){ const e = $('dlg').open && $('dlg').querySelector('.erro'); if (e) e.textContent = m; else toast(m); }
+  // fotos recortadas viram um PDF só; PDF vai como está; a foto do cliente vai em JPG
+  async function montar(k, itens, ren){
+    const base = NOMEDOC[k] + (ren && k === 'luz' ? ' ATUALIZADO' : ren && k === 'procuracao' ? ' ATUALIZADA' : ''), out = [], pdfs = itens.filter(a => a.pdf), imgs = itens.filter(a => !a.pdf);
+    for (const [i, p] of pdfs.entries()) out.push({ nome: base + (pdfs.length + imgs.length > 1 ? ' - ' + (i + 1) : '') + '.pdf', mime: 'application/pdf', b64: await b64(p.file) });
+    if (k === 'cliente') for (const im of imgs) out.push({ nome: base + '.jpg', mime: 'image/jpeg', b64: await b64(im.blob) });
     else if (imgs.length){
       const J = await pdfLib(), doc = new J({ unit: 'mm', format: 'a4' });
-      for (const [i, im] of imgs.entries()){ const g = await reduzir(im, 2000, .82), s = Math.min(194 / g.w, 281 / g.h); if (i) doc.addPage(); doc.addImage(g.d, 'JPEG', (210 - g.w * s) / 2, (297 - g.h * s) / 2, g.w * s, g.h * s); }
+      for (const [i, im] of imgs.entries()){ const s = Math.min(194 / im.w, 281 / im.h); if (i) doc.addPage(); doc.addImage('data:image/jpeg;base64,' + await b64(im.blob), 'JPEG', (210 - im.w * s) / 2, (297 - im.h * s) / 2, im.w * s, im.h * s); }
       out.push({ nome: base + '.pdf', mime: 'application/pdf', b64: doc.output('datauristring').split(',')[1] });
     }
     return out;
@@ -503,12 +519,12 @@
 
     /* cadastro */
     adicionar: () => formCliente(null), nova: r => formCliente(r), renovar: r => formCliente(r),
-    arquivo: (r, b) => { const k = b.dataset.k; escolher(k, async l => { toast('Enviando ' + docTxt(k) + '…'); try { await anexar(r, k, l); toast(DOC[k] + ': anexado na pasta de ' + r.nome + '.'); } catch(e){ toast(e.message); } }); },
+    arquivo: (r, b) => { const k = b.dataset.k; pegar(k, async l => { toast('Enviando ' + docTxt(k) + '…'); try { await anexar(r, k, l); toast(DOC[k] + ': anexado na pasta de ' + r.nome + '.'); } catch(e){ toast(e.message); } }); },
     anexarNova: r => A.anexar(novaAcao(r)),
     anexar: r => {
       const corpo = () => docsDe(r).map(k => '<div><div class="nm">' + DOC[k] + '</div>' + chip(...DS[doc(r, k)]) + '<button type="button" class="btn" data-doc="' + k + '">' + (doc(r, k) === 'ok' ? 'Trocar' : 'Anexar') + '</button></div>').join('');
       const f = janela({ t: 'Anexar documentos', s: r.nome, c: '<div class="lista">' + corpo() + '</div><p class="dica">Foto ou PDF. Pode escolher mais de um arquivo.</p>' });
-      f.addEventListener('click', e => { const b = e.target.closest('[data-doc]'); if (!b) return; const k = b.dataset.doc; escolher(k, async l => {
+      f.addEventListener('click', e => { const b = e.target.closest('[data-doc]'); if (!b) return; const k = b.dataset.doc; f.querySelector('.erro').textContent = ''; pegar(k, async l => {
         const er = f.querySelector('.erro'); er.textContent = ''; b.disabled = true; b.textContent = 'Enviando…';
         try { await anexar(r, k, l); r = porId[r.id]; } catch(x){ er.textContent = x.message; }
         if (f.isConnected) f.querySelector('.lista').innerHTML = corpo();
@@ -664,7 +680,7 @@
   /* novo cliente, renovação e nova ação: a mesma janela; o CPF diz qual é */
   function formCliente(r0){
     const arq = {}, envio = novoEnvio(); let ant = null, visto = null;
-    const linha = k => '<div><div class="nm">' + DOC[k] + '<small>' + (arq[k] ? esc(arq[k].map(a => a.name).join(', ')) : k === 'cliente' ? 'Opcional' : ant && k !== 'cliente' ? 'Precisa ser atualizado' : '') + '</small></div>' + (arq[k] ? chip('Anexado', 'g') : '') + '<button type="button" class="btn" data-doc="' + k + '">' + (arq[k] ? 'Trocar' : 'Anexar') + '</button></div>';
+    const linha = k => { const fo = (arq[k] || []).filter(a => !a.pdf); return '<div>' + (fo.length ? '<img class="mini" alt="" src="' + fo[0].url + '">' : '') + '<div class="nm">' + DOC[k] + '<small>' + (arq[k] ? esc(arq[k].map(a => a.nome).join(', ')) : k === 'cliente' ? 'Opcional' : ant && k !== 'cliente' ? 'Precisa ser atualizado' : '') + '</small></div>' + (arq[k] ? chip('Anexado', 'g') : '') + (fo.length ? '<button type="button" class="btn" data-aj="' + k + '">Ajustar recorte</button>' : '') + '<button type="button" class="btn" data-doc="' + k + '">' + (arq[k] ? 'Trocar' : 'Anexar') + '</button></div>'; };
     const quais = () => ant ? ['procuracao', 'luz'] : ['rg_frente', 'cpf', 'procuracao', 'luz', 'cliente'];
     const f = janela({ t: r0 ? (faltou(r0) ? 'Nova ação' : 'Renovar cliente') : 'Adicionar cliente', s: r0 ? r0.nome : 'Digite o CPF primeiro: se já for cliente, os dados vêm sozinhos', g: 1, ok: 'Salvar',
       c: '<div class="cps">' + cp('CPF', 'cpf', r0 && r0.cpf, { w: 'c2', m: 'cpf' }) + cp('Nome completo', 'nome', r0 && r0.nome, { w: 'c4' }) + cp('Telefone', 'tel', r0 && mTel(r0.contato), { m: 'tel', ph: '(97) 90000-0000' }) + prospSel(r0 && r0.responsavelId) + endHtml(r0 && r0.endereco) + '</div><p class="dica" data-tipo></p><div class="lista" data-docs></div>',
@@ -682,13 +698,18 @@
         const tel = telLer(g), end = endLer(g, true), docs = quais().filter(k => arq[k]), falta = quais().filter(k => k !== 'cliente' && !arq[k]), tk = await token(pr);
         for (const k of docs){ passo('Enviando ' + docTxt(k) + '…'); for (const a of await montar(k, arq[k], !!ant)) await post({ acao: 'arquivo', token: tk, envio, completar: '', cliente: nome.toUpperCase(), nome: a.nome, mime: a.mime, b64: a.b64 }); }
         passo('Salvando…');
-        const mini = arq.cliente ? (await reduzir(arq.cliente[0], 360, .72)).d : '', d = await post({ acao: 'fechar', token: tk, envio, atribuirA: '', cliente: nome.toUpperCase(), contato: tel, cpf, rg: '', endereco: end, local: null, docs, faltam: falta, identidade: '', foto: mini }), id = d.id || 'campo-' + envio;
+        const mini = arq.cliente ? (await reduzir(arq.cliente[0].blob, 360, .72)).d : '', d = await post({ acao: 'fechar', token: tk, envio, atribuirA: '', cliente: nome.toUpperCase(), contato: tel, cpf, rg: '', endereco: end, local: null, docs, faltam: falta, identidade: '', foto: mini }), id = d.id || 'campo-' + envio;
         const c = { nome, contato: tel, cpf, endereco: end, origem: 'sistema', responsavelId: pr, campoDocs: docs, faltaDocs: falta, conferirDados: false, obs: '' };
         if (mini) Object.assign(c, { fotoCliente: mini, temFoto: true }); if (ant) Object.assign(c, { renovacao: true, acaoAnteriorId: ant.id, uc: ant.uc || '', rg: ant.rg || '' });
         await gravar(id, c); if (ant && ant.naoRenova) await gravar(ant.id, { naoRenova: false, naoRenovaMotivo: '' });
         await carregarUm(id); desenhar(); toast((ant ? 'Nova ação cadastrada · ' : 'Cliente cadastrado · ') + nome + (falta.length ? ' · falta ' + falta.map(docTxt).join(', ') : ''));
       } });
-    f.addEventListener('click', e => { const b = e.target.closest('[data-doc]'); if (b) escolher(b.dataset.doc, l => { arq[b.dataset.doc] = l; f.querySelector('[data-docs]').innerHTML = quais().map(linha).join(''); }); });
+    const pintar = () => { f.querySelector('[data-docs]').innerHTML = quais().map(linha).join(''); };
+    f.addEventListener('click', async e => {
+      const b = e.target.closest('[data-doc]'), a = e.target.closest('[data-aj]');
+      if (b){ f.querySelector('.erro').textContent = ''; pegar(b.dataset.doc, l => { arq[b.dataset.doc] = l; pintar(); }); }
+      if (a){ for (const it of arq[a.dataset.aj].filter(x => !x.pdf)) await window.NovoRecorte.editar(DOC[a.dataset.aj] + ' · ajustar recorte', a.dataset.aj, it); pintar(); }
+    });
   }
   async function carregarUm(id){ const q = await SB.from('clientes_lista').select('*').eq('id', id).maybeSingle(); if (q.data) receber(q.data); }
   function receber(x){ const r = linhaDe(x), i = E.rows.findIndex(y => y.id === r.id); if (i < 0) E.rows.push(r); else E.rows[i] = r; indexar(); }
