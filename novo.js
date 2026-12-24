@@ -104,7 +104,7 @@
   function naPasta(r, k){
     const d = doc(r, k); if (d !== 'tem' || proc(r)) return d;
     if ((r.campoDocs || []).concat(r.pastaDocs || []).some(x => x === k || (k === 'rg_frente' && x === 'rg_verso'))) return 'ok';
-    return (anterior(r) || {}).pastaId ? 'antiga' : 'falta';
+    return r.rgCpfSt !== 'naoTem' && (anterior(r) || {}).pastaId ? 'antiga' : 'falta';
   }
   const faltaPasta = r => ['rg_frente', 'cpf', 'procuracao', 'luz'].filter(k => naPasta(r, k) !== 'ok');
   const faltam = r => docsDe(r).filter(k => doc(r, k) === 'falta');
@@ -139,7 +139,8 @@
     return f;
   }
   const chavePet = r0 => { const r = ef(r0); return [r.nome, r.cpf, r.endereco, r.uc, periodo(r0)].map(v => String(v || '').trim()).join('|'); };   // mesma chave do sistema antigo
-  const trazendo = new Set(), pastaErro = {};   // cópia do RG e do CPF da pasta anterior: só com clique
+  const olhando = new Set();   // clientes com a pasta sendo conferida agora
+  const NAO_TEM = 'Não achei na pasta do cliente.';   // rgCpfSt === 'naoTem': a pasta já foi olhada e falta o RG ou o CPF
   const petFila = new Set();   // clientes com "Gerar petição" clicado nesta página
   const petPronta = r => !!r.peticaoUrl && r.peticaoChave === chavePet(r);
   const ROBO = false, robo = ROBO ? window.NovoRobo : { estado: () => '', ocupado: () => false, barra: () => {} };
@@ -169,11 +170,11 @@
         if (ro === 'fila') return { k: 'pronto', o: 1, t: 'Na fila', c: 'b', f: 'Esperando a vez no robô' };
         if (ro === 'outro') return { k: 'pronto', o: 1, t: 'Em outro computador', c: 'b', f: 'Sendo protocolado em outro computador' };
         if (ro === 'revisar') return { k: 'revisar', o: 0, t: 'Revisar', c: 'r', ac: 'revisar', bt: 'Revisar', pri: 1, f: 'Conferir por que o robô parou' };
+        const fp = faltaPasta(r), nao = r.rgCpfSt === 'naoTem' || !r.pastaId;
+        if (olhando.has(r.id)) return { k: 'pasta', o: 2, t: 'Olhando a pasta', c: 'n', f: 'Vendo se o RG e o CPF estão na pasta do cliente' };
+        if (fp.length) return Object.assign({ k: 'pasta', o: 5, t: 'Falta ' + fp.map(k => DOC[k]).join(' e '), c: 'a' }, nao ? { ac: 'anexarPasta', bt: 'Anexar', f: 'Anexar ' + fp.map(docTxt).join(' e ') } : { ac: 'olharPasta', bt: 'Conferir', f: 'Ver se ' + fp.map(docTxt).join(' e ') + ' já está na pasta do cliente' });
         if (f.length === 1 && f[0] === 'período') return { k: 'periodo', o: 3, t: 'Falta período', c: 'a', ac: 'periodo', bt: 'Definir', f: 'Definir o período para gerar a petição' };
         if (f.length) return { k: 'dados', o: 4, t: (f[0] === 'conferir a UC' ? 'Conferir UC' : 'Falta ' + f[0]) + (f.length > 1 ? ' +' + (f.length - 1) : ''), c: 'a', ac: 'dados', bt: 'Completar', f: 'Completar: ' + f.join(', ') };
-        const fp = faltaPasta(r), so = fp.filter(k => naPasta(r, k) === 'falta');
-        if (trazendo.has(r.id)) return { k: 'pasta', o: 2, t: 'Trazendo RG e CPF', c: 'n', f: 'Copiando o RG e o CPF para a pasta desta ação' };
-        if (fp.length) return Object.assign({ k: 'pasta', o: 3, t: 'Falta ' + fp.map(k => DOC[k]).join(' e '), c: 'a' }, so.length || pastaErro[r.id] ? { ac: 'anexarPasta', bt: 'Anexar', f: (pastaErro[r.id] ? pastaErro[r.id] + ' ' : '') + 'Anexar ' + fp.map(docTxt).join(' e ') } : { ac: 'trazer', bt: 'Trazer', f: 'Trazer ' + fp.map(docTxt).join(' e ') + ' da pasta da ação anterior' });
         if (petPronta(r)) return { k: 'pronto', o: 2, t: 'Pronto', c: 'g', ac: ROBO ? 'protocolar' : 'numero', bt: ROBO ? 'Protocolar' : 'Lançar número', pri: 1, f: ROBO ? 'Protocolar' : 'Protocolar no PROJUDI e lançar o número' };
         return petErro[r.id] === chavePet(r) && !petFila.has(r.id) ? { k: 'dados', o: 3, t: 'Petição não saiu', c: 'r', ac: 'tentarPet', bt: 'Tentar de novo', f: 'Gerar a petição de novo' } : petFila.has(r.id) ? { k: 'gerando', o: 2, t: 'Criando petição', c: 'n', f: 'A petição está sendo criada' } : { k: 'gerar', o: 2, t: 'Falta petição', c: 'a', ac: 'gerarPet', bt: 'Gerar petição', pri: 1, f: 'Gerar a petição inicial' };
       }
@@ -235,7 +236,7 @@
         cols: [docCol('RG', 9, r => naPasta(r, 'rg_frente')), docCol('CPF', 9, r => naPasta(r, 'cpf')), docCol('Procuração', 8, r => naPasta(r, 'procuracao')), docCol('Talão de luz', 8, r => naPasta(r, 'luz')), docCol('Petição', 7, r => petPronta(r) ? 'ok' : 'falta'),
           { t: 'Período', w: 12, x: r => perTxt(periodo(r)), h: r => esc(perTxt(periodo(r)).replace(/\/20(\d\d)/g, '/$1')) || chip('Definir', 'a') }, cPasta(6), cSit('protocolo', 13)],
         abas: [['', 'Todos'], ['periodo', 'Falta período'], ['dados', 'Faltam dados'], ['pasta', 'Falta RG ou CPF na pasta'], ['gerar', 'Falta petição'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar']], some: ['gerando', 'revisar'],
-        topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Lançar números'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['pasta', 'trazerLote', 'Trazer RG e CPF'], ['gerar', 'gerarLote', 'Gerar petições']] },
+        topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Lançar números'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['pasta', 'olharLote', 'Conferir pastas'], ['gerar', 'gerarLote', 'Gerar petições']] },
       feito: { r: 'Protocolados', de: r => !!proc(r),
         cols: [col('Tipo', 9, r => renov(r) ? 'Renovação' : 'Novo'), col('Protocolado em', 12, r => br(r.protocolo)), col('Período da ação', 19, r => perTxt(r.periodo)), cPasta(10), col('Lista à secretaria', 13, r => br(r.listaEnviadaEm)), cSit('protocolo', 15)],
         abas: [['', 'Todos'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']],
@@ -737,21 +738,15 @@
     await gravar(r.id, { campoDocs: (r.campoDocs || []).filter(x => x !== k).concat(k), faltaDocs: (r.faltaDocs || []).filter(x => x !== k), docsAnexadosPainel: (r.docsAnexadosPainel || []).concat({ k, em: agora(), por: E.eu }) });
     indexar(); desenhar();
   }
-  // renovação: copia o RG e o CPF da pasta da ação anterior e confere o que ficou na pasta nova
-  async function trazerDocs(r){
-    await garantirPasta(r); r = porId[r.id];
-    const jwt = async () => { const s = await SB.auth.getSession(); return s.data.session ? s.data.session.access_token : ''; };
-    const olhar = async () => {
-      const t = (await post({ acao: 'conferirDocs', jwt: await jwt(), pastaId: r.pastaId })).tem || {}, x = porId[r.id];
+  // vê se o RG e o CPF estão na pasta do cliente. Não copia da ação anterior: os PDFs antigos misturam RG com procuração e talão velhos
+  async function olharDocs(r){
+    let ok = false;
+    if (r.pastaId){
+      const s = await SB.auth.getSession(), t = (await post({ acao: 'conferirDocs', jwt: s.data.session ? s.data.session.access_token : '', pastaId: r.pastaId })).tem || {}, x = porId[r.id];
       await gravar(r.id, { pastaDocs: Array.from(new Set((x.pastaDocs || []).concat(t.rg ? 'rg_frente' : [], t.cpf ? 'cpf' : []))) });
-      return !faltaPasta(porId[r.id]).length;
-    };
-    if (await olhar()) return;
-    const an = anterior(r); if (!an || !an.pastaId) throw new Error('A ação anterior não tem pasta ligada.');
-    const l = ((await post({ acao: 'pacote', jwt: await jwt(), pastaId: an.pastaId }, true)).arquivos || []).filter(x => x.tipo === 'documentos'); if (!l.length) throw new Error('A pasta anterior não tem PDF de RG e CPF.');
-    const tk = await token(r.responsavelId), envio = novoEnvio();
-    for (const [i, a] of l.entries()) await post({ acao: 'arquivo', token: tk, envio, completar: r.id, cliente: r.nome, nome: 'RG E CPF (AÇÃO ANTERIOR)' + (l.length > 1 ? ' - ' + (i + 1) : '') + '.pdf', mime: 'application/pdf', b64: a.base64 });
-    await olhar();
+      ok = !faltaPasta(porId[r.id]).length;
+    }
+    await gravar(r.id, { rgCpfSt: ok ? 'ok' : 'naoTem', rgCpfEm: agora() }); return ok;
   }
   function escolher(k, fn){ const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = k === 'cliente' ? 'image/*' : 'image/*,application/pdf'; i.id = 'arq-tmp'; i.hidden = true; const velho = $('arq-tmp'); if (velho) velho.remove(); document.body.appendChild(i); i.onchange = () => { const l = Array.from(i.files); i.remove(); if (l.length) fn(l); }; i.click(); }
 
@@ -922,16 +917,17 @@
           await salvar(s, r => c[r.id], plural(s.length, 'cliente completo', 'clientes completos') + (l.length > s.length ? ' · ' + (l.length - s.length) + ' ainda com dados faltando' : ''));
         } });
     },
-    trazer: async (r, b, quieto) => {
-      if (trazendo.has(r.id)) return; trazendo.add(r.id); delete pastaErro[r.id]; desenhar();
-      try { await trazerDocs(r); const f = faltaPasta(porId[r.id]); if (f.length) pastaErro[r.id] = 'Não achei ' + f.map(docTxt).join(' e ') + ' na pasta anterior.'; if (!quieto) toast(f.length ? r.nome + ': ' + pastaErro[r.id] : 'RG e CPF na pasta · ' + r.nome); }
-      catch(e){ if (/anterior não tem/.test(e.message)) pastaErro[r.id] = e.message; if (!quieto) toast(r.nome + ': ' + e.message); }   // falha de rede: continua em "Trazer"
-      finally { trazendo.delete(r.id); indexar(); desenhar(); }
+    olharPasta: async (r, b, quieto) => {
+      if (olhando.has(r.id)) return; olhando.add(r.id); desenhar();
+      try { const ok = await olharDocs(r); if (!quieto) toast(ok ? 'RG e CPF na pasta · ' + r.nome : r.nome + ': ' + NAO_TEM); }
+      catch(e){ if (!quieto) toast(r.nome + ': ' + e.message); }   // falha de rede: continua em "Conferir"
+      finally { olhando.delete(r.id); indexar(); desenhar(); }
     },
-    trazerLote: async () => {
-      const l = V.linhas.filter(r => sit(r, 'protocolo').ac === 'trazer'); if (!l.length) return toast('Nenhum para trazer. Os outros precisam ser anexados.');
-      if (!await confirmar('Trazer RG e CPF', 'Copia o RG e o CPF da pasta da ação anterior para a pasta nova de <b>' + plural(l.length, 'cliente', 'clientes') + '</b>. A pasta antiga não muda. Deixe esta página aberta até terminar.', 'Trazer ' + l.length)) return;
-      for (const r of l) await A.trazer(r, null, true);
+    // confere todos os que faltam, também os já olhados: a equipe pode ter posto o arquivo direto no Drive
+    olharLote: async () => {
+      const l = V.linhas.filter(r => sit(r, 'protocolo').k === 'pasta' && r.pastaId), fila = l.slice(); if (!l.length) return toast('Nenhuma pasta para conferir.');
+      if (!await confirmar('Conferir pastas', 'Procura o RG e o CPF na pasta de <b>' + plural(l.length, 'cliente', 'clientes') + '</b> e marca quem já tem. Nada é copiado nem apagado. Deixe esta página aberta até terminar.', 'Conferir ' + l.length)) return;
+      await Promise.all([1, 2, 3, 4].map(async () => { while (fila.length) await A.olharPasta(fila.shift(), null, true); }));
       const n = l.filter(r => !faltaPasta(porId[r.id]).length).length; toast(n + ' de ' + l.length + ' com RG e CPF na pasta.');
     },
     anexarPasta: r => A.anexar(r),

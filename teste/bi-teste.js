@@ -181,6 +181,7 @@
     return btoa(pdf);
   }
   var trouxe = {};   // simula a pasta que recebeu o RG e o CPF
+  db.clientes.forEach(function(x){ if (x.data && x.data.pastaId === 'teste-pasta') x.data.pastaId = 'teste-pasta-' + x.id; });
   window.fetch = function(url, op){
     var u = String(url && url.url || url), mesmo = u.charAt(0) === '/' || u.indexOf(location.origin) === 0 || !/^https?:/i.test(u);
     if (mesmo) return f0.apply(this, arguments);
@@ -189,7 +190,8 @@
     if (corpo.acao === 'peticao') resp.url = 'https://drive.google.com/';
     if (corpo.acao === 'pacote') resp.arquivos = ['PETIÇÃO INICIAL.pdf', 'PROCURAÇÃO.pdf', 'DOCUMENTOS PESSOAIS.pdf'].map(function(n){ return { nome: n, tipo: /^DOC/.test(n) ? 'documentos' : /^PROC/.test(n) ? 'procuracao' : 'peticao', base64: pdfTeste(n) }; });
     if (corpo.acao === 'arquivo' && /^RG E CPF/.test(corpo.nome || '')) trouxe[corpo.completar] = 1;
-    if (corpo.acao === 'conferirDocs' && Object.keys(trouxe).length){ resp.tem = { procuracao: true, luz: true, rg: true, cpf: true }; trouxe = {}; }
+    // metade das pastas tem RG e CPF; a outra metade não (para ver os dois casos)
+    if (corpo.acao === 'conferirDocs' && corpo.pastaId){ var nova = db.clientes.filter(function(x){ return (x.data || {}).pastaId === corpo.pastaId; })[0], ok = !nova || trouxe[nova.id] || String(nova.id).split('').reduce(function(a, c){ return a + c.charCodeAt(0); }, 0) % 2 === 0; resp.tem = { procuracao: true, luz: true, rg: ok, cpf: ok }; }
     // "fechar" (novo cliente ou renovação): cria o cliente no banco falso, como faz o campo_cadastrar do banco de verdade
     if (corpo.acao === 'fechar' && corpo.envio){
       var cid = 'campo-' + corpo.envio, ja = db.clientes.filter(function(x){ return x.id === cid; })[0];
