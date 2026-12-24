@@ -294,14 +294,14 @@
 
   /* ===== filtro: grupos que se combinam (dentro do grupo vale qualquer um marcado) ===== */
   // o mesmo bairro é escrito de vários jeitos; aqui vira um nome só. Sem endereço, vale o da outra ação do cliente
-  const LUGAR = [[/sebastiao do curumit/, 'São Sebastião do Curumitá'], [/sebastiao do bau/, 'São Sebastião do Baú'], [/porto (de )?nazare/, 'Porto Nazaré'], [/marajai/, 'Marajaí'], [/\b(cm|com|comunidade)\.? (de |do )?nogueira/, 'Nogueira'], [/ponta da castanha/, 'Ponta da Castanha'], [/orcin[ei]+ lit/, 'Orcine Litaiff']];
+  const LUGAR = [[/sebastiao do curumit/, 'São Sebastião do Curumitá'], [/sebastiao do bau/, 'São Sebastião do Baú'], [/porto (de )?nazare/, 'Porto Nazaré'], [/marajai/, 'Marajaí'], [/\b(cm|com|comunidade)\.? (de |do )?nogueira/, 'Nogueira'], [/ponta da castanha/, 'Ponta da Castanha'], [/orc?in[ei]+ (i )?l[ia]t/, 'Orcine Litaiff'], [/perseveranca/, 'Perseverança']];
   const BAIRRO = [[/lazaro/, 'São Lázaro'], [/^sao francisco$/, 'São Francisco'], [/santa lu(zia|iza)/, 'Santa Luzia'], [/fati(m)?a|^nsf$/, 'Nossa Senhora de Fátima'], [/^centro/, 'Centro']];
   const bairros = {};
   function bairroTxt(end){
     if (end in bairros) return bairros[end];
-    const t = norm(end), e = endSep(end), lugar = LUGAR.filter(x => x[0].test(t))[0], rural = /zona rural/.test(t);
+    const t = norm(end), e = endSep(end), lugar = LUGAR.filter(x => x[0].test(t))[0], rural = /zonas? rural/.test(t);
     const limpo = x => x.replace(/^(bairro|cm|com|comunidade(?! nova)|aldeia|al)\.?(\s+|$)/i, '').replace(/^(de|da|do)\s+/i, '').replace(/[\s\\/-]*alvar(a|ã)es.*$/i, '').trim();
-    const partes = e.bai.split(/\s*,\s*|\s+[–-]\s+/).filter(x => !/zona rural/i.test(x)).map(limpo).filter(x => /[a-z]{3}/i.test(x) && !/^(ame|km|lg|estrada|\d)/i.test(x));
+    const partes = e.bai.split(/\s*,\s*|\s+[–-]\s+/).filter(x => !/zonas? rural/i.test(x)).map(limpo).filter(x => /[a-z]{3}/i.test(x) && !/^(ame|km|lg|estrada|\d)/i.test(x));
     const urb = partes.map(x => BAIRRO.filter(b => b[0].test(norm(x)))[0]).filter(Boolean)[0];
     const n = lugar ? lugar[1] : urb ? urb[1] : partes[0] || (/^(estrada|et)\b.*nogueira/i.test(e.log) ? 'Estrada Alvarães-Nogueira' : rural || /^(cm|com|comunidade|aldeia)\b/i.test(e.log) ? limpo(e.log.split(/\s+[–-]\s+/)[0]) : '');
     return bairros[end] = n && n[0].toUpperCase() + n.slice(1);
@@ -317,7 +317,7 @@
   const filMarcados = v => ['aba'].concat(Object.keys(FIL)).reduce((l, g) => l.concat(((v.fil || {})[g] || []).map(k => [g, k])), []);
   function filtroHtml(v){
     const f = v.fil, d = v.def, n = filMarcados(v).length;
-    const op = (g, k, t, q) => '<button type="button" data-ac="' + (g === 'aba' ? 'aba' : 'fil') + '" data-g="' + g + '" data-v="' + esc(k) + '" aria-pressed="' + ((f[g] || []).indexOf(k) >= 0) + '"><i aria-hidden="true"></i><em>' + esc(t) + '</em><span>' + q + '</span></button>';
+    const op = (g, k, t, q) => '<button type="button" data-ac="' + (g === 'aba' ? 'aba' : 'fil') + '" data-g="' + g + '" data-v="' + esc(k) + '" aria-pressed="' + ((f[g] || []).indexOf(k) >= 0) + '"><i aria-hidden="true"></i><em title="' + esc(t) + '">' + esc(t) + '</em><span>' + q + '</span></button>';
     const grupo = (t, h, g) => '<div class="fg" role="group" aria-label="' + t + '"><b>' + t + '</b><div data-rola="' + g + '">' + h + '</div></div>';
     const sit1 = v.base.filter(r => passa(r, v.et, f, 'aba')), qa = k => sit1.filter(r => naAba(r, v.et, k)).length;
     const abas = d.abas.filter(a => a[0] && ((d.some || []).indexOf(a[0]) < 0 || qa(a[0]) || (f.aba || []).indexOf(a[0]) >= 0)).map(a => op('aba', a[0], a[1], qa(a[0]))).join('');
