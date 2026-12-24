@@ -25,7 +25,7 @@
   var db;
   try { db = JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch(e){ db = null; }
   if (!db || !db.clientes) db = carregarBase();
-  ['clientes', 'prospectadores', 'config', 'equipe'].forEach(function(t){ db[t] = db[t] || []; });
+  ['clientes', 'prospectadores', 'config', 'equipe', 'conta_saldo'].forEach(function(t){ db[t] = db[t] || []; });
   var salvarT = 0;
   var pendente = false;
   function gravarJa(){ if (!pendente) return; pendente = false; clearTimeout(salvarT); try { localStorage.setItem(CHAVE, JSON.stringify(db)); } catch(e){} }
