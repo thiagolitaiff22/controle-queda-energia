@@ -264,6 +264,8 @@
       });
       return { et: 'todos', def: TODOS, base: l, aba: '', linhas: l.sort(porNome) };
     }
+    if (E.etapa === 'dashboard') return { et: 'dashboard', def: { n: 'Dashboard', abas: [] }, base: [], aba: '', linhas: [] };
+    if (E.etapa === 'ver'){ const l = ativos().filter(E.ver[1]).sort(porNome); return { et: 'todos', ver: 1, def: Object.assign({}, VER_DEF, { n: E.ver[0] }), base: l, aba: '', linhas: l }; }
     const et = E.etapa, def = ET[et]; let base = lista(et), ms = [], mes = '';
     if (et === 'pagamento'){
       const auds = {};
@@ -289,6 +291,53 @@
 
   // aba do Cadastro com nome de documento: quem está com ele faltando ou sem conferir
   const naAba = (r, et, k) => !k || (et === 'cadastro' && DOC[k] ? doc(r, k) === 'falta' || doc(r, k) === '?' : sit(r, et).k === k);
+
+  /* ===== dashboard: totais e gráficos; todo número abre a lista de quem está nele (#ver/tipo/valor) ===== */
+  const ativos = () => E.rows.filter(r => !r.descartado);
+  const mesDe = d => dia(d).slice(0, 7);
+  const mesCurto = m => mesTxt(m).slice(0, 3).replace(/^./, c => c.toUpperCase());
+  const RES = [['proc', 'Ganhas', '#1b6e47'], ['improc', 'Improcedentes', '#7d3a35'], ['conc', 'Conclusos', '#6d9bd8'], ['marcada', 'Marcadas', '#b9a3d6'], ['lancar', 'Falta lançar', '#d9942f'], ['faltou', 'Faltaram', '#c8372d']];
+  const VER = {   // tipo da lista: [título, quem entra]
+    cad: m => ['Cadastrados em ' + mesTxt(m, 1).toLowerCase(), r => mesDe(r.criadoEm) === m],
+    prot: m => m ? ['Protocolados em ' + mesTxt(m, 1).toLowerCase(), r => proc(r) && mesDe(r.protocolo) === m] : ['Protocolados', r => proc(r)],
+    ganhas: () => ['Ações ganhas', ganhou],
+    pagos: () => ['Clientes pagos', pago],
+    prosp: id => id === 'sem' ? ['Sem prospectador', r => !prosp(r)] : ['Prospectador: ' + (prosp({ responsavelId: id }) || 'não encontrado'), r => r.responsavelId === id],
+    aud: (m, k) => ['Audiência de ' + mesTxt(m, 1).toLowerCase() + (k ? ' · ' + (RES.filter(x => x[0] === k)[0] || ['', ''])[1] : ''), r => mesAud(r) === m && (!k || sit(r, 'audiencia').k === k)]
+  };
+  function verDe(h){   // lê o endereço; se não fizer sentido, volta para o dashboard
+    const [t, a, b] = h.split('/').slice(1).map(decodeURIComponent);
+    return !Object.prototype.hasOwnProperty.call(VER, t) || (a ? t !== 'prosp' && !/^\d{4}-(0[1-9]|1[0-2])$/.test(a) : /cad|prosp|aud/.test(t)) ? null : VER[t](a, b);
+  }
+  const VER_DEF = { n: '', sub: r => proc(r) || r.cpf, ord: porNome, abas: [],
+    cols: [cTel(13), col('Cadastro', 10, r => br(dia(r.criadoEm))), col('Audiência', 10, r => br(r.audData)), { t: 'Situação', w: 20, sit: 1, x: r => proximo(r).t, h: r => { const s = proximo(r), e = ET[etapaDe(r)].n; return chip(e + ': ' + s.t, s.c); } }, { t: 'Prospectador', w: 15, x: prosp }] };
+  function dashboardHtml(){
+    const l = ativos(), h = hoje().slice(0, 7), n = f => l.filter(f).length, num = x => x.toLocaleString('pt-BR');
+    const pessoas = new Set(l.map(r => dig(r.cpf).length === 11 ? dig(r.cpf) : r.id)).size, pg = l.filter(pago), falta = aPagar(l.filter(ganhou));
+    const real = v => 'R$ ' + num(Math.round(v)), quadro = (t, c, x) => '<section class="dq"><h2>' + t + (x ? '<small>' + x + '</small>' : '') + '</h2>' + c + '</section>';
+    const total = (t, v, sub, u) => '<a class="dq" href="#' + u + '"><small>' + t + '</small><b>' + v + '</b><span>' + sub + '</span></a>';
+    const ms = Array.from({ length: 6 }, (_, i) => { const d = new Date(+h.slice(0, 4), +h.slice(5) - 6 + i, 15); return iso(d).slice(0, 7); });
+    const conta = f => { const c = {}; l.forEach(r => { const k = f(r); if (k) c[k] = (c[k] || 0) + 1; }); return c; };
+    const cad = conta(r => mesDe(r.criadoEm)), pro = conta(r => proc(r) && mesDe(r.protocolo)), topo = Math.max(1, ...ms.map(m => Math.max(cad[m] || 0, pro[m] || 0)));
+    const colunas = (c, t, cor) => '<div class="colunas">' + ms.map(m => { const v = c[m] || 0, d = '<b>' + num(v) + '</b><i style="height:' + (v / topo * 100).toFixed(1) + '%;background:' + cor + '"></i>'; return (v ? '<a href="#ver/' + t + '/' + m + '" title="Ver a lista de ' + mesTxt(m, 1) + '">' : '<div>') + '<span class="cx">' + d + '</span><span>' + mesCurto(m) + '</span>' + (v ? '</a>' : '</div>'); }).join('') + '</div>';
+    const barras = b => { const mx = Math.max(1, ...b.map(x => x[1])); return '<div class="barras">' + b.map(x => { const t = '<span>' + esc(x[0]) + '</span><i><u style="width:' + (x[1] / mx * 100).toFixed(1) + '%' + (x[3] ? ';background:' + x[3] : '') + '"></u></i><b>' + num(x[1]) + '</b>'; return x[2] ? '<a href="#' + esc(x[2]) + '" title="' + esc(x[0]) + '">' + t + '</a>' : '<div>' + t + '</div>'; }).join('') + '</div>'; };
+    // prospectadores: os cinco maiores; o resto soma em "Outros"
+    const cp = conta(r => prosp(r) ? r.responsavelId : 'sem'), ps = E.prosp.filter(p => cp[p.id]).sort((a, b) => cp[b.id] - cp[a.id]);
+    const curto = s => { const p = String(s).trim().split(/\s+/), i = /^(dr|dra|dona|seu)\.?$/i.test(p[0]) ? 2 : 1; return p.length <= i + 1 ? p.join(' ') : p.slice(0, i).join(' ') + ' ' + p.filter(x => !/^(jr|junior|júnior|filho|neto)\.?$/i.test(x)).pop() + (/^(jr|junior|júnior|filho|neto)\.?$/i.test(p[p.length - 1]) ? ' ' + p[p.length - 1] : ''); };
+    const fora = ps.length > 6 ? ps.splice(5) : [], bp = ps.map(p => [curto(p.nome), cp[p.id], 'ver/prosp/' + encodeURIComponent(p.id)]);
+    if (fora.length) bp.push(['Outros (' + fora.length + ')', fora.reduce((t, p) => t + cp[p.id], 0), '']);
+    if (cp.sem) bp.push(['Sem prospectador', cp.sem, 'ver/prosp/sem', '#d0d5de']);
+    // audiências: as duas últimas que têm data; as outras ficam na etapa
+    const auds = {}; l.filter(r => r.audData).forEach(r => { const m = mesAud(r); (auds[m] = auds[m] || []).push(r); });
+    const res = Object.keys(auds).sort().slice(-2).map(m => { const p = RES.map(x => x.concat(auds[m].filter(r => sit(r, 'audiencia').k === x[0]).length)).filter(x => x[3]), u = k => '#ver/aud/' + m + (k ? '/' + k : '');
+      return '<div class="pilha"><p><b>' + mesTxt(m, 1).replace(/^./, c => c.toUpperCase()) + '</b><a href="' + u() + '">' + plural(auds[m].length, 'cliente', 'clientes') + '</a></p><div aria-hidden="true">' + p.map(x => '<i style="flex:' + x[3] + ';background:' + x[2] + '" title="' + x[1] + ': ' + x[3] + '"></i>').join('') + '</div><nav aria-label="Resultado de ' + mesTxt(m, 1) + '">' + p.map(x => '<a href="' + u(x[0]) + '"><i style="background:' + x[2] + '"></i>' + x[1] + ' <b>' + num(x[3]) + '</b></a>').join('') + '</nav></div>'; }).join('');
+    const conc = n(r => em(r, 'audiencia') && sit(r, 'audiencia').k === 'conc'), sem = n(r => !proc(r));
+    return '<div class="dash"><div class="dtot">' +
+      total('Clientes', num(pessoas), num(l.length) + ' ações, ' + num(cad[h] || 0) + ' cadastradas neste mês', 'todos') + total('Protocolados', num(l.length - sem), sem ? num(sem) + ' ainda sem processo' : 'Todos com processo', 'ver/prot') +
+      total('Ações ganhas', num(n(ganhou)), conc ? num(conc) + (conc === 1 ? ' concluso esperando' : ' conclusos esperando') + ' sentença' : 'Nenhum concluso', 'ver/ganhas') + total('Pago aos clientes', real(somaCli(pg)), falta.length ? 'Falta pagar ' + real(somaCli(falta)) : 'Nada a pagar', 'ver/pagos') + '</div>' +
+      '<div class="d3">' + quadro('Cadastrados por mês', colunas(cad, 'cad', 'var(--ink)')) + quadro('Protocolados por mês', colunas(pro, 'prot', '#6d9bd8')) + quadro('Clientes por prospectador', barras(bp)) + '</div>' +
+      '<div class="d2">' + quadro('Resultado das audiências', res || '<p class="vazio">Nenhuma audiência marcada ainda.</p>') + quadro('Onde estão os clientes', barras(KS.map(k => [ET[k].n, lista(k).filter(r => !sit(r, k).fim).length, k])), 'pendentes em cada etapa') + '</div></div>';
+  }
 
   /* ===== desenho ===== */
   function linha(r, d, s){
@@ -327,7 +376,7 @@
     clearTimeout(petT); petT = setTimeout(criarPeticoes, 500);
     robo.barra();
     const v = visao(); V = v;
-    $('etapas').innerHTML = KS.map(k => '<a href="#' + k + '"' + (v.et === k ? ' aria-current="page"' : '') + '>' + ET[k].n + '<span title="Pendentes nesta etapa">' + lista(k).filter(r => !sit(r, k).fim).length + '</span></a>').join('');
+    $('etapas').innerHTML = '<a href="#dashboard"' + (v.et === 'dashboard' ? ' aria-current="page"' : '') + '>Dashboard</a>' + KS.map(k => '<a href="#' + k + '"' + (v.et === k ? ' aria-current="page"' : '') + '>' + ET[k].n + '<span title="Pendentes nesta etapa">' + lista(k).filter(r => !sit(r, k).fim).length + '</span></a>').join('');
     const at = $('etapas').querySelector('[aria-current]'); if (at && $('etapas').scrollWidth > $('etapas').clientWidth) $('etapas').scrollLeft = at.offsetLeft - 16;   // celular: mostra a etapa aberta
     const d = v.def, cont = k => v.base.filter(r => naAba(r, v.et, k)).length;
     $('titulo').innerHTML = E.busca.trim() ? 'Busca' : d.n + (v.auds && v.mes ? '<span> · ' + nomeAud(v.mes) + '</span>' : ''); $('titulo').className = v.et === 'todos' ? 'fora' : '';
@@ -342,8 +391,9 @@
     h += (d.abas.length ? '<details class="filtro"><summary class="btn' + (v.aba ? ' on' : '') + '">' + (v.aba ? d.abas.filter(a => a[0] === v.aba)[0][1] + ' <span>' + cont(v.aba) + '</span>' : 'Filtrar') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu" role="group" aria-label="Filtrar por">' + d.abas.filter(a => (d.some || []).indexOf(a[0]) < 0 || cont(a[0]) || v.aba === a[0]).map(a => '<button type="button" data-ac="aba" data-v="' + a[0] + '" aria-pressed="' + (v.aba === a[0]) + '">' + a[1] + '<span>' + cont(a[0]) + '</span></button>').join('') + '</div></details>' : '') + (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('');
     const aberto = document.querySelector('.filtro[open]');   // redesenho no meio do uso não fecha a lista
     $('acoes').innerHTML = h; if (aberto && document.querySelector('.filtro')) document.querySelector('.filtro').open = true;
+    if (v.et === 'dashboard'){ $('tela').innerHTML = dashboardHtml(); return pintarCard(); }
     const dentro = v.auds && v.mes;
-    h = (dentro ? '<div><button type="button" class="lk" data-ac="sairAud">‹ Todas as audiências</button></div><div class="lado">' + painelHtml(v) : '') + '<section class="quadro">' + (dentro ? '<header class="gt"><b>' + GRUPOS.filter(g => g[0] === E.grupo)[0][1] + '</b>' + plural(v.linhas.length, 'cliente', 'clientes') + '</header>' : '');
+    h = (v.ver ? '<div class="volta"><a class="lk" href="#dashboard">‹ Dashboard</a><span>' + plural(v.linhas.length, 'cliente', 'clientes') + '</span></div>' : dentro ? '<div><button type="button" class="lk" data-ac="sairAud">‹ Todas as audiências</button></div><div class="lado">' + painelHtml(v) : '') + '<section class="quadro">' + (dentro ? '<header class="gt"><b>' + GRUPOS.filter(g => g[0] === E.grupo)[0][1] + '</b>' + plural(v.linhas.length, 'cliente', 'clientes') + '</header>' : '');
     if (d.lote && v.aba === d.lote[0] && v.linhas.length > 1) h += '<div class="lote"><span>' + plural(v.linhas.length, 'cliente', 'clientes') + ' nesta lista</span><button type="button" class="btn" data-ac="' + d.lote[1] + '">' + d.lote[2] + '</button></div>';
     if (!v.linhas.length) h += '<p class="vazio">' + (E.busca.trim() ? 'Nenhum cliente encontrado com "' + esc(E.busca.trim()) + '".' : v.auds ? 'Nenhum cliente aqui agora.' : 'Nenhum cliente nesta situação.') + '</p>';
     else {
@@ -403,7 +453,7 @@
   function abrirCard(id){
     const r = porId[id]; if (!r) return;
     if (!E.card) focoAntes = id;
-    E.card = r.id; E.ctx = V && V.et !== 'todos' ? V.et : '';
+    E.card = r.id; E.ctx = V && ET[V.et] ? V.et : '';
     pintarCard(true); $('card').scrollTop = 0; $('card').focus({ preventScroll: true });
     mesmos(r).filter(x => x.temFoto && !(x.id in fotos)).forEach(async x => {
       fotos[x.id] = '';
@@ -1034,7 +1084,7 @@
   document.addEventListener('change', e => { if (e.target.id === 'obs') guardarObs(); if (e.target.id === 'mes-sel'){ E.mes[E.etapa] = e.target.value; desenhar(); } });
   let buscaT = 0;
   $('busca').addEventListener('input', e => { clearTimeout(buscaT); buscaT = setTimeout(() => { E.busca = e.target.value; E.max = 150; desenhar(); }, 120); });
-  function rota(){ const h = location.hash.slice(1); E.etapa = ET[h] || h === 'todos' ? h : 'cadastro'; E.busca = ''; $('busca').value = ''; E.max = 150; if (E.card) fecharCard(); desenhar(); scrollTo(0, 0); }
+  function rota(){ const h = location.hash.slice(1); E.ver = h.indexOf('ver/') === 0 ? verDe(h) : null; E.etapa = ET[h] || h === 'todos' ? h : E.ver ? 'ver' : 'dashboard'; E.busca = ''; $('busca').value = ''; E.max = 150; if (E.card) fecharCard(); desenhar(); scrollTo(0, 0); }
   window.addEventListener('hashchange', rota);
   $('etapas').addEventListener('click', e => { if (e.target.closest('[href="#pagamento"]') && E.etapa === 'pagamento' && E.mes.pagamento) A.sairAud(); });   // clicar de novo em Pagamento volta para as audiências
   $('etapas').addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.hash === location.hash && E.busca){ e.preventDefault(); rota(); } });

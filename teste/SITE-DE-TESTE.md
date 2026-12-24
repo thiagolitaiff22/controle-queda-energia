@@ -41,3 +41,10 @@
 - "Cobrar documentos" (Cadastro e card): mensagem pronta com o que falta; marca `cobradoEm`. Texto em Configurações (`config.novo_sistema.waCobra`).
 - "Baixar documentos" (card e "Lançar número"): usa a ação `pacote` do `google/campo.gs` (publicar o script antes do oficial). No teste os PDFs são de mentira.
 - Pagamento por audiência (mês): a entrada mostra um cartão por audiência; dentro dela, painel à esquerda com o gráfico e as situações (`GRUPOS`) e, à direita, a lista da situação escolhida. Cada cliente fica em um grupo só (`grupoDe`). A audiência aparece quando tem pauta já realizada e vai sozinha para "Encerradas" quando não sobra ninguém em `ABERTO`.
+
+## Dashboard (24/12, modelo 3 escolhido pelo Thiago)
+
+- É a primeira tela (`#dashboard`; a logo também leva a ela). As etapas do topo não têm mais número de ordem.
+- `dashboardHtml` em `novo.js`: totais, cadastros e protocolos dos últimos 6 meses, cadastros por prospectador, resultado das duas últimas audiências e pendentes por etapa.
+- Todo número abre a lista de quem está nele: `#ver/<tipo>/<valor>` (tipos em `VER`: cad, prot, ganhas, pagos, prosp, aud). Tipo novo = uma linha em `VER`.
+- "Clientes" conta pessoas (CPF); os outros números contam ações, porque quem renovou tem mais de uma.
