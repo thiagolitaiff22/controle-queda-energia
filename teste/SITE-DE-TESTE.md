@@ -36,3 +36,6 @@
 - Configurações > "Cadastros descartados" devolve um cadastro para a lista.
 - Cadastro: botão "Filtrar" com lista (Thiago não quis abas expostas) por documento pendente (RG, CPF, procuração, talão). Pendente = "Falta" ou "Conferir"; "Já temos" (renovação) não conta.
 - Topo (24/12, pedido do Thiago): o TÍTULO da etapa fica ao lado da logo; as etapas ficam na linha de baixo, com os botões da etapa à direita na mesma linha.
+- Filtro em lista ("Filtrar") em todas as etapas. O botão de lote aparece acima da tabela quando o filtro certo está ligado.
+- "Cobrar documentos" (Cadastro e card): mensagem pronta com o que falta; marca `cobradoEm`. Texto em Configurações (`config.novo_sistema.waCobra`).
+- "Baixar documentos" (card e "Lançar número"): usa a ação `pacote` do `google/campo.gs` (publicar o script antes do oficial). No teste os PDFs são de mentira.

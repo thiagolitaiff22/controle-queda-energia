@@ -170,13 +170,20 @@
 
   /* ---------- Google Drive, script do escritório e outros serviços: simulados ---------- */
   var f0 = window.fetch;
+  // PDF mínimo de uma página para o pacote de documentos simulado
+  function pdfTeste(nome){
+    var txt = 'BT /F1 18 Tf 60 760 Td (DOCUMENTO DE TESTE) Tj 0 -30 Td (' + nome.normalize('NFD').replace(/[^\x20-\x7e]/g, '').replace(/[()\\]/g, '') + ') Tj ET', pdf = '%PDF-1.4\n', pos = [];
+    ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>', '<</Length ' + txt.length + '>>\nstream\n' + txt + '\nendstream', '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'].forEach(function(o, i){ pos.push(pdf.length); pdf += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
+    var x = pdf.length; pdf += 'xref\n0 6\n0000000000 65535 f \n' + pos.map(function(p){ return ('0000000000' + p).slice(-10) + ' 00000 n \n'; }).join('') + 'trailer<</Size 6/Root 1 0 R>>\nstartxref\n' + x + '\n%%EOF';
+    return btoa(pdf);
+  }
   window.fetch = function(url, op){
     var u = String(url && url.url || url), mesmo = u.charAt(0) === '/' || u.indexOf(location.origin) === 0 || !/^https?:/i.test(u);
     if (mesmo) return f0.apply(this, arguments);
     var corpo = {}; try { corpo = JSON.parse((op && op.body) || '{}'); } catch(e){}
     var resp = { ok: true, teste: true, id: 'teste-pasta', url: 'https://drive.google.com/', achou: true, dados: {}, arquivos: [], docs: [], pastaDocs: [], faltaDocs: [] };
     if (corpo.acao === 'peticao') resp.url = 'https://drive.google.com/';
-    if (corpo.acao === 'pacote') resp.arquivos = ['PETIÇÃO INICIAL.pdf', 'PROCURAÇÃO.pdf', 'DOCUMENTOS PESSOAIS.pdf'].map(function(n){ return { nome: n, base64: '' }; });
+    if (corpo.acao === 'pacote') resp.arquivos = ['PETIÇÃO INICIAL.pdf', 'PROCURAÇÃO.pdf', 'DOCUMENTOS PESSOAIS.pdf'].map(function(n){ return { nome: n, base64: pdfTeste(n) }; });
     // "fechar" (novo cliente ou renovação): cria o cliente no banco falso, como faz o campo_cadastrar do banco de verdade
     if (corpo.acao === 'fechar' && corpo.envio){
       var cid = 'campo-' + corpo.envio, ja = db.clientes.filter(function(x){ return x.id === cid; })[0];

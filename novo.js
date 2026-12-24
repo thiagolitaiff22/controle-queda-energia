@@ -200,22 +200,22 @@
   const col = (t, w, x) => ({ t, w, x });
   const simNao = (t, w, f, nao, cor) => ({ t, w, x: r => f(r) == null ? '' : f(r) ? 'Sim' : nao, h: r => f(r) == null ? '' : f(r) ? chip('Sim', 'g') : chip(nao, cor) });
   const cTel = w => ({ t: 'Telefone', w, x: r => temTel(r) ? mTel(r.contato) : 'Sem número', h: r => temTel(r) ? esc(mTel(r.contato)) : chip('Sem número', 'r') });
-  const cSit = (et, w) => ({ t: 'Situação', w, sit: 1, x: r => sit(r, et).t, h: r => { const s = sit(r, et), n = parado(r, et); return chip(s.t, s.c) + (n ? '<small class="ha">há ' + n + ' dias</small>' : ''); } });
+  const cSit = (et, w) => ({ t: 'Situação', w, sit: 1, x: r => sit(r, et).t, h: r => { const s = sit(r, et), n = parado(r, et); return chip(s.t, s.c) + (n ? '<small class="ha">há ' + n + ' dias</small>' : et === 'cadastro' && r.cobradoEm && s.k === 'falta' ? '<small class="ha c">cobrado em ' + br(r.cobradoEm).slice(0, 5) + '</small>' : ''); } });
   const porNome = (a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt');
   const ET = {
     cadastro: { n: 'Cadastro', sub: r => r.cpf,
       cols: [cTel(13), col('Tipo', 10, r => renov(r) ? 'Renovação' : 'Novo'), docCol('RG', 9, r => doc(r, 'rg_frente')), docCol('CPF', 9, r => doc(r, 'cpf')), docCol('Procuração', 10, r => doc(r, 'procuracao')), docCol('Talão de luz', 10, r => doc(r, 'luz')), cSit('cadastro', 13)],
-      abas: [['', 'Todos'], ['rg_frente', 'RG pendente'], ['cpf', 'CPF pendente'], ['procuracao', 'Procuração pendente'], ['luz', 'Talão pendente'], ['conferir', 'Só falta conferir']], filtro: 1,
+      abas: [['', 'Todos'], ['rg_frente', 'RG pendente'], ['cpf', 'CPF pendente'], ['procuracao', 'Procuração pendente'], ['luz', 'Talão pendente'], ['conferir', 'Só falta conferir']], topo: [['cobrar', 'Cobrar documentos', 1]],
       ord: (a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')) },
     protocolo: { n: 'Protocolo', sub: r => proc(r) || r.cpf,
       cols: [{ t: 'Petição', w: 8, x: r => proc(r) || petPronta(r) ? 'Pronta' : '', h: r => proc(r) || petPronta(r) ? chip('Pronta', 'g') : '' }, col('Protocolado em', 11, r => br(r.protocolo)), col('Lista enviada', 11, r => br(r.listaEnviadaEm)), col('Endereço', 18, r => endSep(r.endereco).bai || r.endereco || ''), cSit('protocolo', 14)],
-      abas: [['', 'Todos'], ['dados', 'Faltam dados'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']], some: ['gerando', 'revisar'],
-      topo: [['pauta', 'Lançar pauta recebida'], ['listaSec', 'Gerar lista para a secretaria'], [ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Lançar números em lote', 1]], lote: ['dados', 'dadosLote', 'Completar em lote'],
+      abas: [['', 'Todos'], ['dados', 'Faltam dados'], ['gerando', 'Criando petição'], ['pronto', 'Prontos'], ['revisar', 'Revisar'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']], some: ['gerando', 'revisar'],
+      topo: [['pauta', 'Lançar pauta'], ['listaSec', 'Lista para a secretaria'], [ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Lançar números', 1]], lote: ['dados', 'dadosLote', 'Completar em lote'],
       ord: (a, b) => (proc(a) ? 1 : 0) - (proc(b) ? 1 : 0) || (sit(a, 'protocolo').o || 0) - (sit(b, 'protocolo').o || 0) || String(a.protocolo || '').localeCompare(String(b.protocolo || '')) || porNome(a, b) },
     audiencia: { n: 'Audiência', mes: 1, sub: r => proc(r),
       cols: [cTel(13), col('Dia', 9, r => br(r.audData)), col('Hora', 6, r => r.audHora || ''), { t: 'Avisado por', w: 11, x: r => avisado(r) ? MEIO[r.meioAviso] || 'Avisado' : '', h: r => avisado(r) ? chip(MEIO[r.meioAviso] || 'Avisado', 'g') : '' }, simNao('Confirmou', 11, r => r.confirmouEm ? true : avisado(r) && !passou(r) ? false : null, 'Não respondeu', 'a'), Object.assign(cSit('audiencia', 11), { t: 'Resultado' })],
       abas: [['', 'Todos'], ['marcada', 'Marcadas'], ['lancar', 'Falta lançar'], ['conc', 'Conclusos'], ['faltou', 'Faltaram'], ['proc', 'Procedentes'], ['improc', 'Improcedentes']], some: ['marcada', 'improc'],
-      topo: [['convites', 'Imprimir convites'], ['avisarLote', 'Avisar no WhatsApp', 1]], lote: ['lancar', 'loteProc', 'Marcar todos como procedentes'],
+      topo: [['convites', 'Convites'], ['avisarLote', 'Avisar clientes', 1]], lote: ['lancar', 'loteProc', 'Marcar todos como procedentes'],
       ord: (a, b) => (sit(a, 'audiencia').fim || 0) - (sit(b, 'audiencia').fim || 0) || String(a.audData + (a.audHora || '')).localeCompare(b.audData + (b.audHora || '')) || porNome(a, b) },
     execucao: { n: 'Execução', mes: 1, sub: r => proc(r),
       cols: [col('Audiência', 9, r => br(r.audData)), col('Execução iniciada', 12, r => br(r.execucaoEm)), col('Alvará expedido', 12, r => br(r.alvaraEm)), col('Recebido em', 10, r => br(r.recebidoEm)), col('Valor recebido', 11, r => r.valorRecebido ? brl(r.valorRecebido) : ''), cSit('execucao', 14)],
@@ -279,15 +279,11 @@
       h += '<div class="meses" role="group" aria-label="Mês da audiência">' + ult.map(m => '<button type="button" data-ac="mes" data-v="' + m + '" aria-pressed="' + (m === v.mes) + '">' + (m === '*' ? 'Todos' : mesTxt(m, anos)) + '</button>').join('') + '</div>';
       if (v.meses.length > 4) h += '<select class="btn" id="mes-sel" aria-label="Outro mês">' + v.meses.concat(v.mes === '*' ? '*' : []).reverse().map(m => '<option value="' + m + '"' + (m === v.mes ? ' selected' : '') + '>' + mesTxt(m, 1) + '</option>').join('') + '</select>';
     }
-    h += (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('') + (d.filtro ? '<details class="filtro"><summary class="btn' + (v.aba ? ' on' : '') + '">' + (v.aba ? d.abas.filter(a => a[0] === v.aba)[0][1] + ' <span>' + cont(v.aba) + '</span>' : 'Filtrar') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu" role="group" aria-label="Filtrar por">' + d.abas.map(a => '<button type="button" data-ac="aba" data-v="' + a[0] + '" aria-pressed="' + (v.aba === a[0]) + '">' + a[1] + '<span>' + cont(a[0]) + '</span></button>').join('') + '</div></details>' : '');
+    h += (d.abas.length ? '<details class="filtro"><summary class="btn' + (v.aba ? ' on' : '') + '">' + (v.aba ? d.abas.filter(a => a[0] === v.aba)[0][1] + ' <span>' + cont(v.aba) + '</span>' : 'Filtrar') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu" role="group" aria-label="Filtrar por">' + d.abas.filter(a => (d.some || []).indexOf(a[0]) < 0 || cont(a[0]) || v.aba === a[0]).map(a => '<button type="button" data-ac="aba" data-v="' + a[0] + '" aria-pressed="' + (v.aba === a[0]) + '">' + a[1] + '<span>' + cont(a[0]) + '</span></button>').join('') + '</div></details>' : '') + (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('');
     const aberto = document.querySelector('.filtro[open]');   // redesenho no meio do uso não fecha a lista
     $('acoes').innerHTML = h; if (aberto && document.querySelector('.filtro')) document.querySelector('.filtro').open = true;
     h = '<section class="quadro">';
-    if (d.abas.length && !d.filtro){
-      h += '<div class="abas" role="group" aria-label="Situação">' + d.abas.filter(a => (d.some || []).indexOf(a[0]) < 0 || cont(a[0]) || v.aba === a[0]).map(a => '<button type="button" data-ac="aba" data-v="' + a[0] + '" aria-pressed="' + (v.aba === a[0]) + '">' + a[1] + ' <span>' + cont(a[0]) + '</span></button>').join('');
-      if (d.lote && v.aba === d.lote[0] && v.linhas.length > 1) h += '<button type="button" class="btn lote" data-ac="' + d.lote[1] + '">' + d.lote[2] + '</button>';
-      h += '</div>';
-    }
+    if (d.lote && v.aba === d.lote[0] && v.linhas.length > 1) h += '<div class="lote"><span>' + plural(v.linhas.length, 'cliente', 'clientes') + ' nesta lista</span><button type="button" class="btn" data-ac="' + d.lote[1] + '">' + d.lote[2] + '</button></div>';
     if (!v.linhas.length) h += '<p class="vazio">' + (E.busca.trim() ? 'Nenhum cliente encontrado com "' + esc(E.busca.trim()) + '".' : 'Nenhum cliente nesta situação.') + '</p>';
     else {
       const cs = d.cols, tot = 26 + 14 + cs.reduce((s, c) => s + c.w, 0), w = n => ' style="width:' + (n * 100 / tot).toFixed(2) + '%"';
@@ -362,7 +358,7 @@
   function historico(r){
     const h = [], ad = (d, t) => { if (d) h.push([dia(d), t]); };
     ad(r.criadoEm, (renov(r) ? 'Renovação cadastrada' : 'Cliente cadastrado') + (r.origem === 'campo' ? ' pelo app' : ''));
-    ad(r.peticaoEm, 'Petição pronta'); ad(r.protocolo, 'Protocolado'); ad(r.listaEnviadaEm, 'Enviado na lista para a secretaria');
+    ad(r.cobradoEm, 'Documentos cobrados no WhatsApp'); ad(r.peticaoEm, 'Petição pronta'); ad(r.protocolo, 'Protocolado'); ad(r.listaEnviadaEm, 'Enviado na lista para a secretaria');
     if (avisado(r)) ad(r.avisadoEm, 'Avisado' + (MEIO[r.meioAviso] ? ' por ' + MEIO[r.meioAviso] : ''));
     ad(r.confirmouEm, 'Confirmou que vai');
     if (r.audData && passou(r)) ad(r.audData, 'Audiência' + (sit(r, 'audiencia').k === 'lancar' ? '' : ': ' + sit(r, 'audiencia').t.toLowerCase()));
@@ -383,11 +379,11 @@
     h += '<div class="prox"><div><small>' + (s.fim ? 'Situação' : 'Próximo passo') + '</small><b>' + esc(s.f || (ganhou(r) ? 'Tudo concluído' : s.t)) + '</b></div>' + (s.ac ? '<button type="button" data-ac="' + s.ac + '" data-id="' + esc(r.id) + '">' + s.bt + '</button>' : '') + '</div>';
     if (et === 'cadastro' || (et === 'protocolo' && !proc(r))){
       const ds = ['rg_frente', 'cpf', 'procuracao', 'luz'];
-      h += '<section><h3>Documentos</h3>' + ds.map(k => li(DOC[k], chip(...DS[doc(r, k)]), doc(r, k) === 'falta' || doc(r, k) === '?' ? lk('Anexar', 'arquivo', r, '', ' data-k="' + k + '"') : lkUrl('Ver', (doc(r, k) === 'tem' && anterior(r) || r).pastaUrl))).join('') + (petPronta(r) || proc(r) && r.peticaoUrl ? li('Petição', chip('Pronta', 'g'), lkUrl('Abrir', r.peticaoUrl)) : '') + '</section>';
+      h += '<section><h3>Documentos</h3>' + ds.map(k => li(DOC[k], chip(...DS[doc(r, k)]), doc(r, k) === 'falta' || doc(r, k) === '?' ? lk('Anexar', 'arquivo', r, '', ' data-k="' + k + '"') : lkUrl('Ver', (doc(r, k) === 'tem' && anterior(r) || r).pastaUrl))).join('') + (petPronta(r) || proc(r) && r.peticaoUrl ? li('Petição', chip('Pronta', 'g'), lkUrl('Abrir', r.peticaoUrl)) : '') + (et === 'cadastro' && faltam(r).length && temTel(r) ? li('Cobrança', r.cobradoEm ? 'Cobrado em ' + br(r.cobradoEm) : 'Ainda não cobrado', lk('Cobrar no WhatsApp', 'cobrar', r)) : '') + '</section>';
     }
     if (!proc(r) && em(r, 'protocolo')){
       const at = robo.ocupado(r);
-      h += '<section><h3>Protocolo</h3>' + li('Período', esc(periodo(r)) || 'Não informado', at ? '' : lk('Alterar dados', 'dados', r)) + (at || (!ROBO && sit(r, 'protocolo').ac === 'numero') ? '' : li('Já protocolou?', '', lk('Lançar número', 'numero', r))) + (ROBO && r.robo && (r.robo.log || []).length ? li('Robô', esc(r.robo.log[r.robo.log.length - 1].msg), lk('Ver passos', 'revisar', r)) : '') + '</section>';
+      h += '<section><h3>Protocolo</h3>' + li('Período', esc(periodo(r)) || 'Não informado', at ? '' : lk('Alterar dados', 'dados', r)) + (at || (!ROBO && sit(r, 'protocolo').ac === 'numero') ? '' : li('Já protocolou?', '', lk('Lançar número', 'numero', r))) + (petPronta(r) && !at ? li('PDFs', 'Para anexar no PROJUDI', lk('Baixar documentos', 'baixarDocs', r)) : '') + (ROBO && r.robo && (r.robo.log || []).length ? li('Robô', esc(r.robo.log[r.robo.log.length - 1].msg), lk('Ver passos', 'revisar', r)) : '') + '</section>';
     }
     if (proc(r)){
       h += '<section><h3>Processo</h3>' + li('Número', esc(proc(r)), lk('Copiar', 'copiar', r, '', ' data-v="' + esc(proc(r)) + '"')) + li('Protocolo', esc(br(r.protocolo)) || '–', !r.audData && !r.resultado ? lk('Tirar número', 'tirarNumero', r, 'r') : '') +
@@ -575,6 +571,18 @@
     const t = (E.cfg.waAviso || WA).split('{nome}').join(String(r.nome || '').trim().split(/\s+/)[0]).split('{audiencia}').join(d);
     return r.online ? t.replace(/📍.*\n?/, '💻 *Audiência online, por videochamada*\n') : t;
   }
+  const COBRA = 'Olá, {nome}! Aqui é do escritório do Dr. Thiago Litaiff.\n\nPara darmos andamento na sua ação contra a Âmbar Energia, ainda falta:\n{documentos}\n\nVocê pode responder por aqui. Assim que recebermos, damos entrada no processo.';
+  const PEDE = { rg_frente: 'Foto do RG (frente e verso)', cpf: 'Foto do CPF', procuracao: 'Procuração assinada', luz: 'Talão de luz mais recente' };
+  const msgCobra = r => (E.cfg.waCobra || COBRA).split('{nome}').join(String(r.nome || '').trim().split(/\s+/)[0]).split('{documentos}').join(faltam(r).map(k => '• *' + PEDE[k] + '*').join('\n'));
+  // lista de clientes para abrir a conversa e marcar um por um: o = { t, s, msg(r), dica, sub(r), campos, feito }
+  function listaWa(o, l){
+    const f = janela({ g: 1, t: o.t, s: o.s, c: '<p class="msg">' + esc(o.msg(l[0])) + '</p><p class="dica">' + o.dica + '</p><div class="lista">' + l.map(r => '<div data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>' + esc(mTel(r.contato) + ' · ' + o.sub(r)) + '</small></div><button type="button" class="btn" data-w="abrir">Abrir conversa</button><button type="button" class="btn pri" data-w="ok">' + o.feito + '</button></div>').join('') + '</div>' });
+    f.addEventListener('click', async e => {
+      const b = e.target.closest('[data-w]'); if (!b) return; const x = b.closest('[data-r]'), r = porId[x.dataset.r];
+      if (b.dataset.w === 'abrir'){ f.querySelector('.msg').textContent = o.msg(r); if (window.QE_TESTE) f.querySelector('.erro').textContent = 'No site de teste o WhatsApp não abre (número inventado).'; else abrirWa(r, o.msg(r)); return; }
+      b.disabled = true; try { await salvar(r, o.campos()); x.innerHTML = '<div class="nm">' + esc(r.nome) + '</div>' + chip(o.feito, 'g'); } catch(er){ b.disabled = false; f.querySelector('.erro').textContent = er.message; }
+    });
+  }
   function abrirWa(r, t){   // no teste os números são inventados: não abre conversa com ninguém
     if (window.QE_TESTE) return toast('No site de teste o WhatsApp não abre (número inventado).');
     window.open('https://wa.me/55' + foneD(r.contato) + (t ? '?text=' + encodeURIComponent(t) : ''), '_blank', 'noopener');
@@ -598,6 +606,13 @@
     conversar: r => abrirWa(r),
 
     /* cadastro */
+    cobrar: r => {   // na lista: todos do filtro aberto; no card: só aquele cliente
+      const l = (r ? [r] : V.linhas).filter(x => faltam(x).length).sort((a, b) => String(a.cobradoEm || '').localeCompare(String(b.cobradoEm || ''))), c = l.filter(temTel), sem = l.length - c.length;
+      if (!l.length) return toast('Ninguém com documento faltando nesta lista.');
+      if (!c.length) return toast(r ? 'Este cliente está sem número. Peça ao prospectador.' : 'Os ' + sem + ' que faltam documento estão sem número.');
+      listaWa({ t: 'Cobrar documentos', s: plural(c.length, 'cliente com documento faltando', 'clientes com documento faltando') + (sem ? ' · ' + sem + ' sem número' : ''), msg: msgCobra, feito: 'Cobrado', campos: () => ({ cobradoEm: hoje() }),
+        dica: 'Abra a conversa, envie e marque como cobrado. A mensagem já vai com o nome e o que falta de cada um.', sub: x => 'Falta ' + faltam(x).map(docTxt).join(', ') + (x.cobradoEm ? ' · cobrado em ' + br(x.cobradoEm) : '') }, c);
+    },
     adicionar: () => formCliente(null), nova: r => formCliente(r), renovar: r => formCliente(r),
     arquivo: (r, b) => { const k = b.dataset.k, antes = em(r, 'cadastro'); pegar(k, async l => { toast('Enviando ' + docTxt(k) + '…'); try { await anexar(r, k, l); toast(antes && em(porId[r.id], 'protocolo') ? 'Documentos completos · ' + r.nome + ' foi para o Protocolo' : DOC[k] + ': anexado na pasta de ' + r.nome + '.'); } catch(e){ toast(e.message); } }); },
     anexarNova: r => A.anexar(novaAcao(r)),
@@ -686,7 +701,17 @@
       const n = f.querySelector('[data-num]'); if (n) n.addEventListener('click', () => { $('dlg').close(); A.numero(porId[r.id]); });
     },
     roboPausar: () => robo.pausar(), roboParar: () => robo.parar(), roboAba: () => robo.verAba(),
-    numero: r => janela({ t: 'Lançar número do processo', s: r.nome, ok: 'Salvar', extra: url(r.peticaoUrl) ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(url(r.peticaoUrl)) + '">Abrir petição</a>' : '',
+    // PDFs do cliente, na ordem do protocolo e com o nome dele na frente, para não anexar o de outra pessoa
+    baixarDocs: async (r, b) => {
+      const t = b.textContent, er = $('dlg').open && $('dlg').querySelector('.erro'); b.disabled = true; b.textContent = 'Baixando…'; if (er) er.textContent = '';
+      try {
+        const an = anterior(r), s = await SB.auth.getSession(), d = await post({ acao: 'pacote', jwt: s.data.session ? s.data.session.access_token : '', pastaId: r.pastaId, renovacao: !!an, pastaAnteriorId: an && an.pastaId || '' }), l = d.arquivos || [];
+        if (!l.length) throw new Error('A pasta do Drive está vazia.');
+        for (let i = 0; i < l.length; i++){ baixar(nomeP(r.nome) + ' - ' + (i + 1) + ' ' + l[i].nome, new Blob([Uint8Array.from(atob(l[i].base64), c => c.charCodeAt(0))], { type: 'application/pdf' })); await new Promise(ok => setTimeout(ok, 300)); }
+        b.textContent = '✓ ' + plural(l.length, 'arquivo baixado', 'arquivos baixados');
+      } catch(e){ b.textContent = t; if (!er) throw e; er.textContent = e.message; } finally { b.disabled = false; }
+    },
+    numero: r => janela({ t: 'Lançar número do processo', s: r.nome, ok: 'Salvar', extra: (petPronta(r) ? '<button type="button" class="btn" data-ac="baixarDocs" data-id="' + esc(r.id) + '">Baixar documentos</button>' : '') + (url(r.peticaoUrl) ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(url(r.peticaoUrl)) + '">Abrir petição</a>' : ''),
       c: '<div class="cps">' + cp('Número do processo', 'proc', '', { w: 'c4', m: 'processo', ph: '0000000-00.2026.8.04.0000' }) + cp('Protocolado em', 'data', hoje(), { w: 'c2', tipo: 'date', x: ' max="' + hoje() + '"' }) + '</div>',
       fn: async f => {
         const n = mProc(val(f, 'proc')), d = val(f, 'data'); livre(n, r); if (!d || d > hoje()) falha('Informe a data do protocolo.', 'data');
@@ -770,13 +795,8 @@
       const l = V.base.filter(r => !ganhou(r) && !passou(r) && !avisado(r)).sort(ET.audiencia.ord), c = l.filter(temTel), sem = l.length - c.length;
       if (!l.length) return toast('Não há audiência futura sem aviso aqui.');
       if (!c.length) return toast('Os ' + sem + ' que faltam avisar estão sem número. Use Imprimir convites.');
-      const f = janela({ g: 1, t: 'Avisar no WhatsApp', s: plural(c.length, 'cliente com número', 'clientes com número') + (sem ? ' · ' + sem + ' sem número (use o convite)' : ''),
-        c: '<p class="msg">' + esc(msgAviso(c[0])) + '</p><p class="dica">Abra a conversa, envie e marque como avisado. A mensagem já vai com o nome, o dia e a hora de cada um.</p><div class="lista">' + c.map(r => '<div data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>' + esc(mTel(r.contato)) + ' · ' + br(r.audData) + ', ' + esc(r.audHora || '') + '</small></div><button type="button" class="btn" data-w="abrir">Abrir conversa</button><button type="button" class="btn pri" data-w="ok">Avisado</button></div>').join('') + '</div>' });
-      f.addEventListener('click', async e => {
-        const b = e.target.closest('[data-w]'); if (!b) return; const x = b.closest('[data-r]'), r = porId[x.dataset.r];
-        if (b.dataset.w === 'abrir'){ if (window.QE_TESTE) f.querySelector('.erro').textContent = 'No site de teste o WhatsApp não abre (número inventado).'; else abrirWa(r, msgAviso(r)); return; }
-        b.disabled = true; try { await salvar(r, campoAviso('whatsapp')); x.innerHTML = '<div class="nm">' + esc(r.nome) + '</div>' + chip('Avisado', 'g'); } catch(er){ b.disabled = false; f.querySelector('.erro').textContent = er.message; }
-      });
+      listaWa({ t: 'Avisar no WhatsApp', s: plural(c.length, 'cliente com número', 'clientes com número') + (sem ? ' · ' + sem + ' sem número (use o convite)' : ''), msg: msgAviso, feito: 'Avisado', campos: () => campoAviso('whatsapp'),
+        dica: 'Abra a conversa, envie e marque como avisado. A mensagem já vai com o nome, o dia e a hora de cada um.', sub: r => br(r.audData) + ', ' + (r.audHora || '') }, c);
     },
     convites: () => {
       const l = V.base.filter(r => !ganhou(r) && !passou(r) && !avisado(r)), s = l.filter(r => !temTel(r));
@@ -837,8 +857,8 @@
       await salvar(r, { repasse: { data: hoje(), valor: valorCli(r), forma: din ? 'dinheiro' : t ? 'pix_terceiro' : 'pix_cliente', chavePix: din ? '' : r.pixChave, terceiroNome: t ? r.pixTitular : '', por: E.eu }, pagamento: 'pago', arquivado: true, arquivadoEm: hoje() }, 'Pago: ' + r.nome + ' · ' + brl(valorCli(r)));
     },
 
-    config: () => janela({ t: 'Configurações', ok: 'Salvar', extra: '<button type="button" class="btn" data-ac="descartados">Cadastros descartados</button><a class="btn" href="./?atual=1">Abrir o sistema atual</a>', c: '<label class="cp"><span>Mensagem de aviso da audiência</span><textarea name="wa" style="min-height:230px">' + esc(E.cfg.waAviso || WA) + '</textarea><small>{nome} é o primeiro nome. {audiencia} é o dia e a hora, 30 minutos antes.</small></label>',
-      fn: async f => { const t = f.elements.wa.value.trim(); if (t.indexOf('{audiencia}') < 0) falha('A mensagem precisa ter {audiencia}, senão o cliente não recebe o dia e a hora.', 'wa'); const d = Object.assign({}, E.cfg, { waAviso: t }), q = await SB.from('config').upsert({ id: 'novo_sistema', data: d }); if (q.error) falha('Não foi possível salvar.'); E.cfg = d; toast('Mensagem salva.'); } })
+    config: () => janela({ t: 'Configurações', ok: 'Salvar', extra: '<button type="button" class="btn" data-ac="descartados">Cadastros descartados</button><a class="btn" href="./?atual=1">Abrir o sistema atual</a>', c: '<label class="cp"><span>Mensagem de aviso da audiência</span><textarea name="wa" style="min-height:230px">' + esc(E.cfg.waAviso || WA) + '</textarea><small>{nome} é o primeiro nome. {audiencia} é o dia e a hora, 30 minutos antes.</small></label><label class="cp"><span>Mensagem de cobrança de documento</span><textarea name="cobra" style="min-height:170px">' + esc(E.cfg.waCobra || COBRA) + '</textarea><small>{nome} é o primeiro nome. {documentos} é a lista do que falta.</small></label>',
+      fn: async f => { const t = f.elements.wa.value.trim(); if (t.indexOf('{audiencia}') < 0) falha('A mensagem precisa ter {audiencia}, senão o cliente não recebe o dia e a hora.', 'wa'); const k = f.elements.cobra.value.trim(); if (k.indexOf('{documentos}') < 0) falha('A mensagem precisa ter {documentos}, senão o cliente não sabe o que falta.', 'cobra'); const d = Object.assign({}, E.cfg, { waAviso: t, waCobra: k }), q = await SB.from('config').upsert({ id: 'novo_sistema', data: d }); if (q.error) falha('Não foi possível salvar.'); E.cfg = d; toast('Mensagens salvas.'); } })
   };
   // grava o número de um ou vários; se um falhar, os anteriores ficam gravados e a mensagem diz quem parou
   async function lancarNumeros(l, d){
