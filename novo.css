@@ -25,13 +25,11 @@ a{color:var(--b)}
 .btn:disabled{opacity:.55;cursor:default}
 .topo h1{margin:0;min-width:8.75rem;font-size:1.375rem;letter-spacing:-.015em;font-weight:700;white-space:nowrap;padding-left:1.125rem;border-left:1px solid var(--bd)}
 .topo-2{display:flex;flex-wrap:wrap;align-items:stretch;min-height:3.25rem;gap:0 1rem;padding:0 2rem}
-.etapas{flex:0 1 auto;min-width:0;display:flex;gap:0 0.5rem;overflow-x:auto}
-.etapas a{flex:none;display:flex;align-items:center;gap:0.5625rem;min-height:3rem;padding:0 0.5rem 0 2px;text-decoration:none;border-bottom:3px solid transparent;color:var(--i3);font-size:0.9688rem;font-weight:500;white-space:nowrap}
+.etapas{flex:0 1 auto;min-width:0;display:flex;gap:0 1.25rem;overflow-x:auto}
+.etapas a{flex:none;display:flex;align-items:center;gap:0.5625rem;min-height:3rem;padding:0 .25rem;text-decoration:none;border-bottom:3px solid transparent;color:var(--i3);font-size:0.9688rem;font-weight:500;white-space:nowrap}
 .etapas a:hover{color:var(--ink)}
-.etapas a b{width:1.5rem;height:1.5rem;border-radius:50%;display:grid;place-items:center;font-size:0.7812rem;font-weight:600;background:var(--sf);color:var(--i2)}
 .etapas a span{font-size:0.875rem;font-weight:500;color:var(--i3)}
 .etapas a[aria-current]{color:var(--ink);font-weight:600;border-color:var(--ink)}
-.etapas a[aria-current] b{background:var(--ink);color:#fff}
 
 /* tela */
 main{padding:1.125rem 2rem 4.375rem;display:flex;flex-direction:column;gap:0.875rem}
