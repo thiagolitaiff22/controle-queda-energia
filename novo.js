@@ -32,7 +32,7 @@
   const temTel = r => foneD(r.contato).length >= 10;
   const mProc = v => { const d = dig(v).slice(0, 20); return [d.slice(0, 7), d.slice(7, 9), d.slice(9, 13), d.slice(13, 14), d.slice(14, 16), d.slice(16)].reduce((s, p, i) => p ? s + (i ? (i === 1 ? '-' : '.') : '') + p : s, ''); };
   const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-  const mesTxt = (ym, ano) => MES[+ym.slice(5, 7) - 1] + (ano ? ' de ' + ym.slice(0, 4) : '');
+  const mesTxt = (ym, ano) => ym === '*' ? 'todos os meses' : MES[+ym.slice(5, 7) - 1] + (ano ? ' de ' + ym.slice(0, 4) : '');
   const url = u => /^https:\/\//i.test(String(u || '')) ? String(u) : '';
   const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 
@@ -104,9 +104,14 @@
 
   /* petição: o que falta no cadastro, o período certo e se a petição pronta é a dos dados de hoje */
   const amanha = d => { const p = dia(d).split('-'); return iso(new Date(+p[0], +p[1] - 1, +p[2] + 1)); };
+  // última ação que já cobrou um período; quando o cliente faltou, a ação acabou sem julgar e o período pode ser pedido de novo
+  const cobrou = r => {
+    const an = anterior(r), l = dig(r.cpf).length === 11 ? mesmos(r).filter(x => ref(x) < (ref(r) || '9')) : []; if (an && l.indexOf(an) < 0) l.push(an);
+    return l.filter(x => x.id !== r.id && proc(x) && x.protocolo && !faltou(x)).sort((a, b) => ref(b).localeCompare(ref(a)))[0] || null;
+  };
   function periodo(r){   // renovação: nunca antes do dia seguinte ao protocolo da ação anterior (senão repete o período já pedido)
-    const an = anterior(r), p = perLer(r.periodo), t = String(r.periodo || '').trim();
-    return an && an.protocolo && p.ini <= dia(an.protocolo) ? perUm(amanha(an.protocolo)) + ' ATÉ A PRESENTE DATA' : t;
+    const an = anterior(r), c = cobrou(r), t = String(r.periodo || (an && faltou(an) && an.periodo) || '').trim();
+    return c && perLer(t).ini <= dia(c.protocolo) ? perUm(amanha(c.protocolo)) + ' ATÉ A PRESENTE DATA' : t;
   }
   const deAlvaraes = e => /alvar[aã]es/i.test(String(e || '').normalize('NFC')) || /69\.?475/.test(e || '');
   function faltaDado(r){
@@ -116,7 +121,6 @@
     if (!String(r.endereco || '').trim()) f.push('endereço'); else if (!deAlvaraes(r.endereco)) f.push('endereço de Alvarães');
     if (!String(r.uc || '').trim()) f.push('UC');
     if (!p.ini || p.ini > hoje()) f.push('período');
-    if (!r.pastaId) f.push('pasta no Drive');
     return f;
   }
   const chavePet = r => [r.nome, r.cpf, r.endereco, r.uc, periodo(r)].map(v => String(v || '').trim()).join('|');   // mesma chave do sistema atual
@@ -176,6 +180,13 @@
     if (r.formaReceber !== 'dinheiro' && !r.pixChave) return { k: 'pagar', o: 2, t: 'Falta o Pix', c: 'a', ac: 'pix', bt: 'Informar Pix', f: 'Informar o Pix ou dinheiro' };
     return { k: 'pagar', o: 0, t: 'Pagar', c: 'b', ac: 'pagar', bt: 'Pago', pri: 1, f: 'Pagar ' + brl(valorCli(r)) + ' ao cliente' };
   }
+  // desde quando está nesta situação; só aparece quando passa do normal (Cadastro fica sem contagem, a pedido do Thiago)
+  const NORMAL = { dados: 3, pronto: 3, parado: 10, espera: 20, lancar: 1, conc: 30, faltou: 10, nao: 10, amb: 30, alv: 10, pagar: 10 };
+  function parado(r, et){
+    if (et === 'cadastro') return 0; const s = sit(r, et); if (s.fim || !(s.k in NORMAL)) return 0;
+    const d = dia({ parado: r.protocolo, espera: r.listaEnviadaEm, amb: r.execucaoEm, alv: r.alvaraEm, dados: r.criadoEm, pronto: r.criadoEm }[s.k] || r.audData || ''); if (!d) return 0;
+    const n = Math.round((new Date(hoje() + 'T12:00') - new Date(d + 'T12:00')) / 864e5); return n > NORMAL[s.k] ? n : 0;
+  }
   // próximo passo do card: o da etapa aberta; se ela já terminou, o da outra que corre junto
   function proximo(r){
     const l = ganhou(r) ? (E.ctx === 'execucao' ? ['execucao', 'pagamento'] : ['pagamento', 'execucao']) : [etapaDe(r)];
@@ -189,7 +200,7 @@
   const col = (t, w, x) => ({ t, w, x });
   const simNao = (t, w, f, nao, cor) => ({ t, w, x: r => f(r) == null ? '' : f(r) ? 'Sim' : nao, h: r => f(r) == null ? '' : f(r) ? chip('Sim', 'g') : chip(nao, cor) });
   const cTel = w => ({ t: 'Telefone', w, x: r => temTel(r) ? mTel(r.contato) : 'Sem número', h: r => temTel(r) ? esc(mTel(r.contato)) : chip('Sem número', 'r') });
-  const cSit = (et, w) => ({ t: 'Situação', w, sit: 1, x: r => sit(r, et).t, h: r => { const s = sit(r, et); return chip(s.t, s.c); } });
+  const cSit = (et, w) => ({ t: 'Situação', w, sit: 1, x: r => sit(r, et).t, h: r => { const s = sit(r, et), n = parado(r, et); return chip(s.t, s.c) + (n ? '<small class="ha">há ' + n + ' dias</small>' : ''); } });
   const porNome = (a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt');
   const ET = {
     cadastro: { n: 'Cadastro', sub: r => r.cpf,
@@ -239,9 +250,9 @@
     const et = E.etapa, def = ET[et]; let base = lista(et), ms = [], mes = '';
     if (def.mes){
       ms = meses(base); mes = E.mes[et];
-      if (ms.indexOf(mes) < 0) mes = ms.slice().reverse().filter(m => base.some(r => r.audData.slice(0, 7) === m && !sit(r, et).fim))[0] || ms[ms.length - 1] || '';
+      if (mes !== '*' && ms.indexOf(mes) < 0) mes = ms.slice().reverse().filter(m => base.some(r => r.audData.slice(0, 7) === m && !sit(r, et).fim))[0] || ms[ms.length - 1] || '';
       E.mes[et] = mes;   // não pula de mês sozinho quando a última pendência termina
-      base = base.filter(r => String(r.audData || '').slice(0, 7) === mes);
+      if (mes !== '*') base = base.filter(r => String(r.audData || '').slice(0, 7) === mes);
     }
     const aba = E.aba[et] == null ? def.abas[0][0] : E.aba[et];
     return { et, def, base, meses: ms, mes, aba, linhas: base.filter(r => !aba || sit(r, et).k === aba).sort(def.ord) };
@@ -259,9 +270,10 @@
     let h = '<div class="cab"><h1>' + (E.busca.trim() ? 'Busca' : d.n) + '</h1>';
     if (v.meses && v.meses.length){
       const ult = v.meses.slice(-4), anos = new Set(v.meses.map(m => m.slice(0, 4))).size > 1;
-      if (ult.indexOf(v.mes) < 0) ult[0] = v.mes;
-      h += '<div class="meses" role="group" aria-label="Mês da audiência">' + ult.map(m => '<button type="button" data-ac="mes" data-v="' + m + '" aria-pressed="' + (m === v.mes) + '">' + mesTxt(m, anos) + '</button>').join('') + '</div>';
-      if (v.meses.length > 4) h += '<select class="btn" id="mes-sel" aria-label="Outro mês">' + v.meses.slice().reverse().map(m => '<option value="' + m + '"' + (m === v.mes ? ' selected' : '') + '>' + mesTxt(m, 1) + '</option>').join('') + '</select>';
+      if (v.mes !== '*' && ult.indexOf(v.mes) < 0) ult[0] = v.mes;
+      if (v.meses.length > 1) ult.unshift('*');
+      h += '<div class="meses" role="group" aria-label="Mês da audiência">' + ult.map(m => '<button type="button" data-ac="mes" data-v="' + m + '" aria-pressed="' + (m === v.mes) + '">' + (m === '*' ? 'Todos' : mesTxt(m, anos)) + '</button>').join('') + '</div>';
+      if (v.meses.length > 4) h += '<select class="btn" id="mes-sel" aria-label="Outro mês">' + v.meses.concat(v.mes === '*' ? '*' : []).reverse().map(m => '<option value="' + m + '"' + (m === v.mes ? ' selected' : '') + '>' + mesTxt(m, 1) + '</option>').join('') + '</select>';
     }
     h += (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('') + '<button type="button" class="btn" data-ac="excel">Exportar Excel</button></div><section class="quadro">';
     if (d.abas.length){
@@ -296,7 +308,8 @@
         const r = lista('protocolo').filter(x => sit(x, 'protocolo').k === 'gerando')[0]; if (!r) break;
         const c = chavePet(r), per = periodo(r);
         try {
-          const s = await SB.auth.getSession(), d = await post({ acao: 'peticao', jwt: s.data.session ? s.data.session.access_token : '', pastaId: r.pastaId, dados: { nome: nomeP(r.nome), cpf: String(r.cpf).trim(), endereco: String(r.endereco).trim(), uc: String(r.uc).trim(), periodo: per } });
+          await garantirPasta(r);
+          const s = await SB.auth.getSession(), d = await post({ acao: 'peticao', jwt: s.data.session ? s.data.session.access_token : '', pastaId: porId[r.id].pastaId, dados: { nome: nomeP(r.nome), cpf: String(r.cpf).trim(), endereco: String(r.endereco).trim(), uc: String(r.uc).trim(), periodo: per } });
           await gravar(r.id, { periodo: per, peticaoUrl: d.url, peticaoEm: agora(), peticaoChave: c });
         } catch(e){ petErro[r.id] = c; }
         desenhar();
@@ -347,6 +360,7 @@
     if (r.audData && passou(r)) ad(r.audData, 'Audiência' + (sit(r, 'audiencia').k === 'lancar' ? '' : ': ' + sit(r, 'audiencia').t.toLowerCase()));
     ad(r.execucaoEm, 'Execução iniciada'); ad(r.alvaraEm, 'Alvará expedido'); ad(r.recebidoEm, 'Recebido ' + (r.valorRecebido ? brl(r.valorRecebido) : ''));
     if (r.repasse && r.repasse.data) ad(r.repasse.data, 'Pago ' + brl(r.repasse.valor) + (r.repasse.forma === 'dinheiro' ? ' em dinheiro' : ' no Pix'));
+    (r.pagamentosDesfeitos || []).forEach(x => ad(x.desfeitoEm, 'Pagamento de ' + brl(x.valor) + ' desfeito: ' + x.motivo));
     if (r.naoRenova) ad(r.naoRenovaEm, 'Não quis renovar' + (r.naoRenovaMotivo ? ': ' + r.naoRenovaMotivo : ''));
     return h.reverse().sort((a, b) => b[0].localeCompare(a[0]));
   }
@@ -368,7 +382,7 @@
       h += '<section><h3>Protocolo</h3>' + li('Período', esc(periodo(r)) || 'Não informado', at ? '' : lk('Alterar dados', 'dados', r)) + (at || (!ROBO && sit(r, 'protocolo').ac === 'numero') ? '' : li('Já protocolou?', '', lk('Lançar número', 'numero', r))) + (ROBO && r.robo && (r.robo.log || []).length ? li('Robô', esc(r.robo.log[r.robo.log.length - 1].msg), lk('Ver passos', 'revisar', r)) : '') + '</section>';
     }
     if (proc(r)){
-      h += '<section><h3>Processo</h3>' + li('Número', esc(proc(r)), lk('Copiar', 'copiar', r, '', ' data-v="' + esc(proc(r)) + '"')) + li('Protocolo', esc(br(r.protocolo)) || '–') +
+      h += '<section><h3>Processo</h3>' + li('Número', esc(proc(r)), lk('Copiar', 'copiar', r, '', ' data-v="' + esc(proc(r)) + '"')) + li('Protocolo', esc(br(r.protocolo)) || '–', !r.audData && !r.resultado ? lk('Tirar número', 'tirarNumero', r, 'r') : '') +
         li('Audiência', r.audData ? esc(br(r.audData) + (r.audHora ? ', ' + r.audHora : '')) : 'Ainda não marcada', ganhou(r) ? '' : lk(r.audData ? 'Alterar' : 'Lançar', 'pautar', r));
       if (r.audData){
         if (!passou(r) || avisado(r)) h += li('Aviso', avisado(r) ? chip(MEIO[r.meioAviso] || 'Avisado', 'g') : chip('Falta avisar', 'a'), passou(r) ? '' : lk(avisado(r) ? 'Avisar de novo' : 'Avisar', 'avisar', r));
@@ -381,7 +395,7 @@
       const p = sit(r, 'pagamento'), e = sit(r, 'execucao'), din = r.formaReceber === 'dinheiro';
       h += '<section><h3>Dinheiro</h3>' + li('Cliente', pago(r) ? chip('Recebeu ' + brl(r.repasse && r.repasse.valor || valorCli(r)), 'g') : chip(p.t, p.c), !pago(r) && s !== p && p.ac && p.ac !== s.ac ? lk(p.bt, p.ac, r) : '');
       if (!pago(r)) h += li('Recebe por', din ? 'Dinheiro' : r.pixChave ? esc(r.pixChave) + (terceiro(r) ? '<br><small>no nome de ' + esc(r.pixTitular) + '</small>' : '') : 'Não informado', lk(din || r.pixChave ? 'Alterar' : 'Informar', 'pix', r)) + (!din && r.pixChave && !pixErrado(r) ? li('', '', lk('Marcar Pix como errado', 'pixErrado', r, 'r')) : '') + (!novaAcao(r) ? li('Renovação', r.naoRenova ? 'Não quis' + (r.naoRenovaMotivo ? ': ' + esc(r.naoRenovaMotivo) : '') : 'Ainda não renovou', r.naoRenova ? lk('Desfazer', 'renovaSim', r) : lk('Não quis renovar', 'naoQuis', r)) : '');
-      h += li('Execução', chip(e.t, e.c), e.ac && e.ac !== s.ac ? lk(e.bt, e.ac, r) : '') + (r.recebidoEm ? li('Escritório', 'Recebeu ' + brl(r.valorRecebido)) : '') + '</section>';
+      h += li('Execução', chip(e.t, e.c), e.ac && e.ac !== s.ac ? lk(e.bt, e.ac, r) : '') + (r.recebidoEm ? li('Escritório', 'Recebeu ' + brl(r.valorRecebido)) : '') + (r.execucaoEm || r.alvaraEm || r.recebidoEm ? li('', '', lk('Corrigir datas da execução', 'corrigirExec', r)) : '') + (pago(r) ? li('', '', lk('Desfazer pagamento', 'desfazerPago', r, 'r')) : '') + '</section>';
     }
     const en = [r.endereco && li('Endereço', esc(r.endereco)), r.uc && li('UC', esc(r.uc)), prosp(r) && li('Prospectador', esc(prosp(r)))].filter(Boolean).join('');
     if (en) h += '<section><h3>Dados</h3>' + en + '</section>';
@@ -501,8 +515,15 @@
   }
   async function token(p){ const q = await SB.rpc('painel_token_envio', { p_prosp: p || null }); if (q.error) throw new Error('Sem permissão para enviar arquivos.'); return q.data; }
   const novoEnvio = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  // cliente sem pasta: cria na hora (a renovação ganha nome próprio, para não cair na pasta da ação anterior)
+  async function garantirPasta(r){
+    if (r.pastaId) return;
+    const s = await SB.auth.getSession(), d = await post({ acao: 'pasta', jwt: s.data.session ? s.data.session.access_token : '', nome: r.nome + (renov(r) ? ' - RENOVAÇÃO ' + br(hoje()).replace(/\//g, '.') : ''), etapa: 'pendente', pastaId: '' });
+    if (!d.id) throw new Error('Não consegui criar a pasta no Drive.');
+    await gravar(r.id, { pastaId: d.id, pastaUrl: d.url });
+  }
   async function anexar(r, k, arqs){
-    if (!r.pastaId) throw new Error('Este cliente ainda não tem pasta no Drive.');
+    await garantirPasta(r); r = porId[r.id];
     const l = await montar(k, arqs, renov(r)), tk = await token(r.responsavelId), envio = novoEnvio(), d = new Date(), q = ' - ' + p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p2(d.getHours()) + 'h' + p2(d.getMinutes());
     for (const a of l) await post({ acao: 'arquivo', token: tk, envio, completar: r.id, cliente: r.nome, nome: a.nome.replace(/(\.\w+)$/, q + '$1'), mime: a.mime, b64: a.b64 });
     try { await post({ acao: 'completar', token: tk, envio, completar: r.id, docs: [k] }); } catch(e){}
@@ -609,16 +630,16 @@
     /* protocolo */
     dados: r => {
       if (robo.ocupado(r)) return toast('O robô está com este cliente. Espere terminar.');
-      const p = perLer(periodo(r)), an = anterior(r), de = k => !String(r[k] || '').trim() && an && an[k] ? 'Veio da ação anterior. Confira no talão novo.' : '';
+      const p = perLer(periodo(r)), an = anterior(r), cb = cobrou(r), de = k => !String(r[k] || '').trim() && an && an[k] ? 'Veio da ação anterior. Confira no talão novo.' : '';
       janela({ g: 1, t: 'Dados da petição', s: r.nome, ok: 'Salvar', extra: url(r.pastaUrl) ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(url(r.pastaUrl)) + '">Ver documentos</a>' : '',
-        c: '<div class="cps">' + cp('Nome', 'nome', r.nome) + cp('CPF', 'cpf', r.cpf, { m: 'cpf' }) + endHtml(r.endereco || (an && an.endereco)) + cp('UC (unidade consumidora)', 'uc', r.uc || (an && an.uc), { w: 'c2', d: de('uc') }) + cp('Sem energia desde', 'ini', p.ini, { w: 'c2', tipo: 'date', d: an && an.protocolo ? 'Depois de ' + br(an.protocolo) + ', protocolo da ação anterior' : '' }) + cp('Até', 'fim', p.fim, { w: 'c2', tipo: 'date', d: 'Em branco: até a presente data' }) + '</div>' + (de('endereco') ? '<p class="dica">O endereço veio da ação anterior. Confira no talão novo.</p>' : '') + '<label class="ck"><input type="checkbox" name="cheio"' + (p.cheio ? ' checked' : '') + '>Contar o mês inteiro (sem dizer o dia)</label>',
+        c: '<div class="cps">' + cp('Nome', 'nome', r.nome) + cp('CPF', 'cpf', r.cpf, { m: 'cpf' }) + endHtml(r.endereco || (an && an.endereco)) + cp('UC (unidade consumidora)', 'uc', r.uc || (an && an.uc), { w: 'c2', d: de('uc') }) + cp('Sem energia desde', 'ini', p.ini, { w: 'c2', tipo: 'date', d: cb ? 'Depois de ' + br(cb.protocolo) + ', protocolo da ação anterior' : an && faltou(an) ? 'O mesmo período da ação em que ele faltou' : '' }) + cp('Até', 'fim', p.fim, { w: 'c2', tipo: 'date', d: 'Em branco: até a presente data' }) + '</div>' + (de('endereco') ? '<p class="dica">O endereço veio da ação anterior. Confira no talão novo.</p>' : '') + '<label class="ck"><input type="checkbox" name="cheio"' + (p.cheio ? ' checked' : '') + '>Contar o mês inteiro (sem dizer o dia)</label>',
         fn: async f => {
           const c = { nome: val(f, 'nome').replace(/\s+/g, ' '), cpf: mCpf(val(f, 'cpf')), uc: val(f, 'uc') }, fim = val(f, 'fim'), ch = f.elements.cheio.checked; let ini = val(f, 'ini');
           if (!c.nome) falha('Preencha o nome.', 'nome'); if (!cpfOk(c.cpf)) falha('Este CPF não existe. Confira os números.', 'cpf');
           c.endereco = endLer(f, true); if (!c.uc) falha('Preencha a UC (está no talão de luz).', 'uc'); if (!ini) falha('Informe desde quando ficou sem energia.', 'ini');
           if (ch) ini = ini.slice(0, 8) + '01';
           if (ini > hoje() || (fim && (fim < ini || fim > hoje()))) falha('Confira as datas do período.', 'ini');
-          if (an && an.protocolo && ini <= dia(an.protocolo)) falha('O início precisa ser depois do protocolo da ação anterior (' + br(an.protocolo) + ').' + (ch ? ' Desmarque o mês inteiro.' : ''), 'ini');
+          if (cb && ini <= dia(cb.protocolo)) falha('O início precisa ser depois do protocolo da ação anterior (' + br(cb.protocolo) + ').' + (ch ? ' Desmarque o mês inteiro.' : ''), 'ini');
           c.periodo = perUm(ini, ch) + ' ATÉ ' + (fim ? perUm(fim, ch) : 'A PRESENTE DATA'); delete petErro[r.id];
           await salvar(r, c, 'Dados salvos · ' + c.nome);
         } });
@@ -709,8 +730,11 @@
         } });
       f.querySelector('[data-xl]').addEventListener('click', () => { tipo = 'xl'; f.requestSubmit(); });
     },
-    pautar: r => janela({ t: r.audData ? 'Alterar audiência' : 'Lançar audiência', s: r.nome, ok: 'Salvar', c: '<div class="cps">' + cp('Dia', 'd', r.audData, { tipo: 'date' }) + cp('Hora', 'h', r.audHora, { tipo: 'time' }) + '</div>' + (r.audData ? '<p class="dica">Se mudar, o cliente volta para "Falta avisar" e o resultado lançado é limpo.</p>' : ''),
-      fn: async f => { const d = val(f, 'd'), h = val(f, 'h'); if (!d) falha('Informe o dia.', 'd'); if (!h) falha('Informe a hora.', 'h'); if (d === r.audData && h === r.audHora) return; E.mes.audiencia = d.slice(0, 7); await salvar(r, pautaCampos(d, h), 'Audiência em ' + br(d) + ', ' + h + ' · ' + r.nome); } }),
+    tirarNumero: async r => { if (await confirmar('Tirar o número do processo', 'O processo <b>' + esc(proc(r)) + '</b> sai deste cliente e ele volta para "Prontos para protocolar".', 'Tirar número')) await salvar(r, { processo: '', protocolo: '', listaEnviadaEm: '' }, 'Número retirado · ' + r.nome); },
+    pautar: r => janela({ t: r.audData ? 'Alterar audiência' : 'Lançar audiência', s: r.nome, ok: 'Salvar', c: '<div class="cps">' + cp('Dia', 'd', r.audData, { tipo: 'date' }) + cp('Hora', 'h', r.audHora, { tipo: 'time' }) + '</div>' + (r.audData ? '<label class="ck"><input type="checkbox" name="sem">Foi adiada e ainda não tem data nova</label><p class="dica">Se mudar, o cliente volta para "Falta avisar" e o resultado lançado é limpo. Sem data nova, ele volta para "Esperando a pauta".</p>' : ''),
+      fn: async f => {
+        if (f.elements.sem && f.elements.sem.checked) return salvar(r, Object.assign(pautaCampos('', ''), { listaEnviadaEm: hoje() }), 'Voltou para "Esperando a pauta" · ' + r.nome);
+        const d = val(f, 'd'), h = val(f, 'h'); if (!d) falha('Informe o dia.', 'd'); if (!h) falha('Informe a hora.', 'h'); if (d === r.audData && h === r.audHora) return; E.mes.audiencia = d.slice(0, 7); await salvar(r, pautaCampos(d, h), 'Audiência em ' + br(d) + ', ' + h + ' · ' + r.nome); } }),
     pauta: () => {
       const l = lista('protocolo').filter(proc).sort(ET.protocolo.ord); if (!l.length) return toast('Nenhum processo esperando pauta.');
       janela({ g: 1, t: 'Lançar pauta recebida', s: plural(l.length, 'processo esperando', 'processos esperando') + ' audiência', ok: 'Salvar pauta',
@@ -742,7 +766,7 @@
     },
     avisarLote: () => {
       const l = V.base.filter(r => !ganhou(r) && !passou(r) && !avisado(r)).sort(ET.audiencia.ord), c = l.filter(temTel), sem = l.length - c.length;
-      if (!l.length) return toast('Não há audiência futura sem aviso neste mês.');
+      if (!l.length) return toast('Não há audiência futura sem aviso aqui.');
       if (!c.length) return toast('Os ' + sem + ' que faltam avisar estão sem número. Use Imprimir convites.');
       const f = janela({ g: 1, t: 'Avisar no WhatsApp', s: plural(c.length, 'cliente com número', 'clientes com número') + (sem ? ' · ' + sem + ' sem número (use o convite)' : ''),
         c: '<p class="msg">' + esc(msgAviso(c[0])) + '</p><p class="dica">Abra a conversa, envie e marque como avisado. A mensagem já vai com o nome, o dia e a hora de cada um.</p><div class="lista">' + c.map(r => '<div data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>' + esc(mTel(r.contato)) + ' · ' + br(r.audData) + ', ' + esc(r.audHora || '') + '</small></div><button type="button" class="btn" data-w="abrir">Abrir conversa</button><button type="button" class="btn pri" data-w="ok">Avisado</button></div>').join('') + '</div>' });
@@ -754,13 +778,13 @@
     },
     convites: () => {
       const l = V.base.filter(r => !ganhou(r) && !passou(r) && !avisado(r)), s = l.filter(r => !temTel(r));
-      if (!l.length) return toast('Não há audiência futura sem aviso neste mês.');
+      if (!l.length) return toast('Não há audiência futura sem aviso aqui.');
       janela({ t: 'Imprimir convites', s: '8 convites por folha A4', ok: 'Baixar PDF', c: ops('q', [['sem', 'Só quem não tem número (' + s.length + ')'], ['todos', 'Todos sem aviso (' + l.length + ')']], s.length ? 'sem' : 'todos') + '<label class="ck"><input type="checkbox" name="m">Já marcar como avisados por convite</label>',
         fn: async f => { const x = val(f, 'q') === 'sem' ? s : l; if (!x.length) falha('Todos têm número. Escolha a outra opção.'); baixar('Convites audiência ' + hoje() + '.pdf', window.NovoConvites.pdf(await pdfLib(), x, CONV).output('blob')); if (f.elements.m.checked) await salvar(x, campoAviso('convite'), plural(x.length, 'avisado', 'avisados') + ' por convite'); else toast(plural(x.length, 'convite gerado', 'convites gerados') + '.'); } });
     },
     confirmou: r => salvar(r, { confirmouEm: r.confirmouEm ? '' : hoje() }, (r.confirmouEm ? 'Confirmação retirada · ' : 'Confirmou · ') + r.nome),
-    resultado: r => janela({ t: concl(r) ? 'Lançar a sentença' : 'Resultado da audiência', s: r.nome + ' · ' + br(r.audData), ok: 'Salvar', c: ops('v', [['parcial', 'Procedente'], ['aguardando', 'Conclusos'], ['ausente', 'Faltou'], ['improcedente', 'Improcedente']], ganhou(r) ? 'parcial' : faltou(r) ? 'ausente' : perdeu(r) ? 'improcedente' : ''),
-      fn: async f => { const v = val(f, 'v'); if (!v) falha('Escolha o resultado.'); if (ganhou(r) && v !== 'parcial' && (pago(r) || r.execucaoEm)) falha('Esta ação já tem pagamento ou execução lançada. Desfaça antes de mudar o resultado.'); await salvar(r, resCampos(v), { parcial: 'Procedente: foi para Execução e Pagamento', aguardando: 'Conclusos', ausente: 'Faltou', improcedente: 'Improcedente' }[v] + ' · ' + r.nome); } }),
+    resultado: r => janela({ t: concl(r) ? 'Lançar a sentença' : 'Resultado da audiência', s: r.nome + ' · ' + br(r.audData), ok: 'Salvar', c: ops('v', [['parcial', 'Procedente'], ['aguardando', 'Conclusos'], ['ausente', 'Faltou'], ['improcedente', 'Improcedente'], ['adiada', 'Adiada']], ganhou(r) ? 'parcial' : faltou(r) ? 'ausente' : perdeu(r) ? 'improcedente' : ''),
+      fn: async f => { const v = val(f, 'v'); if (!v) falha('Escolha o resultado.'); if (v === 'adiada' && !pago(r) && !r.execucaoEm){ A.pautar(r); return false; } if (ganhou(r) && v !== 'parcial' && (pago(r) || r.execucaoEm)) falha('Esta ação já tem pagamento ou execução lançada. Desfaça antes de mudar o resultado.'); await salvar(r, resCampos(v), { parcial: 'Procedente: foi para Execução e Pagamento', aguardando: 'Conclusos', ausente: 'Faltou', improcedente: 'Improcedente' }[v] + ' · ' + r.nome); } }),
     loteProc: async () => { const l = V.linhas.slice(); if (await confirmar('Marcar como procedentes', 'Os <b>' + l.length + '</b> clientes que ainda não têm resultado em ' + mesTxt(V.mes, 1) + ' passam a procedentes e vão para Execução e Pagamento. Lance antes quem faltou ou ficou concluso.', 'Marcar ' + l.length)) await salvar(l, resCampos('parcial'), l.length + ' marcados como procedentes'); },
 
     /* execução */
@@ -769,7 +793,23 @@
     alvara: r => janelaData(r, 'Alvará expedido', 'alvaraEm', 'Alvará expedido em', 'Alvará expedido'),
     recebido: r => janelaData(r, 'Dinheiro recebido', 'recebidoEm', 'Recebido em', 'Recebido', cp('Valor recebido', 'valor', '', { ph: 'R$ 0,00', x: ' inputmode="decimal"' })),
 
+    corrigirExec: r => janela({ t: 'Corrigir datas da execução', s: r.nome, ok: 'Salvar', c: '<div class="cps">' + [['Execução iniciada em', 'execucaoEm'], ['Alvará expedido em', 'alvaraEm'], ['Recebido em', 'recebidoEm']].map(x => cp(x[0], x[1], r[x[1]], { tipo: 'date', x: ' max="' + hoje() + '"' })).join('') + cp('Valor recebido', 'valor', r.valorRecebido ? brl(r.valorRecebido) : '', { ph: 'R$ 0,00', x: ' inputmode="decimal"' }) + '</div><p class="dica">Apague a data do que ainda não aconteceu: o cliente volta para a situação anterior.</p>',
+      fn: async f => {
+        const c = { execucaoEm: val(f, 'execucaoEm'), alvaraEm: val(f, 'alvaraEm'), recebidoEm: val(f, 'recebidoEm') }, l = [c.execucaoEm, c.alvaraEm, c.recebidoEm];
+        if (l.some(d => d > hoje())) falha('A data não pode ser no futuro.'); if ((l[1] && !l[0]) || (l[2] && !l[1])) falha('Preencha na ordem: execução, alvará e recebimento.');
+        if ((l[1] && l[1] < l[0]) || (l[2] && l[2] < l[1])) falha('As datas estão fora de ordem.');
+        c.valorRecebido = c.recebidoEm ? valorDe(val(f, 'valor')) : ''; if (c.recebidoEm && !c.valorRecebido) falha('Informe o valor recebido.', 'valor');
+        await salvar(r, c, 'Execução corrigida · ' + r.nome);
+      } }),
+
     /* pagamento */
+    desfazerPago: r => janela({ t: 'Desfazer pagamento', s: r.nome + ' · ' + brl(r.repasse && r.repasse.valor || valorCli(r)) + (r.repasse && r.repasse.data ? ' em ' + br(r.repasse.data) : ''), ok: 'Desfazer pagamento', c: '<p style="margin:0">Use só se foi marcado por engano ou se o dinheiro voltou. Ele volta para "A pagar".</p><div class="cps">' + cp('Motivo', 'm', '', { w: 'c6' }) + '</div>',
+      fn: async f => { const m = val(f, 'm'); if (!m) falha('Escreva o motivo.', 'm'); await salvar(r, { repasse: null, pagamento: '', arquivado: false, arquivadoEm: '', pagamentosDesfeitos: (r.pagamentosDesfeitos || []).concat(Object.assign({}, r.repasse, { motivo: m, desfeitoEm: agora(), desfeitoPor: E.eu })) }, 'Pagamento desfeito · ' + r.nome); } }),
+    descartados: () => {
+      const l = E.rows.filter(r => r.descartado).sort((a, b) => String(b.descartadoEm || '').localeCompare(String(a.descartadoEm || '')));
+      const f = janela({ t: 'Cadastros descartados', s: plural(l.length, 'cadastro', 'cadastros'), c: l.length ? '<div class="lista">' + l.map(r => '<div data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>' + esc([r.descarteMotivo, br(r.descartadoEm)].filter(Boolean).join(' · ')) + '</small></div><button type="button" class="btn" data-volta>Voltar para a lista</button></div>').join('') + '</div>' : '<p style="margin:0">Nenhum cadastro descartado.</p>' });
+      f.addEventListener('click', async e => { const b = e.target.closest('[data-volta]'); if (!b) return; const x = b.closest('[data-r]'), r = porId[x.dataset.r]; b.disabled = true; try { await salvar(r, { descartado: false, descarteMotivo: '', descartadoEm: '' }); x.innerHTML = '<div class="nm">' + esc(r.nome) + '</div>' + chip('Voltou', 'g'); } catch(er){ b.disabled = false; f.querySelector('.erro').textContent = er.message; } });
+    },
     pix: r => janela({ t: 'Como o cliente vai receber', s: r.nome, ok: 'Salvar',
       c: ops('forma', [['pix', 'Pix'], ['dinheiro', 'Dinheiro']], r.formaReceber === 'dinheiro' ? 'dinheiro' : 'pix') + '<div class="cps" data-pix><label class="cp c2"><span>Tipo da chave</span><select name="tipo">' + [['cpf', 'CPF'], ['celular', 'Celular'], ['email', 'E-mail'], ['aleatoria', 'Aleatória'], ['cnpj', 'CNPJ']].map(o => '<option value="' + o[0] + '"' + (o[0] === (r.pixTipo || 'cpf') ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>' + cp('Chave Pix', 'chave', r.pixChave || (pixErrado(r) ? '' : r.cpf), { w: 'c4', d: pixErrado(r) ? 'Esta chave foi marcada como errada' : '' }) + cp('No nome de quem', 'tit', r.pixTitular || r.nome, { w: 'c6', d: 'Troque se a conta for de outra pessoa' }) + '</div>',
       muda: f => { f.querySelector('[data-pix]').hidden = val(f, 'forma') === 'dinheiro'; },
@@ -795,7 +835,7 @@
       await salvar(r, { repasse: { data: hoje(), valor: valorCli(r), forma: din ? 'dinheiro' : t ? 'pix_terceiro' : 'pix_cliente', chavePix: din ? '' : r.pixChave, terceiroNome: t ? r.pixTitular : '', por: E.eu }, pagamento: 'pago', arquivado: true, arquivadoEm: hoje() }, 'Pago: ' + r.nome + ' · ' + brl(valorCli(r)));
     },
 
-    config: () => janela({ t: 'Configurações', ok: 'Salvar', extra: '<a class="btn" href="./?atual=1">Abrir o sistema atual</a>', c: '<label class="cp"><span>Mensagem de aviso da audiência</span><textarea name="wa" style="min-height:230px">' + esc(E.cfg.waAviso || WA) + '</textarea><small>{nome} é o primeiro nome. {audiencia} é o dia e a hora, 30 minutos antes.</small></label>',
+    config: () => janela({ t: 'Configurações', ok: 'Salvar', extra: '<button type="button" class="btn" data-ac="descartados">Cadastros descartados</button><a class="btn" href="./?atual=1">Abrir o sistema atual</a>', c: '<label class="cp"><span>Mensagem de aviso da audiência</span><textarea name="wa" style="min-height:230px">' + esc(E.cfg.waAviso || WA) + '</textarea><small>{nome} é o primeiro nome. {audiencia} é o dia e a hora, 30 minutos antes.</small></label>',
       fn: async f => { const t = f.elements.wa.value.trim(); if (t.indexOf('{audiencia}') < 0) falha('A mensagem precisa ter {audiencia}, senão o cliente não recebe o dia e a hora.', 'wa'); const d = Object.assign({}, E.cfg, { waAviso: t }), q = await SB.from('config').upsert({ id: 'novo_sistema', data: d }); if (q.error) falha('Não foi possível salvar.'); E.cfg = d; toast('Mensagem salva.'); } })
   };
   // grava o número de um ou vários; se um falhar, os anteriores ficam gravados e a mensagem diz quem parou
