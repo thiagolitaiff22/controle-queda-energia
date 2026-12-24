@@ -37,7 +37,7 @@
   const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 
   /* ===== dados ===== */
-  const E = { rows: [], prosp: [], cfg: {}, eu: '', pronto: false, etapa: 'cadastro', aba: {}, mes: {}, busca: '', max: 150, passo: '', card: null, acao: null, ctx: '' };
+  const E = { rows: [], prosp: [], cfg: {}, eu: '', pronto: false, etapa: 'cadastro', aba: {}, mes: {}, busca: '', max: 150, grupo: '', card: null, acao: null, ctx: '' };
   let porId = {}, porCpf = {};
   function indexar(){
     porId = {}; porCpf = {};
@@ -222,30 +222,29 @@
       abas: [['', 'Todos'], ['nao', 'Não iniciadas'], ['amb', 'Esperando a Âmbar'], ['alv', 'Alvará expedido'], ['rec', 'Recebidos']],
       lote: ['nao', 'loteExec', 'Iniciar todas'],
       ord: (a, b) => (sit(a, 'execucao').fim || 0) - (sit(b, 'execucao').fim || 0) || porNome(a, b) },
-    pagamento: { n: 'Pagamento', sub: r => proc(r), cols: [], abas: [],   // desenho próprio: escolhe a audiência e trabalha por etapa (PASSOS)
+    pagamento: { n: 'Pagamento', sub: r => proc(r), cols: [], abas: [],   // desenho próprio: escolhe a audiência e depois a situação (GRUPOS)
       ord: (a, b) => (sitAud(a).o ?? 9) - (sitAud(b).o ?? 9) || String(a.audData || '').localeCompare(String(b.audData || '')) || porNome(a, b) }
   };
   const KS = Object.keys(ET);
-  // Pagamento: dentro de cada audiência, o cliente fica em uma etapa só, a da primeira pendência dele
+  // Pagamento: dentro da audiência, cada cliente fica em um grupo só, conforme a situação dele
   const sitAud = r => sit(r, ganhou(r) ? 'pagamento' : 'audiencia');
-  const passoDe = r => { const s = sitAud(r); return s.k === 'pagar' ? ['pagar', 'pix', 'pix', 'docs', 'renovar', 'naoquis'][s.o] : ['lancar', 'conc', 'marcada'].indexOf(s.k) >= 0 ? 'sentenca' : s.k; };
+  const grupoDe = r => { const s = sitAud(r); return s.k !== 'pagar' ? s.k : s.o === 0 ? 'pagar' : s.o === 5 ? 'naoquis' : 'resolver'; };
   const cAud = col('Audiência', 10, r => br(r.audData)), cVal = col('Valor', 10, r => brl(r.repasse && r.repasse.valor || valorCli(r))),
-    cDaNova = (t, k) => { const f = r => DS[doc(novaAcao(r), k)]; return { t, w: 11, x: r => novaAcao(r) ? f(r)[0] : '', h: r => novaAcao(r) ? chip(...f(r)) : '' }; },
     cForma = col('Forma', 8, r => pago(r) && r.repasse ? (r.repasse.forma === 'dinheiro' ? 'Dinheiro' : 'Pix') : r.formaReceber === 'dinheiro' ? 'Dinheiro' : r.pixChave ? 'Pix' : ''),
     cPix = { t: 'Chave Pix', w: 16, x: r => r.formaReceber === 'dinheiro' ? '' : r.pixChave || '', h: r => r.formaReceber === 'dinheiro' || !r.pixChave ? '' : '<button type="button" class="lk" data-ac="copiar" data-v="' + esc(pixCopia(r)) + '" title="Copiar a chave' + (terceiro(r) ? ' · no nome de ' + esc(r.pixTitular) : '') + '">' + esc(r.pixChave) + '</button>' },
     cSitAud = { t: 'Situação', w: 14, sit: 1, x: r => sitAud(r).t, h: r => cSit(ganhou(r) ? 'pagamento' : 'audiencia').h(r) };
-  const PASSOS = [
-    ['sentenca', 'Sentença', [cTel(13), cAud, col('Hora', 7, r => r.audHora || ''), cSitAud]],
-    ['renovar', 'Renovação', [cTel(13), cAud, cForma, cVal, cSitAud]],
-    ['docs', 'Documentos', [cTel(13), cAud, cDaNova('Procuração', 'procuracao'), cDaNova('Talão de luz', 'luz'), cSitAud]],
-    ['pix', 'Pix', [cTel(13), cAud, cPix, cVal, cSitAud]],
-    ['pagar', 'Pagar', [cAud, cForma, cPix, cVal, cSitAud]],
-    ['pago', 'Pago', [cAud, cForma, cPix, cVal, col('Pago em', 10, r => br(r.repasse && r.repasse.data)), cSitAud]],
-    // fora do caminho do pagamento: só aparecem quando têm alguém
-    ['faltou', 'Faltaram', [cTel(13), cAud, cSitAud]],
-    ['naoquis', 'Não quiseram renovar', [cTel(13), cAud, col('Motivo', 20, r => r.naoRenovaMotivo || ''), cSitAud]],
-    ['improc', 'Improcedentes', [cTel(13), cAud, cSitAud]]];
-  const CAMINHO = 6, ABERTO = ['sentenca', 'renovar', 'docs', 'pix', 'pagar'];
+  // chave, nome, cor no gráfico, colunas da lista e se aparece mesmo vazio
+  const GRUPOS = [
+    ['pagar', 'Pagar agora', '#141414', [cAud, cForma, cPix, cVal, cSitAud], 1],
+    ['resolver', 'Falta resolver', '#d9942f', [simNao('Renovou', 9, r => !!novaAcao(r), 'Não', ''), { t: 'Talão de luz', w: 10, x: r => novaAcao(r) ? DS[doc(novaAcao(r), 'luz')][0] : '', h: r => novaAcao(r) ? chip(...DS[doc(novaAcao(r), 'luz')]) : '' }, cPix, cVal, cSitAud], 1],
+    ['lancar', 'Falta lançar resultado', '#a9b2c0', [cTel(13), cAud, col('Hora', 7, r => r.audHora || ''), cSitAud]],
+    ['conc', 'Conclusos', '#6d9bd8', [cTel(13), cAud, cSitAud], 1],
+    ['marcada', 'Audiência marcada', '#b9a3d6', [cTel(13), cAud, col('Hora', 7, r => r.audHora || ''), cSitAud]],
+    ['naoquis', 'Não quiseram renovar', '#d0d5de', [cTel(13), cAud, col('Motivo', 18, r => r.naoRenovaMotivo || ''), cSitAud]],
+    ['faltou', 'Faltaram', '#c8372d', [cTel(13), cAud, cSitAud]],
+    ['improc', 'Improcedentes', '#7d3a35', [cTel(13), cAud, cSitAud]],
+    ['pago', 'Já pagos', 'var(--g)', [cAud, cForma, cPix, cVal, col('Pago em', 10, r => br(r.repasse && r.repasse.data)), cSitAud], 1]];
+  const ABERTO = ['pagar', 'resolver', 'lancar', 'conc', 'marcada'];
   const mesAud = r => String(r.audData || '').slice(0, 7) || 'sem';
   const TODOS = { n: 'Todos os clientes', sub: r => r.cpf, ord: porNome, abas: [],
     cols: [cTel(13), { t: 'Bairro', w: 17, x: r => endSep(r.endereco).bai || r.endereco || '' }, { t: 'Ações', w: 32, sit: 1, x: r => mesmos(r).length + ': ' + sit(r, etapaDe(r)).t, h: r => ordAcoes(r).slice(0, 3).map(x => { const s = proximo(x); return chip(ET[etapaDe(x)].n + (s.fim ? '' : ': ' + s.t), s.fim ? 'g' : s.c); }).join('') }, { t: 'Prospectador', w: 14, x: prosp }] };
@@ -270,13 +269,12 @@
       E.rows.filter(r => ganhou(r) && !r.descartado || em(r, 'audiencia')).forEach(r => { const m = mesAud(r); (auds[m] = auds[m] || []).push(r); });
       ms = Object.keys(auds).filter(m => auds[m].some(r => sitAud(r).k !== 'marcada')).sort().reverse();
       // audiência encerra sozinha quando não sobra ninguém a pagar, concluso, sem resultado ou por acontecer
-      const ab = ms.filter(m => auds[m].some(r => ABERTO.indexOf(passoDe(r)) >= 0)), enc = ms.filter(m => ab.indexOf(m) < 0);
+      const ab = ms.filter(m => auds[m].some(r => ABERTO.indexOf(grupoDe(r)) >= 0)), enc = ms.filter(m => ab.indexOf(m) < 0);
       mes = E.mes[et] || ''; if (mes !== '*' && ms.indexOf(mes) < 0) mes = E.mes[et] = '';
       if (!mes) return { et, def, auds, ab, enc, mes, aba: '', base: [], linhas: [] };
       base = mes === '*' ? [].concat(...ab.map(m => auds[m])) : auds[mes];
-      if (!E.passo) E.passo = ['pagar', 'pix', 'docs', 'renovar', 'sentenca', 'pago'].filter(k => base.some(r => passoDe(r) === k))[0] || 'pago';   // abre no que está mais perto de pagar
-      const p = PASSOS.filter(x => x[0] === E.passo)[0];
-      return { et, def: Object.assign({}, def, { cols: p[2] }), base, auds, ab, enc, mes, aba: '', linhas: base.filter(r => passoDe(r) === E.passo).sort(def.ord) };
+      if (!E.grupo) E.grupo = ABERTO.concat('pago').filter(k => base.some(r => grupoDe(r) === k))[0] || 'pago';
+      return { et, def: Object.assign({}, def, { cols: GRUPOS.filter(g => g[0] === E.grupo)[0][3] }), base, auds, ab, enc, mes, aba: '', linhas: base.filter(r => grupoDe(r) === E.grupo).sort(def.ord) };
     }
     if (def.mes){
       ms = meses(base); mes = E.mes[et];
@@ -301,7 +299,7 @@
   const cabeca = d => { const tot = 40 + d.cols.reduce((s, c) => s + c.w, 0), w = n => ' style="width:' + (n * 100 / tot).toFixed(2) + '%"'; return '<div class="rolar"><table class="t"><thead><tr><th scope="col"' + w(26) + '>Cliente</th>' + d.cols.map(c => '<th scope="col"' + w(c.w) + '>' + c.t + '</th>').join('') + '<th scope="col"' + w(14) + ' aria-label="Próxima ação"></th></tr></thead><tbody>'; };
   const nomeAud = m => m === '*' ? 'Todas em aberto' : m === 'sem' ? 'Sem data' : mesTxt(m, 1);
   const somaCli = l => l.reduce((t, r) => t + Number(r.repasse && r.repasse.valor || valorCli(r)), 0);
-  const aPagar = l => l.filter(r => ['renovar', 'docs', 'pix', 'pagar'].indexOf(passoDe(r)) >= 0);
+  const aPagar = l => l.filter(r => grupoDe(r) === 'pagar' || grupoDe(r) === 'resolver');
   // Pagamento, entrada: um cartão por audiência
   function audienciasHtml(v){
     if (!v.ab.length && !v.enc.length) return '<section class="quadro"><p class="vazio">Nenhuma audiência realizada ainda.</p></section>';
@@ -315,12 +313,13 @@
       (v.enc.length || v.ab.length > 1 ? '<div class="audl">' + (v.ab.length > 1 ? lk('aud', 'Ver todas juntas', ' data-v="*"') : '') + (v.enc.length ? lk('encerradas', 'Encerradas (' + v.enc.length + ')', ' aria-expanded="' + !!mostra + '"') : '') + '</div>' : '') +
       (v.enc.length && mostra ? '<div class="auds">' + v.enc.map(cartao).join('') + '</div>' : '');
   }
-  // Pagamento, dentro da audiência: as etapas em cima da lista
-  function passosHtml(v){
-    const n = k => v.base.filter(r => passoDe(r) === k).length, falta = somaCli(aPagar(v.base));
-    const bt = p => '<button type="button" data-ac="passo" data-v="' + p[0] + '" aria-pressed="' + (E.passo === p[0]) + '">' + p[1] + '<span>' + n(p[0]) + '</span></button>', fora = PASSOS.slice(CAMINHO).filter(p => n(p[0]) || E.passo === p[0]);
-    return '<div class="audt"><button type="button" class="lk" data-ac="sairAud">‹ Audiências</button><b>' + nomeAud(v.mes) + '</b><span>Pago <strong>' + brl(somaCli(v.base.filter(pago))) + '</strong></span><span>Falta pagar <strong class="a">' + brl(falta) + '</strong></span></div>' +
-      '<nav class="passos" aria-label="Etapas do pagamento"><div>' + PASSOS.slice(0, CAMINHO).map(bt).join('<i aria-hidden="true">›</i>') + '</div>' + (fora.length ? '<div class="fora">' + fora.map(bt).join('') + '</div>' : '') + '</nav>';
+  // Pagamento, dentro da audiência: painel com o gráfico e as situações; a lista ao lado é a da situação escolhida
+  function painelHtml(v){
+    const tot = v.base.length, n = k => v.base.filter(r => grupoDe(r) === k).length, vis = GRUPOS.filter(g => g[4] || n(g[0]) || E.grupo === g[0]);
+    let ini = 25; const arco = GRUPOS.slice(-1).concat(GRUPOS.slice(0, -1)).filter(g => n(g[0])).map(g => { const p = n(g[0]) * 100 / tot, h = '<circle cx="21" cy="21" r="15.9" style="stroke:' + g[2] + '" stroke-dasharray="' + p.toFixed(2) + ' ' + (100 - p).toFixed(2) + '" stroke-dashoffset="' + ini.toFixed(2) + '"/>'; ini -= p; return h; }).join('');
+    return '<aside class="painel"><b class="mesn">' + nomeAud(v.mes) + '</b><div class="rosca"><svg viewBox="0 0 42 42" aria-hidden="true">' + arco + '</svg><p><b>' + Math.floor(n('pago') * 100 / tot) + '%</b>pagos</p></div>' +
+      '<nav aria-label="Situação dos clientes">' + vis.map(g => '<button type="button" data-ac="grupo" data-v="' + g[0] + '" aria-pressed="' + (E.grupo === g[0]) + '"><i style="background:' + g[2] + '" aria-hidden="true"></i>' + g[1] + '<b>' + n(g[0]) + '</b></button>').join('') + '</nav>' +
+      '<div class="din"><p>Pago <b>' + brl(somaCli(v.base.filter(pago))) + '</b></p><p>Falta pagar <b class="a">' + brl(somaCli(aPagar(v.base))) + '</b></p></div></aside>';
   }
   function desenhar(){
     if (!E.pronto) return;
@@ -342,16 +341,16 @@
     h += (d.abas.length ? '<details class="filtro"><summary class="btn' + (v.aba ? ' on' : '') + '">' + (v.aba ? d.abas.filter(a => a[0] === v.aba)[0][1] + ' <span>' + cont(v.aba) + '</span>' : 'Filtrar') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu" role="group" aria-label="Filtrar por">' + d.abas.filter(a => (d.some || []).indexOf(a[0]) < 0 || cont(a[0]) || v.aba === a[0]).map(a => '<button type="button" data-ac="aba" data-v="' + a[0] + '" aria-pressed="' + (v.aba === a[0]) + '">' + a[1] + '<span>' + cont(a[0]) + '</span></button>').join('') + '</div></details>' : '') + (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('');
     const aberto = document.querySelector('.filtro[open]');   // redesenho no meio do uso não fecha a lista
     $('acoes').innerHTML = h; if (aberto && document.querySelector('.filtro')) document.querySelector('.filtro').open = true;
-    h = (v.auds && v.mes ? passosHtml(v) : '') + '<section class="quadro">';
+    const dentro = v.auds && v.mes;
+    h = (dentro ? '<div><button type="button" class="lk" data-ac="sairAud">‹ Todas as audiências</button></div><div class="lado">' + painelHtml(v) : '') + '<section class="quadro">' + (dentro ? '<header class="gt"><b>' + GRUPOS.filter(g => g[0] === E.grupo)[0][1] + '</b>' + plural(v.linhas.length, 'cliente', 'clientes') + '</header>' : '');
     if (d.lote && v.aba === d.lote[0] && v.linhas.length > 1) h += '<div class="lote"><span>' + plural(v.linhas.length, 'cliente', 'clientes') + ' nesta lista</span><button type="button" class="btn" data-ac="' + d.lote[1] + '">' + d.lote[2] + '</button></div>';
-    if (!v.linhas.length) h += '<p class="vazio">' + (E.busca.trim() ? 'Nenhum cliente encontrado com "' + esc(E.busca.trim()) + '".' : v.auds ? 'Nenhum cliente nesta etapa.' : 'Nenhum cliente nesta situação.') + '</p>';
+    if (!v.linhas.length) h += '<p class="vazio">' + (E.busca.trim() ? 'Nenhum cliente encontrado com "' + esc(E.busca.trim()) + '".' : v.auds ? 'Nenhum cliente aqui agora.' : 'Nenhum cliente nesta situação.') + '</p>';
     else {
       h += cabeca(d) +
         v.linhas.slice(0, E.max).map(r => linha(r, d, v.et === 'todos' ? {} : v.auds ? sitAud(r) : sit(r, v.et))).join('') + '</tbody></table></div>' + (v.linhas.length > E.max ? '<button type="button" class="btn mais" data-ac="mais">Mostrar mais (' + (v.linhas.length - E.max) + ')</button>' : '');
     }
     const rolagem = document.querySelector('.rolar'), x = rolagem ? rolagem.scrollLeft : 0;
-    $('tela').innerHTML = v.auds && !v.mes ? audienciasHtml(v) : h + '</section>';
-    const ps = document.querySelector('.passos'); if (ps && ps.scrollWidth > ps.clientWidth) ps.scrollLeft = ps.querySelector('[aria-pressed=true]').offsetLeft - ps.offsetLeft - 16;   // celular: mostra a etapa aberta
+    $('tela').innerHTML = v.auds && !v.mes ? audienciasHtml(v) : h + '</section>' + (dentro ? '</div>' : '');
     if (x && document.querySelector('.rolar')) document.querySelector('.rolar').scrollLeft = x;
     pintarCard();
   }
@@ -656,8 +655,8 @@
     abrir: r => abrirCard(r.id), trocar: async r => { await guardarObs(); E.card = r.id; pintarCard(true); }, fechar: fecharCard, fecharDlg: () => $('dlg').close(),
     desfazer: async () => { const f = desfaz; $('toast').hidden = true; desfaz = null; if (f) await f(); },
     aba: (r, b) => { fecharFiltro(); E.aba[E.etapa] = b.dataset.v; E.max = 150; desenhar(); }, mes: (r, b) => { E.mes[E.etapa] = b.dataset.v; E.max = 150; desenhar(); }, mais: () => { E.max += 300; desenhar(); },
-    aud: (r, b) => { E.mes.pagamento = b.dataset.v; E.passo = ''; E.max = 150; desenhar(); scrollTo(0, 0); }, sairAud: () => { E.mes.pagamento = ''; desenhar(); scrollTo(0, 0); }, encerradas: () => { E.enc = !E.enc; desenhar(); },
-    passo: (r, b) => { const k = b.dataset.v; E.passo = k; E.max = 150; desenhar(); document.querySelector('.passos [data-v="' + k + '"]').focus({ preventScroll: true }); },
+    aud: (r, b) => { E.mes.pagamento = b.dataset.v; E.grupo = ''; E.max = 150; desenhar(); scrollTo(0, 0); }, sairAud: () => { E.mes.pagamento = ''; desenhar(); scrollTo(0, 0); }, encerradas: () => { E.enc = !E.enc; desenhar(); },
+    grupo: (r, b) => { const k = b.dataset.v; E.grupo = k; E.max = 150; desenhar(); document.querySelector('.painel [data-v="' + k + '"]').focus({ preventScroll: true }); if (innerWidth <= 900) document.querySelector('.gt').scrollIntoView(); else if (scrollY > 200) scrollTo(0, 0);; },
     todos: () => { location.hash = 'todos'; },
     copiar: async (r, b) => { try { await navigator.clipboard.writeText(b.dataset.v); toast('Copiado: ' + b.dataset.v); } catch(e){ toast('Não consegui copiar.'); } },
     conversar: r => abrirWa(r),

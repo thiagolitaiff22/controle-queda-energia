@@ -49,14 +49,18 @@ main{padding:1.125rem 2rem 4.375rem;display:flex;flex-direction:column;gap:0.875
 .aud>i{height:.375rem;border-radius:9px;background:var(--sf);overflow:hidden}.aud u{display:block;height:100%;background:var(--g)}
 .aud .pe{display:flex;justify-content:space-between;margin-top:.5rem}
 .audl{display:flex;gap:1.5rem}
-.audt{display:flex;align-items:baseline;gap:1.5rem;color:var(--i3)}.audt>b{display:none;color:var(--ink)}.audt>span:first-of-type{margin-left:auto}.audt strong{color:var(--ink)}.audt strong.a{color:var(--a)}
 .topo h1 span{font-weight:500;color:var(--i3)}
-.passos{display:flex;justify-content:space-between;gap:1rem;overflow-x:auto;background:#fff;border:1px solid var(--ln);border-radius:.875rem;padding:.3125rem}
-.passos div{display:flex;align-items:center;gap:.125rem;flex:none}.passos i{font-style:normal;color:var(--i3)}
-.passos button{display:flex;align-items:center;gap:.5rem;height:2.375rem;padding:0 .8125rem;border:0;border-radius:.625rem;background:none;font-size:.9063rem;font-weight:500;color:var(--i2);white-space:nowrap}
-.passos button:hover{background:var(--bg)}.passos button span{color:var(--i3);font-weight:600}
-.passos button[aria-pressed=true]{background:var(--ink);color:#fff;font-weight:600}.passos button[aria-pressed=true] span{color:#fff}
-.passos .fora button{color:var(--i3);padding:0 .625rem;font-size:.8438rem}
+.lado{display:grid;grid-template-columns:16.25rem minmax(0,1fr);gap:.875rem;align-items:start}.lado .t{min-width:0}
+.painel{position:sticky;top:8.5rem;background:#fff;border:1px solid var(--ln);border-radius:1rem;padding:1rem .625rem}
+.painel .mesn{display:none}
+.rosca{position:relative;width:7.25rem;margin:0 auto .875rem}.rosca svg{display:block}.rosca circle{fill:none;stroke-width:5}
+.rosca p{position:absolute;inset:0;margin:0;display:grid;place-content:center;text-align:center;font-size:.75rem;color:var(--i3)}.rosca b{font-size:1.25rem;line-height:1.1;color:var(--ink)}
+.painel nav{display:grid}
+.painel nav button{display:flex;align-items:center;gap:.5625rem;min-height:2.375rem;padding:.25rem .625rem;border:0;border-radius:.5rem;background:none;text-align:left;font-size:.9063rem;font-weight:500;color:var(--ink)}
+.painel nav button:hover{background:var(--bg)}.painel nav button[aria-pressed=true]{background:var(--sf);font-weight:600}
+.painel nav i{flex:none;width:.5625rem;height:.5625rem;border-radius:3px}.painel nav b{margin-left:auto}
+.din{margin:.625rem .625rem 0;padding-top:.625rem;border-top:1px solid var(--ln);color:var(--i3);font-size:.875rem}.din p{margin:.125rem 0}.din b{color:var(--ink)}.din b.a{color:var(--a)}
+.gt{display:flex;align-items:baseline;gap:.625rem;padding:.75rem 1rem;border-bottom:1px solid var(--ln);color:var(--i3)}.gt b{font-size:1rem;color:var(--ink)}
 .lote{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.5rem .875rem;border-bottom:1px solid var(--ln);color:var(--i3)}
 .filtro{position:relative}
 .filtro summary{list-style:none;cursor:pointer;gap:.4rem}
@@ -226,7 +230,7 @@ html{font-size:clamp(13.5px,8.1px + .41vw,19px)}
 @media (min-width:901px) and (max-width:1180px){
   .topo-l,.topo-2{padding-left:1rem;padding-right:1rem}.busca{margin-left:.5rem}
   main{padding-left:1rem;padding-right:1rem}
-  table.t{min-width:0}
+  table.t{min-width:0}.lado{grid-template-columns:13.75rem minmax(0,1fr);gap:.625rem}
   .t th,.t td{padding-left:.25rem;padding-right:.25rem}
   .t tbody>tr>*{font-size:.8rem}
   .chip{padding:.15rem .4rem;font-size:.74rem}
@@ -238,7 +242,7 @@ html{font-size:clamp(13.5px,8.1px + .41vw,19px)}
   .topo-l{padding:0.75rem 1rem;gap:0.75rem}.busca{order:3;flex-basis:100%;max-width:none}
   .logo{width:8.75rem;height:1.375rem}.topo-b{gap:0.375rem}
   .topo-b [data-ac=todos]{display:none}
-  .audt{flex-wrap:wrap;gap:.25rem 1rem}.audt>b{display:inline}.audt>span:first-of-type{margin-left:0}
+  .lado{grid-template-columns:minmax(0,1fr)}.painel{position:static}.painel .mesn{display:block;padding:0 .625rem .5rem;font-size:1.0625rem}
   .topo h1{display:none}.topo h1.fora{display:block;order:4;border:0;padding:0}.busca{margin-left:0}
   .topo-2{padding:0}.etapas{flex:1 0 100%;padding:0 1rem}.cab{margin:0;padding:.5rem 1rem;border-top:1px solid var(--ln);flex:1}.cab .filtro .menu{right:auto;left:0}
   main{padding:0.875rem 0.75rem 4.75rem}
