@@ -543,12 +543,14 @@
   }
 
   /* ===== Drive (script do escritório) ===== */
-  async function post(corpo){
+  const FALTA = { peticao: 'petição inicial', procuracao: 'procuração', documentos: 'documentos pessoais', identidade: 'RG e CPF (pasta da ação anterior)', luz: 'talão de luz' };
+  async function post(corpo, parcial){   // parcial: devolve o que veio mesmo com documento faltando
     if (LEITURA) throw new Error('Modo só leitura: nada foi enviado.');
     const u = await SB.rpc('campo_url_equipe'); if (u.error || !u.data) throw new Error('O envio para o Drive não está configurado.');
     const r = await fetch(u.data, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo) });
     let d = null; try { d = JSON.parse(await r.text()); } catch(e){}
-    if (d && d.falta && d.falta.length) throw new Error('Falta na pasta do Drive: ' + d.falta.map(k => ({ peticao: 'petição inicial', procuracao: 'procuração', documentos: 'documentos pessoais', identidade: 'RG e CPF (pasta da ação anterior)', luz: 'talão de luz' }[k] || k)).join(', ') + '.');
+    if (parcial && d && Array.isArray(d.arquivos)) return d;
+    if (d && d.falta && d.falta.length) throw new Error('Falta na pasta do Drive: ' + d.falta.map(k => FALTA[k] || k).join(', ') + '.');
     if (!d || !d.ok) throw new Error(d && d.erro || 'O Drive não respondeu. Tente de novo.');
     return d;
   }
@@ -783,10 +785,17 @@
     baixarDocs: async (r, b) => {
       const t = b.textContent, er = $('dlg').open && $('dlg').querySelector('.erro'); b.disabled = true; b.textContent = 'Baixando…'; if (er) er.textContent = '';
       try {
-        const an = anterior(r), s = await SB.auth.getSession(), d = await post({ acao: 'pacote', jwt: s.data.session ? s.data.session.access_token : '', pastaId: r.pastaId, renovacao: !!an, pastaAnteriorId: an && an.pastaId || '' }), l = d.arquivos || [];
+        const an = anterior(r), s = await SB.auth.getSession(), jwt = s.data.session ? s.data.session.access_token : '', d = await post({ acao: 'pacote', jwt, pastaId: r.pastaId, renovacao: !!an, pastaAnteriorId: an && an.pastaId || '' }, true), l = d.arquivos || []; let falta = d.falta || [];
+        // versão antiga do script do Google: não olha a pasta da ação anterior nem o talão
+        if (an && !l.some(x => x.tipo === 'identidade') && falta.indexOf('identidade') < 0){
+          const tem = l.some(x => x.tipo === 'documentos' || x.tipo === 'luz'), o = an.pastaId ? ((await post({ acao: 'pacote', jwt, pastaId: an.pastaId }, true)).arquivos || []).filter(x => x.tipo === 'documentos') : [];
+          o.forEach(x => l.push(Object.assign({}, x, { nome: x.nome.replace(/(\.pdf)?$/i, ' (ação anterior).pdf') })));
+          falta = falta.filter(k => k !== 'documentos').concat(o.length ? [] : ['identidade'], tem ? [] : ['luz']);
+        }
         if (!l.length) throw new Error('A pasta do Drive está vazia.');
         for (let i = 0; i < l.length; i++){ baixar(nomeP(r.nome) + ' - ' + (i + 1) + ' ' + l[i].nome, new Blob([Uint8Array.from(atob(l[i].base64), c => c.charCodeAt(0))], { type: 'application/pdf' })); await new Promise(ok => setTimeout(ok, 300)); }
         b.textContent = '✓ ' + plural(l.length, 'arquivo baixado', 'arquivos baixados');
+        if (falta.length) avisoArq('Não veio: ' + falta.map(k => FALTA[k] || k).join(', ') + '. Pegue na pasta do cliente no Drive.');
       } catch(e){ b.textContent = t; if (!er) throw e; er.textContent = e.message; } finally { b.disabled = false; }
     },
     numero: r => janela({ t: 'Lançar número do processo', s: r.nome, ok: 'Salvar', extra: (petPronta(r) ? '<button type="button" class="btn" data-ac="baixarDocs" data-id="' + esc(r.id) + '">Baixar documentos</button>' : '') + (url(r.peticaoUrl) ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(url(r.peticaoUrl)) + '">Abrir petição</a>' : ''),
