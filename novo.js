@@ -211,19 +211,26 @@
   const simNao = (t, w, f, nao, cor) => ({ t, w, x: r => f(r) == null ? '' : f(r) ? 'Sim' : nao, h: r => f(r) == null ? '' : f(r) ? chip('Sim', 'g') : chip(nao, cor) });
   const cTel = w => ({ t: 'Telefone', w, x: r => temTel(r) ? mTel(r.contato) : 'Sem número', h: r => temTel(r) ? esc(mTel(r.contato)) : chip('Sem número', 'r') });
   const cSit = (et, w) => ({ t: 'Situação', w, sit: 1, x: r => sit(r, et).t, h: r => { const s = sit(r, et), n = parado(r, et); return chip(s.t, s.c) + (n ? '<small class="ha">há ' + n + ' dias</small>' : et === 'cadastro' && r.cobradoEm && s.k === 'falta' ? '<small class="ha c">cobrado em ' + br(r.cobradoEm).slice(0, 5) + '</small>' : ''); } });
+  const cPet = w => ({ t: 'Petição', w, x: r => petPronta(r) || proc(r) && r.peticaoUrl ? 'Abrir' : '', h: r => (petPronta(r) || proc(r)) && url(r.peticaoUrl) ? '<a target="_blank" rel="noopener" href="' + esc(url(r.peticaoUrl)) + '">Abrir</a>' : '' });
   const porNome = (a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt');
   const ET = {
     cadastro: { n: 'Cadastro', sub: r => r.cpf,
       cols: [cTel(13), col('Tipo', 10, r => renov(r) ? 'Renovação' : 'Novo'), docCol('RG', 9, r => doc(r, 'rg_frente')), docCol('CPF', 9, r => doc(r, 'cpf')), docCol('Procuração', 10, r => doc(r, 'procuracao')), docCol('Talão de luz', 10, r => doc(r, 'luz')), cSit('cadastro', 13)],
       abas: [['', 'Todos'], ['rg_frente', 'RG pendente'], ['cpf', 'CPF pendente'], ['procuracao', 'Procuração pendente'], ['luz', 'Talão pendente'], ['conferir', 'Só falta conferir']], topo: [['cobrar', 'Cobrar documentos', 1]],
       ord: (a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')) },
-    protocolo: { n: 'Protocolo', sub: r => proc(r) || r.cpf,
-      cols: [col('Tipo', 9, r => renov(r) ? 'Renovação' : 'Novo'), docCol('Procuração', 9, r => doc(r, 'procuracao')), docCol('Talão de luz', 9, r => doc(r, 'luz')),
-        { t: 'Período da ação', w: 17, x: r => perTxt(proc(r) ? r.periodo : periodo(r)), h: r => esc(perTxt(proc(r) ? r.periodo : periodo(r))) || (proc(r) ? '' : chip('Definir', 'a')) },
-        { t: 'Petição', w: 9, x: r => petPronta(r) || proc(r) && r.peticaoUrl ? 'Abrir' : '', h: r => (petPronta(r) || proc(r)) && url(r.peticaoUrl) ? '<a target="_blank" rel="noopener" href="' + esc(url(r.peticaoUrl)) + '">Abrir</a>' : '' }, col('Protocolado em', 11, r => br(r.protocolo)), cSit('protocolo', 14)],
-      abas: [['', 'Todos'], ['periodo', 'Falta período'], ['dados', 'Faltam dados'], ['gerar', 'Falta petição'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']], some: ['gerando', 'revisar'],
-      menu: ['Pauta', [['listaSec', 'Lista para a secretaria'], ['pauta', 'Lançar pauta']]], topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Lançar números'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['gerar', 'gerarLote', 'Gerar petições']],
-      ord: (a, b) => (proc(a) ? 1 : 0) - (proc(b) ? 1 : 0) || (sit(a, 'protocolo').o || 0) - (sit(b, 'protocolo').o || 0) || String(a.protocolo || '').localeCompare(String(b.protocolo || '')) || porNome(a, b) },
+    // duas fases (Thiago, 24/12): "Protocolar" é quem ainda não tem processo; "Protocolados", quem já tem e espera a audiência ser marcada
+    protocolo: { n: 'Protocolo', sub: r => proc(r) || r.cpf, cols: [], abas: [], fases: {
+      fazer: { r: 'Protocolar', de: r => !proc(r),
+        cols: [col('Tipo', 9, r => renov(r) ? 'Renovação' : 'Novo'), docCol('Procuração', 10, r => doc(r, 'procuracao')), docCol('Talão de luz', 10, r => doc(r, 'luz')),
+          { t: 'Período da ação', w: 19, x: r => perTxt(periodo(r)), h: r => esc(perTxt(periodo(r))) || chip('Definir', 'a') }, cPet(10), cSit('protocolo', 15)],
+        abas: [['', 'Todos'], ['periodo', 'Falta período'], ['dados', 'Faltam dados'], ['gerar', 'Falta petição'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar']], some: ['gerando', 'revisar'],
+        topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Lançar números'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['gerar', 'gerarLote', 'Gerar petições']] },
+      feito: { r: 'Protocolados', de: r => !!proc(r),
+        cols: [col('Tipo', 9, r => renov(r) ? 'Renovação' : 'Novo'), col('Protocolado em', 12, r => br(r.protocolo)), col('Período da ação', 19, r => perTxt(r.periodo)), cPet(10), col('Lista à secretaria', 13, r => br(r.listaEnviadaEm)), cSit('protocolo', 15)],
+        abas: [['', 'Todos'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']],
+        topo: [['listaSec', 'Lista para a secretaria'], ['pauta', 'Lançar pauta', 1]] }
+    },
+      ord: (a, b) => (sit(a, 'protocolo').o || 0) - (sit(b, 'protocolo').o || 0) || String(a.protocolo || '').localeCompare(String(b.protocolo || '')) || porNome(a, b) },
     audiencia: { n: 'Audiência', mes: 1, sub: r => proc(r),
       cols: [cTel(13), col('Dia', 9, r => br(r.audData)), col('Hora', 6, r => r.audHora || ''), { t: 'Avisado por', w: 11, x: r => avisado(r) ? MEIO[r.meioAviso] || 'Avisado' : '', h: r => avisado(r) ? chip(MEIO[r.meioAviso] || 'Avisado', 'g') : '' }, simNao('Confirmou', 11, r => r.confirmouEm ? true : avisado(r) && !passou(r) ? false : null, 'Não respondeu', 'a'), Object.assign(cSit('audiencia', 11), { t: 'Resultado' })],
       abas: [['', 'Todos'], ['marcada', 'Marcadas'], ['lancar', 'Falta lançar'], ['conc', 'Conclusos'], ['faltou', 'Faltaram'], ['proc', 'Procedentes'], ['improc', 'Improcedentes']], some: ['marcada', 'improc'],
@@ -264,6 +271,7 @@
 
   function lista(et){ return E.rows.filter(r => em(r, et)); }
   function meses(l){ return Array.from(new Set(l.map(r => String(r.audData || '').slice(0, 7)).filter(Boolean))).sort(); }
+  const filDe = () => E.etapa + (ET[E.etapa] && ET[E.etapa].fases ? '-' + E.fase : '');   // cada fase do Protocolo guarda o seu filtro
   function visao(){   // o que está na tela: etapa, linhas do mês, aba e linhas filtradas
     const b = norm(E.busca), bd = dig(E.busca);
     if (b || E.etapa === 'todos'){
@@ -277,7 +285,7 @@
     }
     if (E.etapa === 'dashboard') return { et: 'dashboard', def: { n: 'Dashboard', abas: [] }, base: [], aba: '', linhas: [] };
     if (E.etapa === 'ver'){ const l = ativos().filter(E.ver[1]).sort(porNome); return { et: 'todos', ver: 1, def: Object.assign({}, VER_DEF, { n: E.ver[0] }), base: l, aba: '', linhas: l }; }
-    const et = E.etapa, def = ET[et]; let base = lista(et), ms = [], mes = '';
+    const et = E.etapa, fase = ET[et].fases && ET[et].fases[E.fase], def = fase ? Object.assign({}, ET[et], fase) : ET[et]; let base = lista(et).filter(fase ? fase.de : () => true), ms = [], mes = '';
     if (et === 'pagamento'){
       const auds = {};
       E.rows.filter(r => ganhou(r) && !r.descartado || em(r, 'audiencia')).forEach(r => { const m = mesAud(r); (auds[m] = auds[m] || []).push(r); });
@@ -296,7 +304,7 @@
       E.mes[et] = mes;   // não pula de mês sozinho quando a última pendência termina
       if (mes !== '*') base = base.filter(r => String(r.audData || '').slice(0, 7) === mes);
     }
-    const fil = E.fil[et] || {}, sel = fil.aba || [];
+    const fil = E.fil[filDe()] || {}, sel = fil.aba || [];
     return { et, def, base, meses: ms, mes, fil, aba: sel.length === 1 ? sel[0] : '', linhas: base.filter(r => passa(r, et, fil)).sort(def.ord) };
   }
 
@@ -436,11 +444,12 @@
       h += '<div class="meses" role="group" aria-label="Mês da audiência">' + ult.map(m => '<button type="button" data-ac="mes" data-v="' + m + '" aria-pressed="' + (m === v.mes) + '">' + (m === '*' ? 'Todos' : mesTxt(m, anos)) + '</button>').join('') + '</div>';
       if (v.meses.length > 4) h += '<select class="btn" id="mes-sel" aria-label="Outro mês">' + v.meses.concat(v.mes === '*' ? '*' : []).reverse().map(m => '<option value="' + m + '"' + (m === v.mes ? ' selected' : '') + '>' + mesTxt(m, 1) + '</option>').join('') + '</select>';
     }
-    h += (d.abas.length ? filtroHtml(v) : '') + (d.menu ? '<details class="filtro mais-ac"><summary class="btn">' + d.menu[0] + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu">' + d.menu[1].map(t => '<button type="button" data-ac="' + t[0] + '">' + t[1] + '</button>').join('') + '</div></details>' : '') + (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('');
+    if (d.fases) h += '<div class="meses fases" role="group" aria-label="Fase do protocolo">' + Object.keys(d.fases).map(k => '<button type="button" data-ac="fase" data-v="' + k + '" aria-pressed="' + (k === E.fase) + '">' + d.fases[k].r + '<span>' + lista(v.et).filter(d.fases[k].de).length + '</span></button>').join('') + '</div>';
+    h += (d.abas.length ? filtroHtml(v) : '') + (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('');
     // redesenho no meio do uso não fecha o filtro nem perde a rolagem e o foco
-    const aberto = document.querySelector('.filtro[open]:not(.mais-ac)'), foco = aberto && aberto.contains(document.activeElement) ? document.activeElement.dataset : null, rola = {};
+    const aberto = document.querySelector('.filtro[open]'), foco = aberto && aberto.contains(document.activeElement) ? document.activeElement.dataset : null, rola = {};
     if (aberto) aberto.querySelectorAll('[data-rola]').forEach(x => { rola[x.dataset.rola] = x.scrollTop; }); const rm = aberto ? aberto.querySelector('.fgs').scrollTop : 0;
-    $('acoes').innerHTML = h; const nf = document.querySelector('.filtro:not(.mais-ac)');
+    $('acoes').innerHTML = h; const nf = document.querySelector('.filtro');
     if (aberto && nf){
       nf.open = true; nf.querySelector('.fgs').scrollTop = rm; nf.querySelectorAll('[data-rola]').forEach(x => { x.scrollTop = rola[x.dataset.rola] || 0; });
       const b = foco && Array.from(nf.querySelectorAll('button')).filter(x => x.dataset.ac === foco.ac && x.dataset.g === foco.g && x.dataset.v === foco.v)[0]; if (b) b.focus({ preventScroll: true });
@@ -783,12 +792,12 @@
   const A = {
     abrir: r => abrirCard(r.id), trocar: async r => { await guardarObs(); E.card = r.id; pintarCard(true); }, fechar: fecharCard, fecharDlg: () => $('dlg').close(),
     desfazer: async () => { const f = desfaz; $('toast').hidden = true; desfaz = null; if (f) await f(); },
-    fil: (r, b) => { const f = E.fil[E.etapa] = E.fil[E.etapa] || {}, g = b.dataset.g, k = b.dataset.v, l = f[g] || []; f[g] = l.indexOf(k) >= 0 ? l.filter(x => x !== k) : l.concat(k); E.max = 150; desenhar(); },
-    aba: (r, b) => A.fil(r, b), filLimpa: () => { E.fil[E.etapa] = {}; E.max = 150; desenhar(); }, filFecha: () => { fecharFiltro(); },
+    fil: (r, b) => { const f = E.fil[filDe()] = E.fil[filDe()] || {}, g = b.dataset.g, k = b.dataset.v, l = f[g] || []; f[g] = l.indexOf(k) >= 0 ? l.filter(x => x !== k) : l.concat(k); E.max = 150; desenhar(); },
+    aba: (r, b) => A.fil(r, b), filLimpa: () => { E.fil[filDe()] = {}; E.max = 150; desenhar(); }, filFecha: () => { fecharFiltro(); },
     mes: (r, b) => { E.mes[E.etapa] = b.dataset.v; E.max = 150; desenhar(); }, mais: () => { E.max += 300; desenhar(); },
     aud: (r, b) => { E.mes.pagamento = b.dataset.v; E.grupo = ''; E.max = 150; desenhar(); scrollTo(0, 0); }, sairAud: () => { E.mes.pagamento = ''; desenhar(); scrollTo(0, 0); }, encerradas: () => { E.enc = !E.enc; desenhar(); },
     grupo: (r, b) => { const k = b.dataset.v; E.grupo = k; E.max = 150; desenhar(); document.querySelector('.painel [data-v="' + k + '"]').focus({ preventScroll: true }); if (innerWidth <= 900) document.querySelector('.gt').scrollIntoView(); else if (scrollY > 200) scrollTo(0, 0); },
-    todos: () => { location.hash = 'todos'; },
+    todos: () => { location.hash = 'todos'; }, fase: (r, b) => { location.hash = b.dataset.v === 'feito' ? 'protocolados' : 'protocolo'; },
     copiar: async (r, b) => { try { await navigator.clipboard.writeText(b.dataset.v); toast('Copiado: ' + b.dataset.v); } catch(e){ toast('Não consegui copiar.'); } },
     conversar: r => abrirWa(r),
 
@@ -1090,7 +1099,7 @@
         Object.assign(porId[r.id] || r, { processo: n, protocolo: d }); antes.push([r.id, a]);
       }
     } finally { indexar(); desenhar(); }
-    toast(l.length > 1 ? l.length + ' protocolados. Agora estão em Parados.' : 'Protocolado · ' + l[0][0].nome, async () => { for (const [id, a] of antes) await gravar(id, a); indexar(); desenhar(); toast('Desfeito.'); });
+    toast(l.length > 1 ? l.length + ' protocolados. Agora estão em Protocolados.' : 'Protocolado · ' + l[0][0].nome, async () => { for (const [id, a] of antes) await gravar(id, a); indexar(); desenhar(); toast('Desfeito.'); });
   }
   // tudo o que precisa estar certo para o robô protocolar
   function problemas(r){
@@ -1151,7 +1160,7 @@
   function receber(x){ const r = linhaDe(x), i = E.rows.findIndex(y => y.id === r.id); if (i < 0) E.rows.push(r); else E.rows[i] = r; indexar(); }
 
   /* ===== eventos ===== */
-  document.addEventListener('click', e => { const dentro = e.target.closest('.filtro'); document.querySelectorAll('.filtro[open]').forEach(f => { if (f !== dentro || e.target.closest('.mais-ac .menu')) f.open = false; }); });
+  document.addEventListener('click', e => { const dentro = e.target.closest('.filtro'); document.querySelectorAll('.filtro[open]').forEach(f => { if (f !== dentro) f.open = false; }); });
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-ac]'), tr = e.target.closest('#tela tr[data-id]');
     if (!b){ if (tr && !e.target.closest('a,button') && !String(getSelection())) abrirCard(tr.dataset.id); return; }
@@ -1165,7 +1174,7 @@
   document.addEventListener('change', e => { if (e.target.id === 'obs') guardarObs(); if (e.target.id === 'mes-sel'){ E.mes[E.etapa] = e.target.value; desenhar(); } });
   let buscaT = 0;
   $('busca').addEventListener('input', e => { clearTimeout(buscaT); buscaT = setTimeout(() => { E.busca = e.target.value; E.max = 150; desenhar(); }, 120); });
-  function rota(){ const h = location.hash.slice(1); E.ver = h.indexOf('ver/') === 0 ? verDe(h) : null; E.etapa = ET[h] || h === 'todos' ? h : E.ver ? 'ver' : 'dashboard'; E.busca = ''; $('busca').value = ''; E.max = 150; fecharFiltro(); if (E.card) fecharCard(); desenhar(); scrollTo(0, 0); }
+  function rota(){ const h = location.hash.slice(1); E.ver = h.indexOf('ver/') === 0 ? verDe(h) : null; E.fase = h === 'protocolados' ? 'feito' : 'fazer'; E.etapa = h === 'protocolados' ? 'protocolo' : ET[h] || h === 'todos' ? h : E.ver ? 'ver' : 'dashboard'; E.busca = ''; $('busca').value = ''; E.max = 150; fecharFiltro(); if (E.card) fecharCard(); desenhar(); scrollTo(0, 0); }
   window.addEventListener('hashchange', rota);
   $('etapas').addEventListener('click', e => { if (e.target.closest('[href="#pagamento"]') && E.etapa === 'pagamento' && E.mes.pagamento) A.sairAud(); });   // clicar de novo em Pagamento volta para as audiências
   $('etapas').addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.hash === location.hash && E.busca){ e.preventDefault(); rota(); } });

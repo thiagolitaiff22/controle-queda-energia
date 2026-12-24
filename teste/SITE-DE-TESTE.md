@@ -21,6 +21,8 @@
 
 ## Protocolo no sistema novo
 
+- Duas fases (Thiago, 24/12): "Protocolar" (`#protocolo`, sem número de processo) e "Protocolados" (`#protocolados`, com processo e sem audiência marcada). Ficam em `ET.protocolo.fases`; cada uma tem colunas, botões e filtro próprios. Quando a audiência é marcada, o cliente vai para Audiência.
+
 - Documentação ok leva o cliente sozinho do Cadastro para o Protocolo (`conferidos` em `novo.js`). Documento que ninguém conferiu ("Conferir") segura no Cadastro.
 - A petição SÓ é criada com clique ("Gerar petição" na linha ou em lote no filtro "Falta petição"). Nunca sozinha: em 24/12 ela saiu sozinha para 55 clientes no oficial e o Thiago não queria. `petFila` guarda quem foi clicado; o banco nega a reserva das páginas antigas (SQL 47). Se um dado mudar, volta para "Falta petição".
 - Período: cada cliente tem o seu, informado por uma pessoa em "Definir período" (uma linha por cliente). A data "usar dd/mm" é só atalho (dia seguinte ao último protocolo). Período que repete dia já pedido não vale e volta para "Falta período".
