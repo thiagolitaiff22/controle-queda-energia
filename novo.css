@@ -40,6 +40,24 @@ main{padding:1.125rem 2rem 4.375rem;display:flex;flex-direction:column;gap:0.875
 .meses{display:flex;gap:2px;background:var(--sf);padding:3px;border-radius:0.625rem}
 .meses button{font-size:0.875rem;font-weight:500;height:2rem;padding:0 0.8125rem;border:0;border-radius:0.5rem;background:none;color:var(--i3)}
 .meses button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600}
+.auds{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.75rem}
+.aud{display:grid;align-content:start;gap:.5rem;text-align:left;background:#fff;border:1px solid var(--ln);border-radius:.875rem;padding:.75rem 1rem;box-shadow:0 0 0 1px transparent}
+.aud:hover{border-color:var(--bd)}
+.aud[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.aud>span{display:flex;justify-content:space-between;align-items:baseline;color:var(--i3)}
+.aud b{font-size:1rem;color:var(--ink)}
+.aud>i{display:flex;gap:2px;height:.4375rem;border-radius:9px;background:var(--sf);overflow:hidden}
+.aud u.g{background:var(--g)}.aud u.a{background:#d9942f}.aud u.b{background:#6d9bd8}.aud u.n{background:#a9b2c0}
+.aud small{display:flex;flex-wrap:wrap;gap:0 .75rem;font-size:.8125rem}
+.aud em{font-style:normal;font-weight:600}.aud em.g{color:var(--g)}.aud em.a{color:var(--a)}.aud em.b{color:var(--b)}.aud em.n{color:var(--n)}
+.t tbody>tr.gr>th{height:auto;padding:0;background:#f8f9fb}
+.enc button{border:0;background:none;padding:.125rem 0;color:var(--i2);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.enc span{color:var(--i3)}
+.gr button{display:flex;align-items:center;gap:.5rem;width:100%;min-height:2.625rem;padding:0 1rem;border:0;background:none;text-align:left;font-size:.9375rem;font-weight:600}
+.gr button:not(:disabled):hover{background:var(--sf)}.gr button:disabled{cursor:default}
+.gr svg{width:1rem;height:1rem;fill:none;stroke:var(--i3);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.gr [aria-expanded=true] svg{transform:rotate(90deg)}
+.gr span{color:var(--i3);font-weight:500;font-size:.875rem}
 .lote{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.5rem .875rem;border-bottom:1px solid var(--ln);color:var(--i3)}
 .filtro{position:relative}
 .filtro summary{list-style:none;cursor:pointer;gap:.4rem}
@@ -230,6 +248,7 @@ html{font-size:clamp(13.5px,8.1px + .41vw,19px)}
   .t tbody tr>*{height:auto;border:0;padding:0!important}
   .t tbody th{flex:1 0 100%;order:-1}
   .t tbody td{display:none}
+  .t tbody tr.gr{padding:0}
   .t tbody td.sit{display:block;flex:1}
   .t tbody td:last-child{display:block}
   .card{padding:0.875rem 1rem 4rem}

@@ -39,3 +39,4 @@
 - Filtro em lista ("Filtrar") em todas as etapas. O botão de lote aparece acima da tabela quando o filtro certo está ligado.
 - "Cobrar documentos" (Cadastro e card): mensagem pronta com o que falta; marca `cobradoEm`. Texto em Configurações (`config.novo_sistema.waCobra`).
 - "Baixar documentos" (card e "Lançar número"): usa a ação `pacote` do `google/campo.gs` (publicar o script antes do oficial). No teste os PDFs são de mentira.
+- Pagamento por audiência (mês): cada cartão reúne TODOS os clientes daquela audiência, em grupos por situação (`GRUPOS`). A audiência aparece quando tem pauta já realizada e vai sozinha para "Encerradas" quando não sobra ninguém em `ABERTO`. "Todas em aberto" junta as pendências de todas.
