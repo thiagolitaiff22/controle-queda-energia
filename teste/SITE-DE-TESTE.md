@@ -35,4 +35,4 @@
 - "há N dias" aparece quando a situação passa do prazo normal (`NORMAL` em `novo.js`).
 - Configurações > "Cadastros descartados" devolve um cadastro para a lista.
 - Cadastro: botão "Filtrar" com lista (Thiago não quis abas expostas) por documento pendente (RG, CPF, procuração, talão). Pendente = "Falta" ou "Conferir"; "Já temos" (renovação) não conta.
-- Topo (24/12, pedido do Thiago): etapas na mesma linha da logo e busca afastada à direita a partir de 1241px; abaixo disso as etapas ficam na segunda linha.
+- Topo (24/12, pedido do Thiago): o TÍTULO da etapa fica ao lado da logo; as etapas ficam na linha de baixo, com os botões da etapa à direita na mesma linha.

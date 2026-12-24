@@ -270,7 +270,8 @@
     $('etapas').innerHTML = KS.map((k, i) => '<a href="#' + k + '"' + (v.et === k ? ' aria-current="page"' : '') + '><b>' + (i + 1) + '</b>' + ET[k].n + '<span title="Pendentes nesta etapa">' + lista(k).filter(r => !sit(r, k).fim).length + '</span></a>').join('');
     const at = $('etapas').querySelector('[aria-current]'); if (at && $('etapas').scrollWidth > $('etapas').clientWidth) $('etapas').scrollLeft = at.offsetLeft - 16;   // celular: mostra a etapa aberta
     const d = v.def, cont = k => v.base.filter(r => naAba(r, v.et, k)).length;
-    let h = '<div class="cab"><h1' + (v.et === 'todos' ? '' : ' class="etp"') + '>' + (E.busca.trim() ? 'Busca' : d.n) + '</h1>';
+    $('titulo').textContent = E.busca.trim() ? 'Busca' : d.n; $('titulo').className = v.et === 'todos' ? 'fora' : '';
+    let h = '';   // primeiro os botões da etapa (vão na linha das etapas), depois a lista
     if (v.meses && v.meses.length){
       const ult = v.meses.slice(-4), anos = new Set(v.meses.map(m => m.slice(0, 4))).size > 1;
       if (v.mes !== '*' && ult.indexOf(v.mes) < 0) ult[0] = v.mes;
@@ -278,7 +279,10 @@
       h += '<div class="meses" role="group" aria-label="Mês da audiência">' + ult.map(m => '<button type="button" data-ac="mes" data-v="' + m + '" aria-pressed="' + (m === v.mes) + '">' + (m === '*' ? 'Todos' : mesTxt(m, anos)) + '</button>').join('') + '</div>';
       if (v.meses.length > 4) h += '<select class="btn" id="mes-sel" aria-label="Outro mês">' + v.meses.concat(v.mes === '*' ? '*' : []).reverse().map(m => '<option value="' + m + '"' + (m === v.mes ? ' selected' : '') + '>' + mesTxt(m, 1) + '</option>').join('') + '</select>';
     }
-    h += (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('') + (d.filtro ? '<details class="filtro"><summary class="btn' + (v.aba ? ' on' : '') + '">' + (v.aba ? d.abas.filter(a => a[0] === v.aba)[0][1] + ' <span>' + cont(v.aba) + '</span>' : 'Filtrar') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu" role="group" aria-label="Filtrar por">' + d.abas.map(a => '<button type="button" data-ac="aba" data-v="' + a[0] + '" aria-pressed="' + (v.aba === a[0]) + '">' + a[1] + '<span>' + cont(a[0]) + '</span></button>').join('') + '</div></details>' : '') + '</div><section class="quadro">';
+    h += (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('') + (d.filtro ? '<details class="filtro"><summary class="btn' + (v.aba ? ' on' : '') + '">' + (v.aba ? d.abas.filter(a => a[0] === v.aba)[0][1] + ' <span>' + cont(v.aba) + '</span>' : 'Filtrar') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu" role="group" aria-label="Filtrar por">' + d.abas.map(a => '<button type="button" data-ac="aba" data-v="' + a[0] + '" aria-pressed="' + (v.aba === a[0]) + '">' + a[1] + '<span>' + cont(a[0]) + '</span></button>').join('') + '</div></details>' : '');
+    const aberto = document.querySelector('.filtro[open]');   // redesenho no meio do uso não fecha a lista
+    $('acoes').innerHTML = h; if (aberto && document.querySelector('.filtro')) document.querySelector('.filtro').open = true;
+    h = '<section class="quadro">';
     if (d.abas.length && !d.filtro){
       h += '<div class="abas" role="group" aria-label="Situação">' + d.abas.filter(a => (d.some || []).indexOf(a[0]) < 0 || cont(a[0]) || v.aba === a[0]).map(a => '<button type="button" data-ac="aba" data-v="' + a[0] + '" aria-pressed="' + (v.aba === a[0]) + '">' + a[1] + ' <span>' + cont(a[0]) + '</span></button>').join('');
       if (d.lote && v.aba === d.lote[0] && v.linhas.length > 1) h += '<button type="button" class="btn lote" data-ac="' + d.lote[1] + '">' + d.lote[2] + '</button>';
@@ -296,9 +300,7 @@
         }).join('') + '</tbody></table></div>' + (v.linhas.length > E.max ? '<button type="button" class="btn mais" data-ac="mais">Mostrar mais (' + (v.linhas.length - E.max) + ')</button>' : '');
     }
     const rolagem = document.querySelector('.rolar'), x = rolagem ? rolagem.scrollLeft : 0;
-    const aberto = document.querySelector('.filtro[open]');   // redesenho no meio do uso não fecha a lista
     $('tela').innerHTML = h + '</section>';
-    if (aberto && document.querySelector('.filtro')) document.querySelector('.filtro').open = true;
     if (x && document.querySelector('.rolar')) document.querySelector('.rolar').scrollLeft = x;
     pintarCard();
   }
@@ -919,7 +921,7 @@
     try { await f(id ? porId[id] : undefined, b); } catch(x){ toast(x.message || 'Algo deu errado. Tente de novo.'); }
   });
   $('veu').addEventListener('click', fecharCard);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && fecharFiltro()) return $('tela').querySelector('.filtro summary').focus(); if (e.key === 'Escape' && !$('dlg').open && E.card) fecharCard(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && fecharFiltro()) return $('acoes').querySelector('.filtro summary').focus(); if (e.key === 'Escape' && !$('dlg').open && E.card) fecharCard(); });
   document.addEventListener('change', e => { if (e.target.id === 'obs') guardarObs(); if (e.target.id === 'mes-sel'){ E.mes[E.etapa] = e.target.value; desenhar(); } });
   let buscaT = 0;
   $('busca').addEventListener('input', e => { clearTimeout(buscaT); buscaT = setTimeout(() => { E.busca = e.target.value; E.max = 150; desenhar(); }, 120); });
