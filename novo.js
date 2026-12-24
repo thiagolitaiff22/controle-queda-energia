@@ -205,7 +205,7 @@
   const ET = {
     cadastro: { n: 'Cadastro', sub: r => r.cpf,
       cols: [cTel(13), col('Tipo', 10, r => renov(r) ? 'Renovação' : 'Novo'), docCol('RG', 9, r => doc(r, 'rg_frente')), docCol('CPF', 9, r => doc(r, 'cpf')), docCol('Procuração', 10, r => doc(r, 'procuracao')), docCol('Talão de luz', 10, r => doc(r, 'luz')), cSit('cadastro', 13)],
-      abas: [['', 'Todos'], ['rg_frente', 'RG pendente'], ['cpf', 'CPF pendente'], ['procuracao', 'Procuração pendente'], ['luz', 'Talão pendente'], ['conferir', 'Conferir documentos']], some: ['conferir'],
+      abas: [['', 'Todos'], ['rg_frente', 'RG pendente'], ['cpf', 'CPF pendente'], ['procuracao', 'Procuração pendente'], ['luz', 'Talão pendente'], ['conferir', 'Só falta conferir']], filtro: 1,
       ord: (a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')) },
     protocolo: { n: 'Protocolo', sub: r => proc(r) || r.cpf,
       cols: [{ t: 'Petição', w: 8, x: r => proc(r) || petPronta(r) ? 'Pronta' : '', h: r => proc(r) || petPronta(r) ? chip('Pronta', 'g') : '' }, col('Protocolado em', 11, r => br(r.protocolo)), col('Lista enviada', 11, r => br(r.listaEnviadaEm)), col('Endereço', 18, r => endSep(r.endereco).bai || r.endereco || ''), cSit('protocolo', 14)],
@@ -278,8 +278,8 @@
       h += '<div class="meses" role="group" aria-label="Mês da audiência">' + ult.map(m => '<button type="button" data-ac="mes" data-v="' + m + '" aria-pressed="' + (m === v.mes) + '">' + (m === '*' ? 'Todos' : mesTxt(m, anos)) + '</button>').join('') + '</div>';
       if (v.meses.length > 4) h += '<select class="btn" id="mes-sel" aria-label="Outro mês">' + v.meses.concat(v.mes === '*' ? '*' : []).reverse().map(m => '<option value="' + m + '"' + (m === v.mes ? ' selected' : '') + '>' + mesTxt(m, 1) + '</option>').join('') + '</select>';
     }
-    h += (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('') + '<button type="button" class="btn" data-ac="excel">Exportar Excel</button></div><section class="quadro">';
-    if (d.abas.length){
+    h += (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('') + (d.filtro ? '<details class="filtro"><summary class="btn' + (v.aba ? ' on' : '') + '">' + (v.aba ? d.abas.filter(a => a[0] === v.aba)[0][1] + ' <span>' + cont(v.aba) + '</span>' : 'Filtrar') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu" role="group" aria-label="Filtrar por">' + d.abas.map(a => '<button type="button" data-ac="aba" data-v="' + a[0] + '" aria-pressed="' + (v.aba === a[0]) + '">' + a[1] + '<span>' + cont(a[0]) + '</span></button>').join('') + '</div></details>' : '') + '</div><section class="quadro">';
+    if (d.abas.length && !d.filtro){
       h += '<div class="abas" role="group" aria-label="Situação">' + d.abas.filter(a => (d.some || []).indexOf(a[0]) < 0 || cont(a[0]) || v.aba === a[0]).map(a => '<button type="button" data-ac="aba" data-v="' + a[0] + '" aria-pressed="' + (v.aba === a[0]) + '">' + a[1] + ' <span>' + cont(a[0]) + '</span></button>').join('');
       if (d.lote && v.aba === d.lote[0] && v.linhas.length > 1) h += '<button type="button" class="btn lote" data-ac="' + d.lote[1] + '">' + d.lote[2] + '</button>';
       h += '</div>';
@@ -296,11 +296,14 @@
         }).join('') + '</tbody></table></div>' + (v.linhas.length > E.max ? '<button type="button" class="btn mais" data-ac="mais">Mostrar mais (' + (v.linhas.length - E.max) + ')</button>' : '');
     }
     const rolagem = document.querySelector('.rolar'), x = rolagem ? rolagem.scrollLeft : 0;
+    const aberto = document.querySelector('.filtro[open]');   // redesenho no meio do uso não fecha a lista
     $('tela').innerHTML = h + '</section>';
+    if (aberto && document.querySelector('.filtro')) document.querySelector('.filtro').open = true;
     if (x && document.querySelector('.rolar')) document.querySelector('.rolar').scrollLeft = x;
     pintarCard();
   }
   let V = null;
+  const fecharFiltro = () => { const f = document.querySelector('.filtro[open]'); if (f) f.open = false; return !!f; };
 
   /* ===== petição inicial automática: uma por vez, para quem está no Protocolo com os dados completos ===== */
   const petErro = {}; let petT = 0, petOn = false;
@@ -587,16 +590,10 @@
   const A = {
     abrir: r => abrirCard(r.id), trocar: async r => { await guardarObs(); E.card = r.id; pintarCard(true); }, fechar: fecharCard, fecharDlg: () => $('dlg').close(),
     desfazer: async () => { const f = desfaz; $('toast').hidden = true; desfaz = null; if (f) await f(); },
-    aba: (r, b) => { E.aba[E.etapa] = b.dataset.v; E.max = 150; desenhar(); }, mes: (r, b) => { E.mes[E.etapa] = b.dataset.v; E.max = 150; desenhar(); }, mais: () => { E.max += 300; desenhar(); },
+    aba: (r, b) => { fecharFiltro(); E.aba[E.etapa] = b.dataset.v; E.max = 150; desenhar(); }, mes: (r, b) => { E.mes[E.etapa] = b.dataset.v; E.max = 150; desenhar(); }, mais: () => { E.max += 300; desenhar(); },
     todos: () => { location.hash = 'todos'; },
     copiar: async (r, b) => { try { await navigator.clipboard.writeText(b.dataset.v); toast('Copiado: ' + b.dataset.v); } catch(e){ toast('Não consegui copiar.'); } },
     conversar: r => abrirWa(r),
-    excel: async () => {
-      const v = V, m = v.mes ? ' - ' + mesTxt(v.mes, 1) : '', a = (v.def.abas.filter(x => x[0] === v.aba)[0] || [])[1] || '';
-      if (!v.linhas.length) return toast('Não há clientes nesta lista.');
-      const cols = [['Nº', (r, i) => i + 1], ['Cliente', r => r.nome || ''], ['CPF', r => r.cpf || ''], ['Processo', proc]].concat(v.def.cols.map(c => [c.t, r => c.t === 'Valor' ? (r.repasse && r.repasse.valor || valorCli(r)) : c.t === 'Valor recebido' ? Number(r.valorRecebido) || '' : c.x(r) || '']));
-      await excel(v.def.n + m + (a && a !== 'Todos' ? ' - ' + a : ''), cols, v.linhas, v.def.n); toast('Planilha gerada: ' + plural(v.linhas.length, 'cliente', 'clientes') + '.');
-    },
 
     /* cadastro */
     adicionar: () => formCliente(null), nova: r => formCliente(r), renovar: r => formCliente(r),
@@ -912,6 +909,7 @@
   function receber(x){ const r = linhaDe(x), i = E.rows.findIndex(y => y.id === r.id); if (i < 0) E.rows.push(r); else E.rows[i] = r; indexar(); }
 
   /* ===== eventos ===== */
+  document.addEventListener('click', e => { if (!e.target.closest('.filtro')) fecharFiltro(); });
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-ac]'), tr = e.target.closest('#tela tr[data-id]');
     if (!b){ if (tr && !e.target.closest('a,button') && !String(getSelection())) abrirCard(tr.dataset.id); return; }
@@ -921,7 +919,7 @@
     try { await f(id ? porId[id] : undefined, b); } catch(x){ toast(x.message || 'Algo deu errado. Tente de novo.'); }
   });
   $('veu').addEventListener('click', fecharCard);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dlg').open && E.card) fecharCard(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && fecharFiltro()) return $('tela').querySelector('.filtro summary').focus(); if (e.key === 'Escape' && !$('dlg').open && E.card) fecharCard(); });
   document.addEventListener('change', e => { if (e.target.id === 'obs') guardarObs(); if (e.target.id === 'mes-sel'){ E.mes[E.etapa] = e.target.value; desenhar(); } });
   let buscaT = 0;
   $('busca').addEventListener('input', e => { clearTimeout(buscaT); buscaT = setTimeout(() => { E.busca = e.target.value; E.max = 150; desenhar(); }, 120); });
