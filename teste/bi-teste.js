@@ -6,7 +6,7 @@
   var h = location.hostname;
   if (!/vercel\.app$/.test(h) && !/^(localhost|127\.0\.0\.1)$/.test(h)) return;
   window.QE_TESTE = true;
-  var CHAVE = 'bi-teste:db:v4';
+  var CHAVE = 'bi-teste:db:v5';
   var EU = { email: 'teste@teste.local' };
   var SESSAO = { access_token: 'teste', token_type: 'bearer', user: { id: 'teste', email: EU.email } };
 

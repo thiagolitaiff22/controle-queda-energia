@@ -76,6 +76,6 @@
 
 ## Avisos: colunas e foto no convite (25/12)
 
-- Avisos mostra foto, nome e CPF, WhatsApp, endereço (só a rua), bairro (chip colorido, cor fixa por bairro) e data com horário da audiência.
+- Avisos mostra foto, nome e CPF, WhatsApp, endereço (só a rua), bairro (chip colorido, cor fixa por bairro) e data com horário da audiência (chip colorido, uma cor por dia).
 - O convite em PDF leva a foto do cliente ao lado do nome, já recortada no rosto (`fotosProntas` no novo.js espera os recortes). Quem não tem foto sai com o convite de antes.
 - As "fotos" dos clientes fictícios de março de 2027 são desenhos.

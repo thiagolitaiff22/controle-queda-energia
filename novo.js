@@ -306,11 +306,12 @@
   const ABERTO = ['pagar', 'resolver', 'lancar', 'conc', 'marcada'];
   const cDia = col('Dia', 9, r => br(r.audData).replace(/\/20(\d\d)$/, '/$1')), cHora = col('Hora', 6, r => r.audHora || '');
   // Avisos mostra só o que serve para achar e avisar a pessoa (Thiago, 25/12). Cada bairro tem sempre a mesma cor; Curumitá é azul
+  const corDia = d => Math.floor(Date.parse(d + 'T00:00Z') / 864e5 + 1) % 7 || 0;   // cada dia de audiência com a sua cor
   const corBairro = b => { const l = window.Bairros.buscar(''), i = l.indexOf(window.Bairros.achar(b)), n = i >= 0 ? i : 8 + Array.from(norm(b)).reduce((t, c) => t + c.charCodeAt(0), 0); return /curumit/.test(norm(b)) ? 7 : n < 7 ? n : n % 7; };
   const endDe = r => String(r.endereco || (mesmos(r).filter(x => x.endereco)[0] || {}).endereco || ''), ruaDe = r => { const e = endSep(endDe(r)); return [e.log, e.num].filter(Boolean).join(', '); };
-  const COLS_AVISO = [Object.assign(cTel(15), { t: 'WhatsApp' }), { t: 'Endereço', w: 20, x: ruaDe, h: r => ruaDe(r) ? '<span class="pr" title="' + esc(endDe(r)) + '">' + esc(ruaDe(r)) + '</span>' : '' },
+  const COLS_AVISO = [Object.assign(cTel(15), { t: 'WhatsApp' }), { t: 'Endereço', w: 19, x: ruaDe, h: r => ruaDe(r) ? '<span class="pr" title="' + esc(endDe(r)) + '">' + esc(ruaDe(r)) + '</span>' : '' },
     { t: 'Bairro', w: 17, sit: 1, x: r => bairroDe(r), h: r => { const b = bairroDe(r); return b ? '<span class="chip bai b' + corBairro(b) + '" title="' + esc(b) + '">' + esc(b) + '</span>' : chip('Sem bairro', ''); } },
-    { t: 'Audiência', w: 14, x: r => br(r.audData).replace(/\/20(\d\d)$/, '/$1') + (r.audHora ? ' às ' + r.audHora : ''), h: r => '<span class="pr">' + esc(br(r.audData).replace(/\/20(\d\d)$/, '/$1') + (r.audHora ? ' às\u00a0' + r.audHora : '')) + '</span>' }];
+    { t: 'Audiência', w: 17, x: r => br(r.audData).replace(/\/20(\d\d)$/, '/$1') + (r.audHora ? ' às ' + r.audHora : ''), h: r => '<span class="chip bai dia b' + corDia(r.audData) + '">' + esc(br(r.audData).replace(/\/20(\d\d)$/, '/$1') + (r.audHora ? ' às\u00a0' + r.audHora : '')) + '</span>' }];
   const conta = (l, f) => l.filter(f).length, marcas = l => l.filter(x => x[0]);
   // etapas com cartões por audiência, gráfico e situações ao lado. marcas/feitos/pe: o que vai no cartão da audiência; rodape: embaixo do gráfico
   const PAINEL = {
