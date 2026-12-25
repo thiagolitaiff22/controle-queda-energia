@@ -23,6 +23,8 @@
 
 - Foto do cliente no círculo da lista e no card, recortada no rosto (Thiago, 24/12): `novo-rosto.js` recorta e `novo-rosto-calculo.js` acha o rosto fora da tela (`vendor/pico.js` + `vendor/rosto.bin`, MIT), uma vez por foto em cada navegador (posição guardada em `localStorage['am-rosto-1']`). `buscarFotos` só busca as fotos das linhas na tela. Sem foto, ficam as iniciais.
 
+- Bairro: `bairros.js` tem a lista única de bairros e comunidades, usada pelo sistema e pelo aplicativo (Thiago, 24/12: "escrever e já aparecer para selecionar"). Fora da lista só com o toque em "Usar". Endereço antigo que ninguém mexeu não é alterado. Lugar novo: acrescentar em `LISTA` e gerar APK para chegar aos celulares.
+
 ## Protocolo no sistema novo
 
 - Duas fases (Thiago, 24/12): "Protocolar" (`#protocolo`, sem número de processo) e "Protocolados" (`#protocolados`, com processo e sem audiência marcada). Ficam em `ET.protocolo.fases`; cada uma tem colunas, botões e filtro próprios. Quando a audiência é marcada, o cliente vai para Audiência.

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="teste-versao" content="20261211123914">
+<meta name="teste-versao" content="20261225003717">
 <script>
 /* MODO TESTE do app de campo (campo-teste.html): nada sai do celular.
    Gerado por teste/montar-teste.py a partir do campo.html. Responde no lugar do servidor (Supabase, Google, ZapSign),
@@ -1402,6 +1402,11 @@ html[data-tema="dark"] .pq-resumo{background:var(--card)}
 .pq-resumo button{flex:none;border:0;background:none;color:var(--acc2);font:inherit;font-size:13.5px;font-weight:600;padding:4px}
 .pq-selo{font-style:normal;white-space:nowrap;display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:rgba(var(--acc-rgb),.12);color:var(--acc2);margin-left:6px;vertical-align:middle}
 .pq-selo.novo{background:var(--okbg);color:var(--ok)}
+/* lista de bairros (bairros.js) */
+.bairros{scroll-margin-bottom:96px;margin:8px 0 0;max-height:min(264px,38vh);overflow-y:auto;border:1px solid var(--lv-l1,var(--line2));border-radius:14px;background:var(--card);padding:4px;font-size:16px}
+.bairros[hidden]{display:none}
+.bairros>div{padding:13px 12px;border-radius:10px}.bairros>div+div{border-top:1px solid var(--line)}.bairros>div:active,.bairros>[data-on]{background:var(--soft)}.bairros>.certo{font-weight:700}
+.bairros>.livre{font-weight:600;text-decoration:underline;text-underline-offset:3px}.bairros p{margin:0;padding:12px;color:var(--ink2);font-size:15px}
 /* endereço: logradouro, número e bairro obrigatórios; cidade e CEP fixos */
 .pq-end .rot:first-child{margin-top:0!important}
 html[data-tema] body .pq-end .rot{margin:16px 2px 8px!important}
@@ -2221,10 +2226,11 @@ html[data-tema] body .ass-tela.deitada .ass-modo button{height:38px}
 <input type="file" id="anexo" accept="image/*,application/pdf" multiple>
 
 <script src="vendor/jspdf.umd.min.js"></script>
+<script src="bairros.js"></script>
 <script>
 (function(){
   'use strict';
-  var APP_VERSAO = 62;
+  var APP_VERSAO = 63;
   var CFG = { url: 'https://etmknidodbmtpvbzgvhp.supabase.co', key: 'sb_publishable_0tH0slL5lOQ06uZadSb28A__DYpJs0r' };
   var DOCS = [
     { k: 'procuracao', arq: 'Procuração', t: 'Procuração', s: 'assinada', ic: 'i-pena', req: true, fala: 'Tire a foto da procuração assinada. Se tiver mais de uma folha, toque de novo para a próxima.', multi: true },
@@ -2786,11 +2792,14 @@ html[data-tema] body .ass-tela.deitada .ass-modo button{height:38px}
     if (!e.log && !e.num && !e.bai && lsGet('campo_endereco').trim()) e = endSeparar(lsGet('campo_endereco'));
     return e;
   }
-  function endCampoOk(k, v){ v = endLimpo(v); return k === 'num' ? endNum(v) === 'S/N' || /\d/.test(v) : v.length >= (k === 'log' ? 3 : 2); }
+  // bairro: escolhido na lista (bairros.js) ou, fora dela, confirmado no toque em "Usar"
+  function endCampoOk(k, v){ v = endLimpo(v); if (k === 'bai' && window.Bairros) return window.Bairros.valido(v, lsGet('campo_end_livre')); return k === 'num' ? endNum(v) === 'S/N' || /\d/.test(v) : v.length >= (k === 'log' ? 3 : 2); }
   function endCompleto(e){ return endCampoOk('log', e.log) && endCampoOk('num', e.num) && endCampoOk('bai', e.bai); }
   // unidade consumidora (UC): 9 ou 10 números, traço e mais 2 (ex.: 607722002-38), igual ao sistema
   function ucFormatar(v){ var d = String(v || '').replace(/\D/g, '').slice(0, 12); return d.length > 2 ? d.slice(0, -2) + '-' + d.slice(-2) : d; }
   function ucOk(v){ return /^\d{9,10}-\d{2}$/.test(String(v || '').trim()); }
+  // endereço da ação anterior: bairro escrito de outro jeito entra com o nome da lista
+  function endArrumar(v){ if (!v || !window.Bairros) return v || ''; var e = endSeparar(v), b = window.Bairros.doEndereco(e.log, e.bai); return b ? endJuntar(e.log, e.num, b) : v; }
   function endGuardar(e){ lsSet('campo_end_log', e.log); lsSet('campo_end_num', e.num); lsSet('campo_end_bai', e.bai); lsSet('campo_endereco', endJuntar(e.log, e.num, e.bai)); }
   // CPF já está na base do escritório? (o servidor só responde sim/não). Sem internet não dá para saber: deixa seguir.
   var cpfConf = { v: '', dup: false };
@@ -2801,7 +2810,7 @@ html[data-tema] body .ass-tela.deitada .ass-modo button{height:38px}
     if (cpfConf.v === d) return Promise.resolve(cpfConf.dup);
     return fetch(CFG.url + '/rest/v1/rpc/campo_cpf_cadastrado', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: token, p_cpf: d }) })
       .then(function(r){ return r.ok ? r.json() : false; }).catch(function(){ return false; })
-      .then(function(x){ cpfConf = { v: d, renov: !!(x && x.renovacao && !x.bloqueado), dup: !!(x && x.bloqueado), libera: x && x.liberaEm ? String(x.liberaEm).slice(0, 10).split('-').reverse().join('/') : '', nome: (x && x.nome) || '', tel: (x && x.telefone) || '', end: (x && x.endereco) || '', uc: (x && x.uc) || '', proc: (x && x.processo) || '', valor: (x && Number(x.valorReceber)) || 0, ok: !!x }; if (x) lsSet('campo_cpfconf', JSON.stringify(cpfConf)); return cpfConf.dup; });
+      .then(function(x){ cpfConf = { v: d, renov: !!(x && x.renovacao && !x.bloqueado), dup: !!(x && x.bloqueado), libera: x && x.liberaEm ? String(x.liberaEm).slice(0, 10).split('-').reverse().join('/') : '', nome: (x && x.nome) || '', tel: (x && x.telefone) || '', end: endArrumar((x && x.endereco) || ''), uc: (x && x.uc) || '', proc: (x && x.processo) || '', valor: (x && Number(x.valorReceber)) || 0, ok: !!x }; if (x) lsSet('campo_cpfconf', JSON.stringify(cpfConf)); return cpfConf.dup; });
   }
   function avisoCpf(dup){
     var l = $('l-cpf'); if (!l) return;
@@ -3252,7 +3261,7 @@ html[data-tema] body .ass-tela.deitada .ass-modo button{height:38px}
   var ZS_LIBERADA = false;   // procuração digital (ZapSign) ainda não liberada para os prospectadores: true quando o escritório liberar
   function zsLimpar(){ lsSet('campo_zs', ''); }
   /* ---------- cancelar o cadastro em andamento ---------- */
-  var CAD_KEYS = ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf', 'campo_end_log', 'campo_end_num', 'campo_end_bai', 'campo_recibo', 'campo_recibo_valor', 'campo_recibo_gps', 'campo_uc', 'campo_uc_depois', 'campo_end_mudou', 'campo_recibo_modo', 'campo_recibo_rogo'];
+  var CAD_KEYS = ['campo_fone', 'campo_nome', 'campo_cpf', 'campo_rg', 'campo_endereco', 'campo_ident', 'campo_passo', 'campo_renov', 'campo_pix_resp', 'campo_pix_forma', 'campo_pix_tipo', 'campo_pix_chave', 'campo_pix_titular', 'campo_cpfconf', 'campo_end_log', 'campo_end_num', 'campo_end_bai', 'campo_recibo', 'campo_recibo_valor', 'campo_recibo_gps', 'campo_uc', 'campo_uc_depois', 'campo_end_mudou', 'campo_end_livre', 'campo_recibo_modo', 'campo_recibo_rogo'];
   function temCadastro(){ return !completando && !!(lsGet('campo_cpf').replace(/\D/g, '') || lsGet('campo_nome').trim() || Object.keys(fotos).length); }
   function cadResumo(){
     var l = passosCad(), p = passoAtual(), nome = lsGet('campo_nome').trim();
@@ -3406,7 +3415,7 @@ html[data-tema] body .ass-tela.deitada .ass-modo button{height:38px}
         '<div class="pq-end">' +
           '<div class="rot">Logradouro</div><label class="fone' + (endCampoOk('log', ev.log) ? '' : ' falta') + '" id="l-elog"><svg viewBox="0 0 24 24"><use href="#i-casa"/></svg><input id="e-log" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Rua, avenida, travessa, comunidade" value="' + esc(ev.log) + '"></label>' +
           '<div class="rot">Número</div><div class="pq-num"><label class="fone' + (endCampoOk('num', ev.num) ? '' : ' falta') + '" id="l-enum"><svg viewBox="0 0 24 24"><use href="#i-hash"/></svg><input id="e-num" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="123" value="' + esc(ev.num) + '"></label><button type="button" id="e-sn" aria-pressed="' + (endNum(ev.num) === 'S/N') + '">Sem número</button></div>' +
-          '<div class="rot">Bairro</div><label class="fone' + (endCampoOk('bai', ev.bai) ? '' : ' falta') + '" id="l-ebai"><svg viewBox="0 0 24 24"><use href="#i-pin"/></svg><input id="e-bai" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Bairro ou comunidade" value="' + esc(ev.bai) + '"></label>' +
+          '<div class="rot">Bairro ou comunidade</div><label class="fone' + (endCampoOk('bai', ev.bai) ? '' : ' falta') + '" id="l-ebai"><svg viewBox="0 0 24 24"><use href="#i-pin"/></svg><input id="e-bai" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Escreva e escolha na lista" value="' + esc(ev.bai) + '"></label>' +
           '<div class="pq-cid" aria-label="Cidade e CEP fixos"><svg viewBox="0 0 24 24"><use href="#i-cadeado"/></svg><span>Alvarães/AM · CEP 69475-000</span><em>fixo</em></div>' +
           ucHtml +
         '</div>' + (difere ? '<button type="button" class="pq-anexar" id="e-naomudou">Voltar ao endereço anterior</button>' : '');
@@ -3597,6 +3606,7 @@ html[data-tema] body .ass-tela.deitada .ass-modo button{height:38px}
             if (dif && !bv){ bv = document.createElement('button'); bv.type = 'button'; bv.className = 'pq-anexar'; bv.id = 'e-naomudou'; bv.textContent = 'Voltar ao endereço anterior'; bv.onclick = function(){ endGuardar(endSeparar(cpfConf.end)); telaInicial(); }; document.querySelector('.pq-end').insertAdjacentElement('afterend', bv); }
             else if (!dif && bv) bv.remove(); }
         };
+        if (window.Bairros) window.Bairros.ligar(eB, function(v, livre){ lsSet('campo_end_livre', livre ? endLimpo(v) : ''); eB.value = endLimpo(v); endPintar(); eB.blur(); });
         [eL, eN, eB].forEach(function(x){ x.addEventListener('input', endPintar); x.addEventListener('blur', function(){ this.value = this === eN ? endNum(endLimpo(this.value)) : endLimpo(this.value); endPintar(); }); });
         eS.onclick = function(){ eN.value = endNum(eN.value) === 'S/N' ? '' : 'S/N'; endPintar(); if (!eN.value) eN.focus(); else if (!endCampoOk('bai', eB.value)) eB.focus(); };
         eL.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); eN.focus(); } });
@@ -4473,7 +4483,7 @@ html[data-tema] body .ass-tela.deitada .ass-modo button{height:38px}
       cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); fotoMini = cv.toDataURL('image/jpeg', 0.72);
     }).catch(function(){}); });
     p     .then(function(){
-       var envio = { id: id, token: token, atribuirA: !comp && quem && quem.gestor ? atribuidoA() : '', criado: new Date().toISOString(), completar: comp ? comp.id : '', foto: fotoMini, contato: comp ? '' : lsGet('campo_fone'), cpf: comp ? '' : lsGet('campo_cpf').trim(), rg: comp ? '' : lsGet('campo_rg').trim(), endereco: comp ? '' : lsGet('campo_endereco').trim(), cliente: comp ? comp.nome : lsGet('campo_nome').replace(/\s+/g, ' ').trim().toUpperCase(), renovacao: !comp && renovAgora(), uc: comp ? '' : (ucOk(lsGet('campo_uc')) ? lsGet('campo_uc') : ''), endMudou: comp || !renovAgora() || !cpfConf.end ? '' : (function(){ var a = endSeparar(cpfConf.end), e = endAtual(); return endJuntar(e.log, e.num, e.bai) === endJuntar(a.log, a.num, a.bai) ? 'nao' : 'sim'; })(), pix: !comp && renovAgora() && lsGet('campo_pix_resp') === 'sim' && (lsGet('campo_pix_forma') === 'dinheiro' || lsGet('campo_pix_chave').trim()) ? { forma: lsGet('campo_pix_forma') === 'dinheiro' ? 'dinheiro' : 'pix', chave: lsGet('campo_pix_chave').trim(), tipo: lsGet('campo_pix_tipo') || 'cpf', titular: lsGet('campo_pix_titular').trim(), valor: ehDinheiro() && reciboInfo() ? reciboInfo().valor : null, recibo: ehDinheiro() && reciboInfo() ? reciboInfo().codigo : '' } : null, local: local, identidade: comp ? '' : identidade, faltam: falta.map(function(d){ return d.k; }),
+       var envio = { id: id, token: token, atribuirA: !comp && quem && quem.gestor ? atribuidoA() : '', criado: new Date().toISOString(), completar: comp ? comp.id : '', foto: fotoMini, contato: comp ? '' : lsGet('campo_fone'), cpf: comp ? '' : lsGet('campo_cpf').trim(), rg: comp ? '' : lsGet('campo_rg').trim(), endereco: comp ? '' : lsGet('campo_endereco').trim(), cliente: comp ? comp.nome : lsGet('campo_nome').replace(/\s+/g, ' ').trim().toUpperCase(), renovacao: !comp && renovAgora(), uc: comp ? '' : (ucOk(lsGet('campo_uc')) ? lsGet('campo_uc') : ''), endMudou: comp || !renovAgora() || !cpfConf.end ? '' : (function(){ var a = endSeparar(cpfConf.end), e = endAtual(); if (!endCampoOk('bai', a.bai)) a.bai = e.bai;   /* bairro antigo fora da lista: acertar o nome não é mudança de endereço */ return endJuntar(e.log, e.num, e.bai) === endJuntar(a.log, a.num, a.bai) ? 'nao' : 'sim'; })(), pix: !comp && renovAgora() && lsGet('campo_pix_resp') === 'sim' && (lsGet('campo_pix_forma') === 'dinheiro' || lsGet('campo_pix_chave').trim()) ? { forma: lsGet('campo_pix_forma') === 'dinheiro' ? 'dinheiro' : 'pix', chave: lsGet('campo_pix_chave').trim(), tipo: lsGet('campo_pix_tipo') || 'cpf', titular: lsGet('campo_pix_titular').trim(), valor: ehDinheiro() && reciboInfo() ? reciboInfo().valor : null, recibo: ehDinheiro() && reciboInfo() ? reciboInfo().codigo : '' } : null, local: local, identidade: comp ? '' : identidade, faltam: falta.map(function(d){ return d.k; }),
          docs: DOCS.filter(function(d){ return fotos[d.k]; }).map(function(d){ return d.k; }), arquivos: [] };
        return Promise.all(arquivos.map(function(a){ return paraBytes(a.blob).then(function(b){ return { nome: a.nome, mime: a.mime, buf: b, tam: b.byteLength, ok: false }; }, function(){ return { nome: a.nome, mime: a.mime, blob: a.blob, tam: a.blob.size, ok: false }; }); }))
          .then(function(l){ envio.arquivos = l; return filaPor(envio); }).then(function(){ return histPor({ id: envio.id, token: token, cliente: envio.cliente + (comp ? ' · documentos' : ''), clienteId: comp ? comp.id : '', criado: envio.criado, enviado: null }); }).then(function(){ return envio; });

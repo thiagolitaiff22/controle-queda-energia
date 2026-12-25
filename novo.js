@@ -342,7 +342,8 @@
     const limpo = x => x.replace(/^(bairro|cm|com|comunidade(?! nova)|aldeia|al)\.?(\s+|$)/i, '').replace(/^(de|da|do)\s+/i, '').replace(/[\s\\/-]*alvar(a|ã)es.*$/i, '').trim();
     const partes = e.bai.split(/\s*,\s*|\s+[–-]\s+/).filter(x => !/zonas? rural/i.test(x)).map(limpo).filter(x => /[a-z]{3}/i.test(x) && !/^(ame|km|lg|estrada|\d)/i.test(x));
     const urb = partes.map(x => BAIRRO.filter(b => b[0].test(norm(x)))[0]).filter(Boolean)[0];
-    const n = lugar ? lugar[1] : urb ? urb[1] : partes[0] || (/^(estrada|et)\b.*nogueira/i.test(e.log) ? 'Estrada Alvarães-Nogueira' : rural || /^(cm|com|comunidade|aldeia)\b/i.test(e.log) ? limpo(e.log.split(/\s+[–-]\s+/)[0]) : '');
+    const certo = window.Bairros.doEndereco(e.log, e.bai).replace(/^Comunidade (?!Nova )/, '');
+    const n = certo ? certo : lugar ? lugar[1] : urb ? urb[1] : partes[0] || (/^(estrada|et)\b.*nogueira/i.test(e.log) ? 'Estrada Alvarães-Nogueira' : rural || /^(cm|com|comunidade|aldeia)\b/i.test(e.log) ? limpo(e.log.split(/\s+[–-]\s+/)[0]) : '');
     return bairros[end] = n && n[0].toUpperCase() + n.slice(1);
   }
   const bairroDe = r => bairroTxt(String(r.endereco || (mesmos(r).filter(x => x.endereco)[0] || {}).endereco || ''));
@@ -654,6 +655,7 @@
       const m = { cpf: mCpf, tel: mTel, processo: mProc }[e.target.dataset.m]; if (m && e.target.selectionStart === e.target.value.length) e.target.value = m(e.target.value);
       if (o.muda) o.muda(f, e.target);
     });
+    window.Bairros.ligar(f.elements.bai);
     if (!d.open) d.showModal();
     if (o.muda) o.muda(f, null);
     const p = f.querySelector('.corpo input:not([type=radio]):not([type=checkbox]):not([type=file]),.corpo textarea'); if (p && !p.value) p.focus();
@@ -672,11 +674,15 @@
     if (!p.length) return { log: '', num: '', bai: '' };
     return i > 0 ? { log: p.slice(0, i).join(', '), num: p[i], bai: p.slice(i + 1).join(', ') } : { log: p[0], num: '', bai: p.slice(1).join(', ') };
   }
-  const endHtml = v => { const e = endSep(v); return cp('Logradouro', 'log', e.log, { w: 'c4', ph: 'Rua, avenida, comunidade' }) + cp('Número', 'num', e.num, { w: 'c2', ph: '123 ou S/N' }) + cp('Bairro', 'bai', e.bai, { w: 'c6', d: FIM }); };
+  const endHtml = v => { const e = endSep(v); return cp('Logradouro', 'log', e.log, { w: 'c4', ph: 'Rua, avenida, comunidade' }) + cp('Número', 'num', e.num, { w: 'c2', ph: '123 ou S/N' }) + cp('Bairro ou comunidade', 'bai', e.bai, { w: 'c6', ph: 'Escreva e escolha na lista', d: FIM }); };
+  // endereço da ação anterior com o bairro já no nome da lista
+  const endArrumado = v => { const e = endSep(v), b = window.Bairros.doEndereco(e.log, e.bai); return b ? Object.assign(e, { bai: b }) : e; };
   function endLer(f, obrig){
     const l = val(f, 'log'), n = val(f, 'num'), b = val(f, 'bai');
     if (!l && !n && !b && !obrig) return '';
     if (!l) falha('Preencha o logradouro.', 'log'); if (!n) falha('Preencha o número (sem número, escreva S/N).', 'num'); if (!b) falha('Preencha o bairro.', 'bai');
+    const eb = f.elements.bai;   // endereço antigo que ninguém mexeu passa como está; bairro escrito agora tem que sair da lista
+    if ((eb.dataset.exige || b !== eb.defaultValue.trim()) && !window.Bairros.valido(b, eb.dataset.livre)) falha('Escolha o bairro na lista. Se ele não estiver lá, toque em Usar.', 'bai');
     return [l, /^s\s*\/?\s*n\.?$/i.test(n) ? 'S/N' : n, b, FIM].join(', ');
   }
   const prospSel = v => '<label class="cp"><span>Prospectador</span><select name="prosp"><option value="">Sem prospectador</option>' + E.prosp.slice().sort(porNome).map(p => '<option value="' + esc(p.id) + '"' + (p.id === v ? ' selected' : '') + '>' + esc(p.nome) + '</option>').join('') + '</select></label>';
@@ -1196,7 +1202,7 @@
       muda: (g, e) => {
         const d = dig(val(g, 'cpf')); if (d === visto) return; visto = d;
         const l = cpfOk(d) ? (porCpf[d] || []) : []; ant = l.filter(proc).sort((a, b) => ref(b).localeCompare(ref(a)))[0] || null;
-        if (ant && e){ g.elements.nome.value = ant.nome || ''; g.elements.tel.value = mTel(ant.contato); g.elements.prosp.value = ant.responsavelId || ''; g.elements.uc.value = ant.uc || ''; const x = endSep(ant.endereco); ['log', 'num', 'bai'].forEach(k => { g.elements[k].value = x[k]; }); }
+        if (ant && e){ g.elements.nome.value = ant.nome || ''; g.elements.tel.value = mTel(ant.contato); g.elements.prosp.value = ant.responsavelId || ''; g.elements.uc.value = ant.uc || ''; const x = endArrumado(ant.endereco); ['log', 'num', 'bai'].forEach(k => { g.elements[k].value = x[k]; }); }
         g.querySelector('[data-tipo]').innerHTML = ant ? chip('Já é cliente', 'b') + ' RG e CPF já temos. Só precisa da procuração e do talão de luz atualizados.' : d.length === 11 ? (cpfOk(d) ? chip('Cliente novo', 'g') : chip('CPF não existe', 'r')) : '';
         g.querySelector('[data-docs]').innerHTML = quais().map(linha).join('');
       },
@@ -1213,6 +1219,7 @@
         await gravar(id, c); if (ant && ant.naoRenova) await gravar(ant.id, { naoRenova: false, naoRenovaMotivo: '' });
         await carregarUm(id); desenhar(); toast((ant ? 'Nova ação cadastrada · ' : 'Cliente cadastrado · ') + nome + (falta.length ? ' · falta ' + falta.map(docTxt).join(', ') : ' · já foi para o Protocolo'));
       } });
+    f.elements.bai.dataset.exige = '1'; if (r0) f.elements.bai.value = endArrumado(r0.endereco).bai;
     const pintar = () => { f.querySelector('[data-docs]').innerHTML = quais().map(linha).join(''); };
     f.addEventListener('click', async e => {
       const b = e.target.closest('[data-doc]'), a = e.target.closest('[data-aj]');

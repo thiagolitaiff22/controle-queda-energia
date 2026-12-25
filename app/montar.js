@@ -9,5 +9,6 @@ let html = fs.readFileSync(path.join(R, 'campo.html'), 'utf8')
 fs.writeFileSync(path.join(W, 'index.html'), html);
 fs.cpSync(path.join(R, 'img'), path.join(W, 'img'), { recursive: true });   // logo do escritório
 fs.copyFileSync(path.join(R, 'vendor', 'jspdf.umd.min.js'), path.join(W, 'vendor', 'jspdf.umd.min.js'));
+fs.copyFileSync(path.join(R, 'bairros.js'), path.join(W, 'bairros.js'));   // lista de bairros, a mesma do sistema
 const v = (html.match(/var APP_VERSAO = (\d+);/) || [])[1];
 console.log('www montado · versão do app', v);
