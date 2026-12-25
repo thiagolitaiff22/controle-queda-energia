@@ -260,7 +260,7 @@
         abas: [['', 'Todos'], ['periodo', 'Falta período'], ['dados', 'Faltam dados'], ['pasta', 'Falta RG ou CPF na pasta'], ['gerar', 'Falta petição'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar']], some: ['gerando', 'revisar'],
         topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Protocolar'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['pasta', 'olharLote', 'Conferir pastas'], ['gerar', 'gerarLote', 'Gerar petições']] },
       feito: { r: 'Protocolados', de: r => !!proc(r),
-        cols: [col('Processo', 17, proc), col('Protocolado em', 11, r => br(r.protocolo)), { t: 'Período da ação', w: 15, x: r => perTxt(r.periodo), h: r => esc(perTxt(r.periodo)) + seisHtml(r.periodo) }, col('Lista à secretaria', 11, r => br(r.listaEnviadaEm)), cSit('protocolo', 15)],
+        cols: [col('Processo', 20, proc), col('Protocolado em', 11, r => br(r.protocolo)), { t: 'Período da ação', w: 14, x: r => perTxt(r.periodo), h: r => esc(perTxt(r.periodo)) + seisHtml(r.periodo) }, col('Lista à secretaria', 11, r => br(r.listaEnviadaEm)), cSit('protocolo', 15)],
         abas: [['', 'Todos'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']],
         topo: [['listaSec', 'Lista para a secretaria'], ['pauta', 'Lançar pauta', 1]] }
     },
