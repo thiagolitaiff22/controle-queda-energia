@@ -221,11 +221,11 @@
     if (r.formaReceber !== 'dinheiro' && !r.pixChave) return { k: 'pagar', o: 2, t: 'Falta o Pix', c: 'a', ac: 'pix', bt: 'Informar Pix', f: 'Informar o Pix ou dinheiro' };
     return { k: 'pagar', o: 0, t: 'Pagar', c: 'b', ac: 'pagar', bt: 'Pago', pri: 1, f: 'Pagar ' + brl(valorCli(r)) + ' ao cliente' };
   }
-  // desde quando está nesta situação; só aparece quando passa do normal (Cadastro fica sem contagem, a pedido do Thiago)
-  const NORMAL = { dados: 3, periodo: 3, gerar: 3, pronto: 3, parado: 10, espera: 20, lancar: 1, conc: 30, faltou: 10, nao: 10, amb: 30, alv: 10, pagar: 10 };
+  // desde quando está nesta situação; só aparece quando passa do normal (antes de protocolar não há contagem, a pedido do Thiago)
+  const NORMAL = { parado: 10, espera: 20, lancar: 1, conc: 30, faltou: 10, nao: 10, amb: 30, alv: 10, pagar: 10 };
   function parado(r, et){
     if (et === 'cadastro') return 0; const s = sit(r, et); if (s.fim || !(s.k in NORMAL)) return 0;
-    const d = dia({ parado: r.protocolo, espera: r.listaEnviadaEm, amb: r.execucaoEm, alv: r.alvaraEm, dados: r.criadoEm, periodo: r.criadoEm, gerar: r.criadoEm, pronto: r.criadoEm }[s.k] || r.audData || ''); if (!d) return 0;
+    const d = dia({ parado: r.protocolo, espera: r.listaEnviadaEm, amb: r.execucaoEm, alv: r.alvaraEm }[s.k] || r.audData || ''); if (!d) return 0;
     const n = Math.round((new Date(hoje() + 'T12:00') - new Date(d + 'T12:00')) / 864e5); return n > NORMAL[s.k] ? n : 0;
   }
   // próximo passo do card: o da etapa aberta; se ela já terminou, o da outra que corre junto

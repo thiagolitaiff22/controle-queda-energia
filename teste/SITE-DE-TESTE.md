@@ -46,7 +46,7 @@
 
 - Card: "Tirar número" (processo errado), "Corrigir datas da execução" e "Desfazer pagamento" (exige motivo, guardado em `pagamentosDesfeitos`).
 - Audiência adiada sem data nova volta para "Esperando a pauta". O filtro de mês tem "Todos".
-- "há N dias" aparece quando a situação passa do prazo normal (`NORMAL` em `novo.js`).
+- "há N dias" aparece quando a situação passa do prazo normal (`NORMAL` em `novo.js`). Não aparece no Cadastro nem em "Protocolar" (pedidos do Thiago, 24/12).
 - Configurações > "Cadastros descartados" devolve um cadastro para a lista.
 - Cadastro: botão "Filtrar" com lista (Thiago não quis abas expostas) por documento pendente (RG, CPF, procuração, talão). Pendente = "Falta" ou "Conferir"; "Já temos" (renovação) não conta.
 - Topo (24/12, pedido do Thiago): o TÍTULO da etapa fica ao lado da logo; as etapas ficam na linha de baixo, com os botões da etapa à direita na mesma linha.
