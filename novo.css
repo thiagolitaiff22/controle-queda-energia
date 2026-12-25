@@ -217,7 +217,8 @@ textarea:focus,.cp input:focus,.cp select:focus{outline:0;border-color:var(--ink
 
 .ha{display:block;color:var(--a);font-size:.7812rem;font-weight:500;margin:.125rem 0 0 .25rem;line-height:1.2}
 .ha.c{color:var(--i3)}.ha.v{color:var(--g)}
-td .ha.c,td .ha.v{margin-left:0;letter-spacing:-.01em}
+td .pr{white-space:normal}
+td .ha.m,td .ha.c,td .ha.v{margin-left:0;letter-spacing:-.01em}
 .per .mz{flex:none;width:9.5rem}.per .mz .ha{margin:0}
 /* o tamanho acompanha a tela: tudo é medido em rem e a base varia com a largura da janela */
 html{font-size:clamp(13.5px,8.1px + .41vw,19px)}

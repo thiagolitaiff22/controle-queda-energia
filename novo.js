@@ -123,10 +123,12 @@
     return l.filter(x => x.id !== r.id && proc(x) && x.protocolo && !faltou(x)).sort((a, b) => ref(b).localeCompare(ref(a)))[0] || null;
   };
   // período é decisão de uma pessoa ("Definir período"); aqui só vale o que não repete dia já pedido na ação anterior
-  function periodo(r){ const c = cobrou(r), t = String(r.periodo || '').trim(), i = perLer(t).ini; return !i || (c && i <= dia(c.protocolo)) ? '' : t; }
+  // "até a presente data" na petição é o dia em que ela foi protocolada; com aditamento, o dia dele
+  const ateDe = r => dia(r.aditadoEm || r.protocolo) || hoje();
+  function periodo(r){ const c = cobrou(r), t = String(r.periodo || '').trim(), i = perLer(t).ini; return !i || (c && i <= ateDe(c)) ? '' : t; }
   function periodoSug(r){   // sugestão: renovação começa no dia seguinte ao último protocolo; quem faltou repete o período daquela ação
     const an = anterior(r), c = cobrou(r), t = String((an && faltou(an) && an.periodo) || '').trim();
-    return c && !(perLer(t).ini > dia(c.protocolo)) ? perUm(amanha(c.protocolo)) + ' ATÉ A PRESENTE DATA' : t;
+    return c && !(perLer(t).ini > ateDe(c)) ? perUm(amanha(ateDe(c))) + ' ATÉ A PRESENTE DATA' : t;
   }
   const perTxt = t => { const p = perLer(t); return p.ini ? (p.cheio ? mesCurto(p.ini.slice(0, 7)) + '/' + p.ini.slice(0, 4) : br(p.ini)) + (p.fim ? ' a ' + br(p.fim) : ' até hoje') : ''; };
   // o juízo reconhece os R$ 2.000 quando o período inteira 6 meses (Thiago, 24/12): aqui só se conta, nada é gravado
@@ -138,11 +140,12 @@
     return { n, ok, t: (n ? plural(n, 'mês', 'meses') : 'Menos de 1 mês') + (ok || fim ? '' : ' · 6 em ' + br(maisMeses(ini, 6)).replace(/\/20(\d\d)$/, '/$1')) };
   }
   const seisHtml = (t, sug) => { const p = perLer(t), s = seis(p.ini, p.fim); return s ? '<small class="ha ' + (s.ok ? 'v' : 'c') + '"' + (sug ? ' title="Contando de ' + br(p.ini) + ', início sugerido"' : '') + '>' + s.t + '</small>' : ''; };
-  // com processo: audiência marcada conta até o dia dela; audiência que já passou não conta mais
-  const seisProc = r => {
-    const p = perLer(r.periodo), a = dia(r.audData), s = !a ? null : a >= hoje() && !p.fim ? seis(p.ini, a) : '';
-    return s === null ? seisHtml(r.periodo) : s ? '<small class="ha ' + (s.ok ? 'v' : '') + '">' + (s.n ? plural(s.n, 'mês', 'meses') : 'Menos de 1 mês') + ' no dia da audiência' + '</small>' : '';
-  };
+  // já protocolado: o período fecha no dia do protocolo (ou do aditamento). Menos de 6 meses e audiência por vir = precisa aditar (Thiago, 24/12)
+  const perProc = r => { const p = perLer(r.periodo); return p.fim ? perTxt(r.periodo) : perTxt(r.periodo).replace('até hoje', 'a ' + br(ateDe(r))); };
+  const seisProc = r => { const p = perLer(r.periodo); return p.ini ? seis(p.ini, p.fim || ateDe(r)) : null; };
+  const aditar = r => { const s = proc(r) && !r.resultado && !(r.audData && passou(r)) && seisProc(r); return !!s && !s.ok; };
+  const procHtml = r => { const s = seisProc(r); return s ? '<small class="ha ' + (s.ok ? 'v' : aditar(r) ? 'm' : 'c') + '">' + s.t + (aditar(r) ? ' · aditar' : '') + '</small>' : ''; };
+  const cPer = w => ({ t: 'Período da ação', w, x: perProc, h: r => '<span class="pr">' + esc(perProc(r).replace(/\/20(\d\d)/g, '/$1')) + '</span>' + procHtml(r) });
   const deAlvaraes = e => /alvar[aã]es/i.test(String(e || '').normalize('NFC')) || /69\.?475/.test(e || '');
   // renovação: UC e endereço em branco valem os da ação anterior
   const ef = r => { const an = anterior(r), v = k => String(r[k] || '').trim() || String(an && an[k] || '').trim(); return Object.assign({}, r, { uc: v('uc'), endereco: v('endereco') }); };
@@ -260,14 +263,14 @@
         abas: [['', 'Todos'], ['periodo', 'Falta período'], ['dados', 'Faltam dados'], ['pasta', 'Falta RG ou CPF na pasta'], ['gerar', 'Falta petição'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar']], some: ['gerando', 'revisar'],
         topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Protocolar'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['pasta', 'olharLote', 'Conferir pastas'], ['gerar', 'gerarLote', 'Gerar petições']] },
       feito: { r: 'Protocolados', de: r => !!proc(r),
-        cols: [col('Processo', 20, proc), col('Protocolado em', 11, r => br(r.protocolo)), { t: 'Período da ação', w: 14, x: r => perTxt(r.periodo), h: r => esc(perTxt(r.periodo)) + seisHtml(r.periodo) }, col('Lista à secretaria', 11, r => br(r.listaEnviadaEm)), cSit('protocolo', 15)],
-        abas: [['', 'Todos'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']],
+        cols: [col('Processo', 20, proc), col('Protocolado em', 11, r => br(r.protocolo)), cPer(14), col('Lista à secretaria', 11, r => br(r.listaEnviadaEm)), cSit('protocolo', 15)],
+        abas: [['', 'Todos'], ['parado', 'Parados'], ['espera', 'Esperando a pauta'], ['aditar', 'Precisa aditar']],
         topo: [['listaSec', 'Lista para a secretaria'], ['pauta', 'Lançar pauta', 1]] }
     },
       ord: (a, b) => (sit(a, 'protocolo').o || 0) - (sit(b, 'protocolo').o || 0) || String(a.protocolo || '').localeCompare(String(b.protocolo || '')) || porNome(a, b) },
     audiencia: { n: 'Audiência', mes: 1, sub: r => r.cpf,
-      cols: [cTel(13), col('Dia', 9, r => br(r.audData)), col('Hora', 6, r => r.audHora || ''), { t: 'Avisado por', w: 11, x: r => avisado(r) ? MEIO[r.meioAviso] || 'Avisado' : '', h: r => avisado(r) ? chip(MEIO[r.meioAviso] || 'Avisado', 'g') : '' }, simNao('Confirmou', 11, r => r.confirmouEm ? true : avisado(r) && !passou(r) ? false : null, 'Não respondeu', 'a'), Object.assign(cSit('audiencia', 11), { t: 'Resultado' })],
-      abas: [['', 'Todos'], ['marcada', 'Marcadas'], ['lancar', 'Falta lançar'], ['conc', 'Conclusos'], ['faltou', 'Faltaram'], ['proc', 'Procedentes'], ['improc', 'Improcedentes']], some: ['marcada', 'improc'],
+      cols: [cTel(14), col('Dia', 9, r => br(r.audData).replace(/\/20(\d\d)$/, '/$1')), col('Hora', 6, r => r.audHora || ''), { t: 'Avisado por', w: 12, x: r => avisado(r) ? MEIO[r.meioAviso] || 'Avisado' : '', h: r => avisado(r) ? chip(MEIO[r.meioAviso] || 'Avisado', 'g') : '' }, cPer(14), simNao('Confirmou', 10, r => r.confirmouEm ? true : avisado(r) && !passou(r) ? false : null, 'Não respondeu', 'a'), Object.assign(cSit('audiencia', 11), { t: 'Resultado' })],
+      abas: [['', 'Todos'], ['marcada', 'Marcadas'], ['lancar', 'Falta lançar'], ['conc', 'Conclusos'], ['faltou', 'Faltaram'], ['proc', 'Procedentes'], ['improc', 'Improcedentes'], ['aditar', 'Precisa aditar']], some: ['marcada', 'improc', 'aditar'],
       topo: [['convites', 'Convites'], ['avisarLote', 'Avisar clientes', 1]], lote: [['lancar', 'loteProc', 'Marcar todos como procedentes']],
       ord: (a, b) => (sit(a, 'audiencia').fim || 0) - (sit(b, 'audiencia').fim || 0) || String(a.audData + (a.audHora || '')).localeCompare(b.audData + (b.audHora || '')) || porNome(a, b) },
     execucao: { n: 'Execução', mes: 1, sub: r => r.cpf,
@@ -343,7 +346,7 @@
   }
 
   // aba do Cadastro com nome de documento: quem está com ele faltando ou sem conferir
-  const naAba = (r, et, k) => !k || (et === 'cadastro' && DOC[k] ? docCad(r, k) === 'falta' || docCad(r, k) === '?' : sit(r, et).k === k);
+  const naAba = (r, et, k) => !k || (k === 'aditar' ? aditar(r) : et === 'cadastro' && DOC[k] ? docCad(r, k) === 'falta' || docCad(r, k) === '?' : sit(r, et).k === k);
 
   /* ===== filtro: grupos que se combinam (dentro do grupo vale qualquer um marcado) ===== */
   // o mesmo bairro é escrito de vários jeitos; aqui vira um nome só. Sem endereço, vale o da outra ação do cliente
@@ -604,6 +607,7 @@
     ad(r.execucaoEm, 'Execução iniciada'); ad(r.alvaraEm, 'Alvará expedido'); ad(r.recebidoEm, 'Recebido ' + (r.valorRecebido ? brl(r.valorRecebido) : ''));
     if (r.repasse && r.repasse.data) ad(r.repasse.data, 'Pago ' + brl(r.repasse.valor) + (r.repasse.forma === 'dinheiro' ? ' em dinheiro' : ' no Pix'));
     (r.pagamentosDesfeitos || []).forEach(x => ad(x.desfeitoEm, 'Pagamento de ' + brl(x.valor) + ' desfeito: ' + x.motivo));
+    if (r.aditadoEm) ad(r.aditadoEm, 'Aditamento do período');
     if (r.naoRenova) ad(r.naoRenovaEm, 'Não quis renovar' + (r.naoRenovaMotivo ? ': ' + r.naoRenovaMotivo : ''));
     return h.reverse().sort((a, b) => b[0].localeCompare(a[0]));
   }
@@ -625,7 +629,7 @@
       h += '<section><h3>Protocolo</h3>' + li('Período', (periodo(r) ? esc(perTxt(periodo(r))) + seisHtml(periodo(r)) : 'Não definido' + seisHtml(periodoSug(r), 1)), at ? '' : lk('Alterar dados', 'dados', r)) + (at || (!ROBO && sit(r, 'protocolo').ac === 'numero') ? '' : li('Processo', 'Ainda sem número', lk('Protocolar', 'numero', r))) + (petPronta(r) && !at ? li('PDFs', 'Para anexar no PROJUDI', lk('Baixar documentos', 'baixarDocs', r)) : '') + (ROBO && r.robo && (r.robo.log || []).length ? li('Robô', esc(r.robo.log[r.robo.log.length - 1].msg), lk('Ver passos', 'revisar', r)) : '') + '</section>';
     }
     if (proc(r)){
-      h += '<section><h3>Processo</h3>' + li('Número', esc(proc(r)), lk('Copiar', 'copiar', r, '', ' data-v="' + esc(proc(r)) + '"')) + li('Protocolo', esc(br(r.protocolo)) || '–', !r.audData && !r.resultado ? lk('Tirar número', 'tirarNumero', r, 'r') : '') + (perTxt(r.periodo) ? li('Período', esc(perTxt(r.periodo)) + seisProc(r)) : '') +
+      h += '<section><h3>Processo</h3>' + li('Número', esc(proc(r)), lk('Copiar', 'copiar', r, '', ' data-v="' + esc(proc(r)) + '"')) + li('Protocolo', esc(br(r.protocolo)) || '–', !r.audData && !r.resultado ? lk('Tirar número', 'tirarNumero', r, 'r') : '') + (perTxt(r.periodo) ? li('Período', esc(perProc(r)) + procHtml(r), aditar(r) || r.aditadoEm ? lk(r.aditadoEm ? 'Alterar aditamento' : 'Lançar aditamento', 'aditamento', r) : '') : '') +
         li('Audiência', r.audData ? esc(br(r.audData) + (r.audHora ? ', ' + r.audHora : '')) : 'Ainda não marcada', ganhou(r) ? '' : lk(r.audData ? 'Alterar' : 'Lançar', 'pautar', r));
       if (r.audData){
         if (!passou(r) || avisado(r)) h += li('Aviso', avisado(r) ? chip(MEIO[r.meioAviso] || 'Avisado', 'g') : chip('Falta avisar', 'a'), passou(r) ? '' : lk(avisado(r) ? 'Avisar de novo' : 'Avisar', 'avisar', r));
@@ -706,7 +710,7 @@
   const MM = MES.map(m => m.toUpperCase());
   const perUm = (d, cheio) => { const p = d.split('-'); return (cheio ? '' : p[2] + ' DE ') + MM[+p[1] - 1] + ' DE ' + p[0]; };
   function perLer(t){
-    const m = String(t || '').toUpperCase().match(/^(?:(\d{1,2}) DE )?([A-ZÇ]+) DE (\d{4}) ATÉ (?:A PRESENTE DATA|(?:(\d{1,2}) DE )?([A-ZÇ]+) DE (\d{4}))$/), n = x => MM.indexOf(x) + 1;
+    const m = String(t || '').toUpperCase().match(/^(?:(\d{1,2}) (?:DE )?)?([A-ZÇ]+) DE (\d{4}) ATÉ (?:A PRESENTE DATA|(?:(\d{1,2}) DE )?([A-ZÇ]+) DE (\d{4}))\.?$/), n = x => MM.indexOf(x) + 1;
     if (!m || !n(m[2])) return { ini: '', cheio: false, fim: '' };
     return { ini: m[3] + '-' + p2(n(m[2])) + '-' + p2(m[1] || 1), cheio: !m[1], fim: m[6] && n(m[5]) ? m[6] + '-' + p2(n(m[5])) + '-' + p2(m[4] || new Date(+m[6], n(m[5]), 0).getDate()) : '' };
   }
@@ -910,14 +914,14 @@
       if (robo.ocupado(r)) return toast('O robô está com este cliente. Espere terminar.');
       const p = perLer(periodo(r)), an = anterior(r), cb = cobrou(r), de = k => !String(r[k] || '').trim() && an && an[k] ? 'Veio da ação anterior. Confira no talão novo.' : '';
       janela({ g: 1, t: 'Dados da petição', s: r.nome, ok: 'Salvar', extra: url(r.pastaUrl) ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(url(r.pastaUrl)) + '">Ver documentos</a>' : '',
-        c: '<div class="cps">' + cp('Nome', 'nome', r.nome) + cp('CPF', 'cpf', r.cpf, { m: 'cpf' }) + endHtml(r.endereco || (an && an.endereco)) + cp('UC (unidade consumidora)', 'uc', r.uc || (an && an.uc), { w: 'c2', d: de('uc') }) + cp('Sem energia desde', 'ini', p.ini, { w: 'c2', tipo: 'date', d: cb ? 'Depois de ' + br(cb.protocolo) + ', protocolo da ação anterior' : an && faltou(an) ? 'O mesmo período da ação em que ele faltou' : '' }) + cp('Até', 'fim', p.fim, { w: 'c2', tipo: 'date', d: 'Em branco: até a presente data' }) + '</div>' + (de('endereco') ? '<p class="dica">O endereço veio da ação anterior. Confira no talão novo.</p>' : '') + '<label class="ck"><input type="checkbox" name="cheio"' + (p.cheio ? ' checked' : '') + '>Contar o mês inteiro (sem dizer o dia)</label>',
+        c: '<div class="cps">' + cp('Nome', 'nome', r.nome) + cp('CPF', 'cpf', r.cpf, { m: 'cpf' }) + endHtml(r.endereco || (an && an.endereco)) + cp('UC (unidade consumidora)', 'uc', r.uc || (an && an.uc), { w: 'c2', d: de('uc') }) + cp('Sem energia desde', 'ini', p.ini, { w: 'c2', tipo: 'date', d: cb ? 'Depois de ' + br(ateDe(cb)) + ', protocolo da ação anterior' : an && faltou(an) ? 'O mesmo período da ação em que ele faltou' : '' }) + cp('Até', 'fim', p.fim, { w: 'c2', tipo: 'date', d: 'Em branco: até a presente data' }) + '</div>' + (de('endereco') ? '<p class="dica">O endereço veio da ação anterior. Confira no talão novo.</p>' : '') + '<label class="ck"><input type="checkbox" name="cheio"' + (p.cheio ? ' checked' : '') + '>Contar o mês inteiro (sem dizer o dia)</label>',
         fn: async f => {
           const c = { nome: val(f, 'nome').replace(/\s+/g, ' '), cpf: mCpf(val(f, 'cpf')), uc: val(f, 'uc') }, fim = val(f, 'fim'), ch = f.elements.cheio.checked; let ini = val(f, 'ini');
           if (!c.nome) falha('Preencha o nome.', 'nome'); if (!cpfOk(c.cpf)) falha('Este CPF não existe. Confira os números.', 'cpf');
           c.endereco = endLer(f, true); if (!c.uc) falha('Preencha a UC (está no talão de luz).', 'uc'); if (!ini) falha('Informe desde quando ficou sem energia.', 'ini');
           if (ch) ini = ini.slice(0, 8) + '01';
           if (ini > hoje() || (fim && (fim < ini || fim > hoje()))) falha('Confira as datas do período.', 'ini');
-          if (cb && ini <= dia(cb.protocolo)) falha('O início precisa ser depois do protocolo da ação anterior (' + br(cb.protocolo) + ').' + (ch ? ' Desmarque o mês inteiro.' : ''), 'ini');
+          if (cb && ini <= ateDe(cb)) falha('O início precisa ser depois do protocolo da ação anterior (' + br(ateDe(cb)) + ').' + (ch ? ' Desmarque o mês inteiro.' : ''), 'ini');
           c.periodo = perUm(ini, ch) + ' ATÉ ' + (fim ? perUm(fim, ch) : 'A PRESENTE DATA'); delete petErro[r.id];
           await salvar(r, c, 'Dados salvos · ' + c.nome);
         } });
@@ -926,7 +930,7 @@
     periodo: r0 => {
       const l = (r0 ? [r0] : V.linhas).filter(r => !proc(r) && !periodo(r) && !robo.ocupado(r)); if (!l.length) return toast('Todos desta lista já têm período.');
       const lin = r => { const c = cobrou(r), an = anterior(r), s = perLer(periodoSug(r)), u = url(r.pastaUrl), ant = an && perTxt(an.periodo);
-        return '<div class="lin per" data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>' + (renov(r) ? 'Renovação' : 'Cliente novo') + (ant ? ' · última ação: ' + esc(ant.replace('até hoje', 'até ' + br(an.protocolo))) + (faltou(an) ? ', faltou' : '') : '') + (u ? ' · <a target="_blank" rel="noopener" href="' + esc(u) + '">ver documentos</a>' : '') + '</small></div>' +
+        return '<div class="lin per" data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>' + (renov(r) ? 'Renovação' : 'Cliente novo') + (ant ? ' · última ação: ' + esc(ant.replace('até hoje', 'até ' + br(ateDe(an)))) + (faltou(an) ? ', faltou' : '') : '') + (u ? ' · <a target="_blank" rel="noopener" href="' + esc(u) + '">ver documentos</a>' : '') + '</small></div>' +
           (s.ini ? '<button type="button" class="lk" data-usar="' + s.ini + '" title="' + (c ? 'Dia seguinte ao último protocolo' : 'O mesmo início da ação em que ele faltou') + '">usar ' + br(s.ini) + '</button>' : '') +
           '<label>De<input class="d" type="date" aria-label="Início do período de ' + esc(r.nome) + '" max="' + hoje() + '"></label><label>Até<input class="d2" type="date" aria-label="Fim do período de ' + esc(r.nome) + '" max="' + hoje() + '"></label><output class="mz" aria-live="polite">' + seisHtml(periodoSug(r), 1) + '</output></div>'; };
       const f = janela({ g: 1, t: 'Definir período', s: r0 ? r0.nome : plural(l.length, 'cliente', 'clientes') + ' sem período', ok: 'Salvar',
@@ -936,7 +940,7 @@
           g.querySelectorAll('[data-r]').forEach(x => {
             const r = porId[x.dataset.r], i = x.querySelector('.d').value, fim = x.querySelector('.d2').value, cb = cobrou(r), v = ef(r); if (!i){ if (fim) falha(r.nome + ': falta a data de início.'); return; }
             if (i > hoje() || (fim && (fim < i || fim > hoje()))) falha('Confira as datas de ' + r.nome + '.');
-            if (cb && i <= dia(cb.protocolo)) falha(r.nome + ': o início precisa ser depois de ' + br(cb.protocolo) + ', protocolo da ação anterior.');
+            if (cb && i <= ateDe(cb)) falha(r.nome + ': o início precisa ser depois de ' + br(ateDe(cb)) + ', protocolo da ação anterior.');
             c[r.id] = { periodo: perUm(i) + ' ATÉ ' + (fim ? perUm(fim) : 'A PRESENTE DATA') }; if (!ucDuvida(r)) Object.assign(c[r.id], { uc: v.uc, endereco: v.endereco }); s.push(r); delete petErro[r.id];
           });
           if (!s.length) falha('Informe a data de pelo menos um cliente.');
@@ -1074,7 +1078,12 @@
         } });
       f.querySelector('[data-xl]').addEventListener('click', () => { tipo = 'xl'; f.requestSubmit(); });
     },
-    tirarNumero: async r => { if (await confirmar('Tirar o número do processo', 'O processo <b>' + esc(proc(r)) + '</b> sai deste cliente e ele volta para "Prontos para protocolar".', 'Tirar número')) await salvar(r, { processo: '', protocolo: '', listaEnviadaEm: '' }, 'Número retirado · ' + r.nome); },
+    tirarNumero: async r => { if (await confirmar('Tirar o número do processo', 'O processo <b>' + esc(proc(r)) + '</b> sai deste cliente e ele volta para "Prontos para protocolar".', 'Tirar número')) await salvar(r, { processo: '', protocolo: '', listaEnviadaEm: '', aditadoEm: '' }, 'Número retirado · ' + r.nome); },
+    // aditamento feito no processo: o período passa a contar até o dia dele
+    aditamento: r => { const p = perLer(r.periodo), d6 = maisMeses(p.ini, 6);
+      janela({ t: 'Lançar aditamento', s: r.nome, ok: 'Salvar', c: '<div class="cps">' + cp('Aditado em', 'd', r.aditadoEm || hoje(), { w: 'c2', tipo: 'date', x: ' max="' + hoje() + '"' }) + '</div><p class="dica">O período começa em ' + br(p.ini) + ' e completa 6 meses em ' + br(d6) + '.' + (r.audData && r.audData < d6 ? ' A audiência, em ' + br(r.audData) + ', é antes disso.' : '') + (r.aditadoEm ? ' Para tirar o aditamento, apague a data.' : '') + '</p>',
+        fn: async f => { const d = val(f, 'd'); if (!d && !r.aditadoEm) falha('Informe a data do aditamento.', 'd'); if (d && (d > hoje() || d < dia(r.protocolo))) falha('A data precisa ficar entre o protocolo (' + br(r.protocolo) + ') e hoje.', 'd');
+          await salvar(r, { aditadoEm: d }, (d ? 'Aditamento lançado · ' : 'Aditamento retirado · ') + r.nome); } }); },
     pautar: r => janela({ t: r.audData ? 'Alterar audiência' : 'Lançar audiência', s: r.nome, ok: 'Salvar', c: '<div class="cps">' + cp('Dia', 'd', r.audData, { tipo: 'date' }) + cp('Hora', 'h', r.audHora, { tipo: 'time' }) + '</div>' + (r.audData ? '<label class="ck"><input type="checkbox" name="sem">Foi adiada e ainda não tem data nova</label><p class="dica">Se mudar, o cliente volta para "Falta avisar" e o resultado lançado é limpo. Sem data nova, ele volta para "Esperando a pauta".</p>' : ''),
       fn: async f => {
         if (f.elements.sem && f.elements.sem.checked) return salvar(r, Object.assign(pautaCampos('', ''), { listaEnviadaEm: hoje() }), 'Voltou para "Esperando a pauta" · ' + r.nome);
