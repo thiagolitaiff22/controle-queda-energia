@@ -25,6 +25,7 @@
 
 - Documentação ok leva o cliente sozinho do Cadastro para o Protocolo (`conferidos` em `novo.js`). Documento que ninguém conferiu ("Conferir") segura no Cadastro.
 - A petição SÓ é criada com clique ("Gerar petição" na linha ou em lote no filtro "Falta petição"). Nunca sozinha: em 24/12 ela saiu sozinha para 55 clientes no oficial e o Thiago não queria. `petFila` guarda quem foi clicado; o banco nega a reserva das páginas antigas (SQL 47). Se um dado mudar, volta para "Falta petição".
+- Cadastro: na renovação o RG e o CPF aparecem como "Já temos", menos quando `rgCpfSt = 'naoTem'` (já se olhou no Drive e não havia). Aí aparece "Falta" e entra na cobrança do WhatsApp. Não segura o cliente no Cadastro.
 - Período: cada cliente tem o seu, informado por uma pessoa em "Definir período" (uma linha por cliente). A data "usar dd/mm" é só atalho (dia seguinte ao último protocolo). Período que repete dia já pedido não vale e volta para "Falta período".
 - UC e endereço em branco usam os da ação anterior (`ef`). Se o número da casa mudou, pede para conferir a UC.
 - Renovação: o período começa, no mínimo, no dia seguinte ao protocolo da última ação que cobrou um período. Se o cliente FALTOU, aquela ação não conta e o período pode ser pedido de novo.

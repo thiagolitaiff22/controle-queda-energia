@@ -109,6 +109,9 @@
     return r.rgCpfSt !== 'naoTem' && (anterior(r) || {}).pastaId ? 'antiga' : 'falta';
   }
   const faltaPasta = r => ['rg_frente', 'cpf', 'procuracao', 'luz'].filter(k => naPasta(r, k) !== 'ok');
+  // no Cadastro a renovação aproveita o RG e o CPF da ação anterior, menos quando já se olhou e não havia
+  const docCad = (r, k) => r.rgCpfSt === 'naoTem' && doc(r, k) === 'tem' ? naPasta(r, k) : doc(r, k);
+  const aPedir = r => ['rg_frente', 'cpf', 'procuracao', 'luz'].filter(k => docCad(r, k) === 'falta');
   const faltam = r => docsDe(r).filter(k => doc(r, k) === 'falta');
   const conferidos = r => docsDe(r).every(k => { const d = doc(r, k); return d === 'ok' || d === 'tem'; });
 
@@ -229,7 +232,7 @@
   const porNome = (a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt');
   const ET = {
     cadastro: { n: 'Cadastro', sub: r => r.cpf,
-      cols: [cTel(13), col('Tipo', 10, r => renov(r) ? 'Renovação' : 'Novo'), docCol('RG', 9, r => doc(r, 'rg_frente')), docCol('CPF', 9, r => doc(r, 'cpf')), docCol('Procuração', 10, r => doc(r, 'procuracao')), docCol('Talão de luz', 10, r => doc(r, 'luz')), cSit('cadastro', 13)],
+      cols: [cTel(13), col('Tipo', 10, r => renov(r) ? 'Renovação' : 'Novo'), docCol('RG', 9, r => docCad(r, 'rg_frente')), docCol('CPF', 9, r => docCad(r, 'cpf')), docCol('Procuração', 10, r => doc(r, 'procuracao')), docCol('Talão de luz', 10, r => doc(r, 'luz')), cSit('cadastro', 13)],
       abas: [['', 'Todos'], ['rg_frente', 'RG pendente'], ['cpf', 'CPF pendente'], ['procuracao', 'Procuração pendente'], ['luz', 'Talão pendente'], ['conferir', 'Só falta conferir']], topo: [['cobrar', 'Cobrar documentos', 1]],
       ord: (a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')) },
     // duas fases (Thiago, 24/12): "Protocolar" é quem ainda não tem processo; "Protocolados", quem já tem e espera a audiência ser marcada
@@ -323,7 +326,7 @@
   }
 
   // aba do Cadastro com nome de documento: quem está com ele faltando ou sem conferir
-  const naAba = (r, et, k) => !k || (et === 'cadastro' && DOC[k] ? doc(r, k) === 'falta' || doc(r, k) === '?' : sit(r, et).k === k);
+  const naAba = (r, et, k) => !k || (et === 'cadastro' && DOC[k] ? docCad(r, k) === 'falta' || docCad(r, k) === '?' : sit(r, et).k === k);
 
   /* ===== filtro: grupos que se combinam (dentro do grupo vale qualquer um marcado) ===== */
   // o mesmo bairro é escrito de vários jeitos; aqui vira um nome só. Sem endereço, vale o da outra ação do cliente
@@ -582,7 +585,7 @@
     h += '<div class="prox"><div><small>' + (s.fim ? 'Situação' : 'Próximo passo') + '</small><b>' + esc(s.f || (ganhou(r) ? 'Tudo concluído' : s.t)) + '</b></div>' + (s.ac ? '<button type="button" data-ac="' + s.ac + '" data-id="' + esc(r.id) + '">' + s.bt + '</button>' : '') + '</div>';
     if (et === 'cadastro' || (et === 'protocolo' && !proc(r))){
       const ds = ['rg_frente', 'cpf', 'procuracao', 'luz'];
-      h += '<section><h3>Documentos</h3>' + ds.map(k => li(DOC[k], chip(...DS[(et === 'protocolo' ? naPasta : doc)(r, k)]), (et === 'protocolo' && naPasta(r, k) === 'falta') || doc(r, k) === 'falta' || doc(r, k) === '?' ? lk('Anexar', 'arquivo', r, '', ' data-k="' + k + '"') : lkUrl('Ver', (naPasta(r, k) === 'antiga' && anterior(r) || r).pastaUrl))).join('') + (petPronta(r) || proc(r) && r.peticaoUrl ? li('Petição', chip('Pronta', 'g'), lkUrl('Abrir', r.peticaoUrl)) : '') + (et === 'cadastro' && faltam(r).length && temTel(r) ? li('Cobrança', r.cobradoEm ? 'Cobrado em ' + br(r.cobradoEm) : 'Ainda não cobrado', lk('Cobrar no WhatsApp', 'cobrar', r)) : '') + '</section>';
+      h += '<section><h3>Documentos</h3>' + ds.map(k => li(DOC[k], chip(...DS[(et === 'protocolo' ? naPasta : docCad)(r, k)]), (et === 'protocolo' && naPasta(r, k) === 'falta') || docCad(r, k) === 'falta' || doc(r, k) === '?' ? lk('Anexar', 'arquivo', r, '', ' data-k="' + k + '"') : lkUrl('Ver', (naPasta(r, k) === 'antiga' && anterior(r) || r).pastaUrl))).join('') + (petPronta(r) || proc(r) && r.peticaoUrl ? li('Petição', chip('Pronta', 'g'), lkUrl('Abrir', r.peticaoUrl)) : '') + (et === 'cadastro' && faltam(r).length && temTel(r) ? li('Cobrança', r.cobradoEm ? 'Cobrado em ' + br(r.cobradoEm) : 'Ainda não cobrado', lk('Cobrar no WhatsApp', 'cobrar', r)) : '') + '</section>';
     }
     if (!proc(r) && em(r, 'protocolo')){
       const at = robo.ocupado(r);
@@ -789,7 +792,7 @@
   }
   const COBRA = 'Olá, {nome}! Aqui é do escritório do Dr. Thiago Litaiff.\n\nPara darmos andamento na sua ação contra a Âmbar Energia, ainda falta:\n{documentos}\n\nVocê pode responder por aqui. Assim que recebermos, damos entrada no processo.';
   const PEDE = { rg_frente: 'Foto do RG (frente e verso)', cpf: 'Foto do CPF', procuracao: 'Procuração assinada', luz: 'Talão de luz mais recente' };
-  const msgCobra = r => (E.cfg.waCobra || COBRA).split('{nome}').join(String(r.nome || '').trim().split(/\s+/)[0]).split('{documentos}').join(faltam(r).map(k => '• *' + PEDE[k] + '*').join('\n'));
+  const msgCobra = r => (E.cfg.waCobra || COBRA).split('{nome}').join(String(r.nome || '').trim().split(/\s+/)[0]).split('{documentos}').join(aPedir(r).map(k => '• *' + PEDE[k] + '*').join('\n'));
   // lista de clientes para abrir a conversa e marcar um por um: o = { t, s, msg(r), dica, sub(r), campos, feito }
   function listaWa(o, l){
     const f = janela({ g: 1, t: o.t, s: o.s, c: '<p class="msg">' + esc(o.msg(l[0])) + '</p><p class="dica">' + o.dica + '</p><div class="lista">' + l.map(r => '<div data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>' + esc(mTel(r.contato) + ' · ' + o.sub(r)) + '</small></div><button type="button" class="btn" data-w="abrir">Abrir conversa</button><button type="button" class="btn pri" data-w="ok">' + o.feito + '</button></div>').join('') + '</div>' });
@@ -831,13 +834,13 @@
       if (!l.length) return toast('Ninguém com documento faltando nesta lista.');
       if (!c.length) return toast(r ? 'Este cliente está sem número. Peça ao prospectador.' : 'Os ' + sem + ' que faltam documento estão sem número.');
       listaWa({ t: 'Cobrar documentos', s: plural(c.length, 'cliente com documento faltando', 'clientes com documento faltando') + (sem ? ' · ' + sem + ' sem número' : ''), msg: msgCobra, feito: 'Cobrado', campos: () => ({ cobradoEm: hoje() }),
-        dica: 'Abra a conversa, envie e marque como cobrado. A mensagem já vai com o nome e o que falta de cada um.', sub: x => 'Falta ' + faltam(x).map(docTxt).join(', ') + (x.cobradoEm ? ' · cobrado em ' + br(x.cobradoEm) : '') }, c);
+        dica: 'Abra a conversa, envie e marque como cobrado. A mensagem já vai com o nome e o que falta de cada um.', sub: x => 'Falta ' + aPedir(x).map(docTxt).join(', ') + (x.cobradoEm ? ' · cobrado em ' + br(x.cobradoEm) : '') }, c);
     },
     adicionar: () => formCliente(null), nova: r => formCliente(r), renovar: r => formCliente(r),
     arquivo: (r, b) => { const k = b.dataset.k, antes = em(r, 'cadastro'); pegar(k, async l => { toast('Enviando ' + docTxt(k) + '…'); try { await anexar(r, k, l); toast(antes && em(porId[r.id], 'protocolo') ? 'Documentos completos · ' + r.nome + ' foi para o Protocolo' : DOC[k] + ': anexado na pasta de ' + r.nome + '.'); } catch(e){ toast(e.message); } }); },
     anexarNova: r => A.anexar(novaAcao(r)),
     anexar: r => {
-      const corpo = () => (em(r, 'protocolo') && !proc(r) ? ['rg_frente', 'cpf', 'procuracao', 'luz'] : docsDe(r)).map(k => '<div><div class="nm">' + DOC[k] + '</div>' + chip(...DS[naPasta(r, k) === 'antiga' && !em(r, 'protocolo') ? 'tem' : naPasta(r, k)]) + '<button type="button" class="btn" data-doc="' + k + '">' + (doc(r, k) === 'ok' ? 'Trocar' : 'Anexar') + '</button></div>').join('');
+      const corpo = () => ((em(r, 'protocolo') && !proc(r)) || r.rgCpfSt === 'naoTem' ? ['rg_frente', 'cpf', 'procuracao', 'luz'] : docsDe(r)).map(k => '<div><div class="nm">' + DOC[k] + '</div>' + chip(...DS[naPasta(r, k) === 'antiga' && !em(r, 'protocolo') ? 'tem' : naPasta(r, k)]) + '<button type="button" class="btn" data-doc="' + k + '">' + (doc(r, k) === 'ok' ? 'Trocar' : 'Anexar') + '</button></div>').join('');
       const f = janela({ t: 'Anexar documentos', s: r.nome, c: '<div class="lista">' + corpo() + '</div><p class="dica">Foto ou PDF. Pode escolher mais de um arquivo.</p>' });
       f.addEventListener('click', e => { const b = e.target.closest('[data-doc]'); if (!b) return; const k = b.dataset.doc; f.querySelector('.erro').textContent = ''; pegar(k, async l => {
         const er = f.querySelector('.erro'); er.textContent = ''; b.disabled = true; b.textContent = 'Enviando…';
