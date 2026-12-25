@@ -37,7 +37,7 @@
 - Publicação (Thiago, 24/12): primeiro só no branch `teste`; no `main` só depois do ok dele.
 - UC e endereço em branco usam os da ação anterior (`ef`). Se o número da casa mudou, pede para conferir a UC.
 - Renovação: o período começa, no mínimo, no dia seguinte ao protocolo da última ação que cobrou um período. Se o cliente FALTOU, aquela ação não conta e o período pode ser pedido de novo.
-- 24/12: o robô está DESLIGADO (`ROBO = false` em `novo.js`) até resolver o acesso ao PROJUDI. O protocolo é feito à mão e o número é lançado um a um (card do cliente) ou em "Lançar números", que lista todos a protocolar, com ou sem petição pronta. A coluna da lista abre a PASTA do cliente, não a petição. Os itens abaixo valem para quando ele for ligado.
+- 24/12: o robô está DESLIGADO (`ROBO = false` em `novo.js`) até resolver o acesso ao PROJUDI. O protocolo é feito à mão e o número é lançado um a um (card do cliente) ou no botão "Protocolar" do topo (era "Lançar números"; nome pedido pelo Thiago, porque é ali que o robô vai entrar), que lista todos a protocolar, com ou sem petição pronta. A coluna da lista abre a PASTA do cliente, não a petição. Os itens abaixo valem para quando ele for ligado.
 - Protocolar é sempre com clique ("Protocolar em massa" ou "Protocolar" na linha). O robô (`novo-robo.js`) usa as mesmas mensagens da extensão (`extensao-projudi/protocolo.js`).
 - No teste, a aba do PROJUDI é `teste/projudi-simulado.html`. Ela tem um botão para simular um problema. `?rapido=1` acelera a simulação.
 - Antes de usar de verdade: ensaio no PROJUDI (a extensão só preenche a primeira tela), `google/campo.gs` publicado (o pacote de PDFs aceita os nomes das pastas e busca RG/CPF na pasta da ação anterior).

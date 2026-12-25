@@ -194,7 +194,7 @@
         if (fp.length) return Object.assign({ k: 'pasta', o: 5, t: 'Falta ' + fp.map(k => DOC[k]).join(' e '), c: 'a' }, nao ? { ac: 'anexarPasta', bt: 'Anexar', f: 'Anexar ' + fp.map(docTxt).join(' e ') } : { ac: 'olharPasta', bt: 'Conferir', f: 'Ver se ' + fp.map(docTxt).join(' e ') + ' já está na pasta do cliente' });
         if (f.length === 1 && f[0] === 'período') return { k: 'periodo', o: 3, t: 'Falta período', c: 'a', ac: 'periodo', bt: 'Definir', f: 'Definir o período para gerar a petição' };
         if (f.length) return { k: 'dados', o: 4, t: (f[0] === 'conferir a UC' ? 'Conferir UC' : 'Falta ' + f[0]) + (f.length > 1 ? ' +' + (f.length - 1) : ''), c: 'a', ac: 'dados', bt: 'Completar', f: 'Completar: ' + f.join(', ') };
-        if (petPronta(r)) return { k: 'pronto', o: 2, t: 'Pronto', c: 'g', ac: ROBO ? 'protocolar' : 'numero', bt: ROBO ? 'Protocolar' : 'Lançar número', pri: 1, f: ROBO ? 'Protocolar' : 'Protocolar no PROJUDI e lançar o número' };
+        if (petPronta(r)) return { k: 'pronto', o: 2, t: 'Pronto', c: 'g', ac: ROBO ? 'protocolar' : 'numero', bt: 'Protocolar', pri: 1, f: ROBO ? 'Protocolar' : 'Protocolar no PROJUDI e lançar o número' };
         return petErro[r.id] === chavePet(r) && !petFila.has(r.id) ? { k: 'dados', o: 3, t: 'Petição não saiu', c: 'r', ac: 'tentarPet', bt: 'Tentar de novo', f: 'Gerar a petição de novo' } : petFila.has(r.id) ? { k: 'gerando', o: 2, t: 'Criando petição', c: 'n', f: 'A petição está sendo criada' } : { k: 'gerar', o: 2, t: 'Falta petição', c: 'a', ac: 'gerarPet', bt: 'Gerar petição', pri: 1, f: 'Gerar a petição inicial' };
       }
       return r.listaEnviadaEm ? { k: 'espera', t: 'Esperando a pauta', c: 'b', ac: 'pautar', bt: 'Lançar pauta', f: 'Esperar a secretaria marcar a audiência' } : { k: 'parado', t: 'Parado', c: 'n', ac: 'pautar', bt: 'Lançar pauta', f: 'Mandar na lista para a secretaria' };
@@ -258,7 +258,7 @@
         cols: [docCol('RG', 9, r => naPasta(r, 'rg_frente')), docCol('CPF', 9, r => naPasta(r, 'cpf')), docCol('Procuração', 8, r => naPasta(r, 'procuracao')), docCol('Talão de luz', 8, r => naPasta(r, 'luz')), docCol('Petição', 7, r => petPronta(r) ? 'ok' : 'falta'),
           { t: 'Período', w: 14, x: r => perTxt(periodo(r)), h: r => periodo(r) ? esc(perTxt(periodo(r)).replace(/\/20(\d\d)/g, '/$1')) + seisHtml(periodo(r)) : chip('Definir', 'a') + seisHtml(periodoSug(r), 1) }, cSit('protocolo', 13)],
         abas: [['', 'Todos'], ['periodo', 'Falta período'], ['dados', 'Faltam dados'], ['pasta', 'Falta RG ou CPF na pasta'], ['gerar', 'Falta petição'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar']], some: ['gerando', 'revisar'],
-        topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Lançar números'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['pasta', 'olharLote', 'Conferir pastas'], ['gerar', 'gerarLote', 'Gerar petições']] },
+        topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Protocolar'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['pasta', 'olharLote', 'Conferir pastas'], ['gerar', 'gerarLote', 'Gerar petições']] },
       feito: { r: 'Protocolados', de: r => !!proc(r),
         cols: [col('Tipo', 9, r => renov(r) ? 'Renovação' : 'Novo'), col('Protocolado em', 12, r => br(r.protocolo)), { t: 'Período da ação', w: 19, x: r => perTxt(r.periodo), h: r => esc(perTxt(r.periodo)) + seisHtml(r.periodo) }, col('Lista à secretaria', 13, r => br(r.listaEnviadaEm)), cSit('protocolo', 15)],
         abas: [['', 'Todos'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']],
@@ -622,7 +622,7 @@
     }
     if (!proc(r) && em(r, 'protocolo')){
       const at = robo.ocupado(r);
-      h += '<section><h3>Protocolo</h3>' + li('Período', (proc(r) ? (perTxt(r.periodo) ? esc(perTxt(r.periodo)) + seisProc(r) : 'Não definido') : periodo(r) ? esc(perTxt(periodo(r))) + seisHtml(periodo(r)) : 'Não definido' + seisHtml(periodoSug(r), 1)), at ? '' : lk('Alterar dados', 'dados', r)) + (at || (!ROBO && sit(r, 'protocolo').ac === 'numero') ? '' : li('Já protocolou?', '', lk('Lançar número', 'numero', r))) + (petPronta(r) && !at ? li('PDFs', 'Para anexar no PROJUDI', lk('Baixar documentos', 'baixarDocs', r)) : '') + (ROBO && r.robo && (r.robo.log || []).length ? li('Robô', esc(r.robo.log[r.robo.log.length - 1].msg), lk('Ver passos', 'revisar', r)) : '') + '</section>';
+      h += '<section><h3>Protocolo</h3>' + li('Período', (proc(r) ? (perTxt(r.periodo) ? esc(perTxt(r.periodo)) + seisProc(r) : 'Não definido') : periodo(r) ? esc(perTxt(periodo(r))) + seisHtml(periodo(r)) : 'Não definido' + seisHtml(periodoSug(r), 1)), at ? '' : lk('Alterar dados', 'dados', r)) + (at || (!ROBO && sit(r, 'protocolo').ac === 'numero') ? '' : li('Processo', 'Ainda sem número', lk('Protocolar', 'numero', r))) + (petPronta(r) && !at ? li('PDFs', 'Para anexar no PROJUDI', lk('Baixar documentos', 'baixarDocs', r)) : '') + (ROBO && r.robo && (r.robo.log || []).length ? li('Robô', esc(r.robo.log[r.robo.log.length - 1].msg), lk('Ver passos', 'revisar', r)) : '') + '</section>';
     }
     if (proc(r)){
       h += '<section><h3>Processo</h3>' + li('Número', esc(proc(r)), lk('Copiar', 'copiar', r, '', ' data-v="' + esc(proc(r)) + '"')) + li('Protocolo', esc(br(r.protocolo)) || '–', !r.audData && !r.resultado ? lk('Tirar número', 'tirarNumero', r, 'r') : '') +
@@ -1023,7 +1023,7 @@
         if (!er) throw new Error(m); er.textContent = m;
       } finally { b.disabled = false; }
     },
-    numero: r => janela({ t: 'Lançar número do processo', s: r.nome, ok: 'Salvar', extra: (petPronta(r) ? '<button type="button" class="btn" data-ac="baixarDocs" data-id="' + esc(r.id) + '">Baixar documentos</button>' : '') + (url(r.peticaoUrl) ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(url(r.peticaoUrl)) + '">Abrir petição</a>' : ''),
+    numero: r => janela({ t: 'Protocolar', s: r.nome, ok: 'Salvar', extra: (petPronta(r) ? '<button type="button" class="btn" data-ac="baixarDocs" data-id="' + esc(r.id) + '">Baixar documentos</button>' : '') + (url(r.peticaoUrl) ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(url(r.peticaoUrl)) + '">Abrir petição</a>' : ''),
       c: '<div class="cps">' + cp('Número do processo', 'proc', '', { w: 'c4', m: 'processo', ph: '0000000-00.2026.8.04.0000' }) + cp('Protocolado em', 'data', hoje(), { w: 'c2', tipo: 'date', x: ' max="' + hoje() + '"' }) + '</div>',
       fn: async f => {
         const n = mProc(val(f, 'proc')), d = val(f, 'data'); livre(n, r); if (!d || d > hoje()) falha('Informe a data do protocolo.', 'data');
@@ -1033,7 +1033,7 @@
     numerosLote: () => {
       const l = lista('protocolo').filter(r => !proc(r)).sort((a, b) => petPronta(b) - petPronta(a) || porNome(a, b)); if (!l.length) return toast('Nenhum cliente para protocolar.');
       const RE = /\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}/;
-      janela({ g: 1, t: 'Lançar números', s: plural(l.length, 'cliente a protocolar', 'clientes a protocolar'), ok: 'Salvar números',
+      janela({ g: 1, t: 'Protocolar', s: plural(l.length, 'cliente a protocolar', 'clientes a protocolar'), ok: 'Salvar números',
         c: '<div class="cps">' + cp('Protocolado em', 'data', hoje(), { w: 'c2', tipo: 'date', x: ' max="' + hoje() + '"' }) + '<label class="cp c4"><span>Cole aqui a lista, se tiver</span><textarea name="cola" placeholder="Uma linha por cliente: CPF ou nome completo e o número do processo"></textarea><small data-lido></small></label></div><input type="search" name="acha" class="acha" autocomplete="off" aria-label="Buscar cliente" placeholder="Buscar por nome ou CPF"><div class="lista">' +
           l.map(r => '<div class="lin" data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>' + esc(r.cpf) + [['petição', r.peticaoUrl], ['pasta', r.pastaUrl]].filter(x => url(x[1])).map(x => ' · <a target="_blank" rel="noopener" href="' + esc(url(x[1])) + '">' + x[0] + '</a>').join('') + '</small></div><input class="n" data-m="processo" inputmode="numeric" autocomplete="off" aria-label="Número do processo de ' + esc(r.nome) + '" placeholder="Número do processo"></div>').join('') + '</div><p class="dica">Só muda quem estiver com o número preenchido.</p>',
         muda: (f, e) => {
