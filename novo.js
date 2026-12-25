@@ -418,7 +418,7 @@
   /* ===== desenho ===== */
   function linha(r, d, s){
     const p = String(r.nome || '?').trim().split(/\s+/);
-    return '<tr data-id="' + esc(r.id) + '"><th scope="row"><button type="button" class="cli" data-ac="abrir" title="' + esc(r.nome) + '"><i aria-hidden="true">' + esc(p[0][0] + (p.length > 1 ? p[p.length - 1][0] : '')) + '</i><span><b' + (curu(r) ? ' class="curu"' : '') + '>' + esc(r.nome) + '</b><small>' + esc(d.sub(r) || 'Sem CPF') + '</small></span></button></th>' +
+    return '<tr data-id="' + esc(r.id) + '"><th scope="row"><button type="button" class="cli" data-ac="abrir" title="' + esc(r.nome) + '"><i aria-hidden="true">' + (fotoDe(r) ? '<img alt="" src="' + esc(fotoDe(r)) + '">' : esc(p[0][0] + (p.length > 1 ? p[p.length - 1][0] : ''))) + '</i><span><b' + (curu(r) ? ' class="curu"' : '') + '>' + esc(r.nome) + '</b><small>' + esc(d.sub(r) || 'Sem CPF') + '</small></span></button></th>' +
       d.cols.map(c => { const x = c.h ? c.h(r) : esc(c.x(r)); return '<td' + (c.sit ? ' class="sit"' : c.h ? '' : ' title="' + x + '"') + '>' + (x || '<span class="nada">–</span>') + '</td>'; }).join('') +
       '<td><button type="button" class="btn' + (s.pri ? ' pri' : '') + '" data-ac="' + (s.ac || 'abrir') + '">' + (s.bt || 'Ver') + '</button>' + btPasta(r, d === TODOS) + '</td></tr>';
   }
@@ -488,6 +488,7 @@
     $('tela').innerHTML = v.auds && !v.mes ? audienciasHtml(v) : h + '</section>' + (dentro ? '</div>' : '');
     if (x && document.querySelector('.rolar')) document.querySelector('.rolar').scrollLeft = x;
     pintarCard();
+    if (v.linhas && !(v.auds && !v.mes)) buscarFotos(v.linhas.slice(0, E.max));
   }
   let V = null;
   const fecharFiltro = () => { const f = document.querySelector('.filtro[open]'); if (f) f.open = false; return !!f; };
@@ -532,18 +533,32 @@
 
   /* ===== card lateral ===== */
   const X = '<button type="button" class="x" data-ac="fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>';
+  // fotos: só as dos clientes que estão na tela, já recortadas no rosto; ficam na memória até fechar a página
   const fotos = {};
+  const fotoDe = r => mesmos(r).map(x => fotos[x.id]).filter(Boolean)[0] || '';
+  async function buscarFotos(l){
+    const ids = []; l.forEach(r => { if (fotoDe(r)) return; const x = ordAcoes(r).filter(y => y.temFoto && !(y.id in fotos))[0]; if (x && ids.indexOf(x.id) < 0) ids.push(x.id); });
+    ids.forEach(id => { fotos[id] = ''; });
+    for (let i = 0; i < ids.length; i += 30){
+      const p = ids.slice(i, i + 30), q = await SB.from('clientes').select('id,foto:data->>fotoCliente').in('id', p);
+      if (q.error){ p.forEach(id => { delete fotos[id]; }); continue; }
+      for (const y of q.data || []){
+        if (!/^data:image\/(jpeg|png);base64,/.test(y.foto || '')) continue;
+        try { fotos[y.id] = (await window.NovoRosto(y.foto)).u; } catch(e){ fotos[y.id] = y.foto; }
+        const c = porId[y.id]; if (!c) continue;
+        mesmos(c).forEach(m => document.querySelectorAll('#tela tr[data-id="' + CSS.escape(m.id) + '"] .cli>i').forEach(e => { e.innerHTML = '<img alt="" src="' + esc(fotos[y.id]) + '">'; }));
+        if (E.card && mesmos(c).some(m => m.id === E.card)) pintarCard();
+        await new Promise(ok => setTimeout(ok));
+      }
+    }
+  }
   let focoAntes = null;
   function abrirCard(id){
     const r = porId[id]; if (!r) return;
     if (!E.card) focoAntes = id;
     E.card = r.id; E.ctx = V && ET[V.et] ? V.et : '';
     pintarCard(true); $('card').scrollTop = 0; $('card').focus({ preventScroll: true });
-    mesmos(r).filter(x => x.temFoto && !(x.id in fotos)).forEach(async x => {
-      fotos[x.id] = '';
-      const q = await SB.from('clientes').select('foto:data->>fotoCliente').eq('id', x.id).maybeSingle();
-      const f = q.data && q.data.foto; if (/^data:image\/(jpeg|png);base64,/.test(f || '')){ fotos[x.id] = f; pintarCard(); }
-    });
+    buscarFotos([r]);
   }
   function fecharCard(){
     guardarObs(); E.card = null; $('card').hidden = $('veu').hidden = true;
@@ -581,7 +596,7 @@
     const c = $('card'); if (!E.card) return;
     const r = porId[E.card]; if (!r){ E.card = null; c.hidden = $('veu').hidden = true; return; }
     if (!novo && document.activeElement === $('obs')) return;   // não apaga o que está sendo digitado
-    const ac = ordAcoes(r), f = mesmos(r).map(x => fotos[x.id]).filter(Boolean)[0], s = proximo(r), et = etapaDe(r), pasta = url(r.pastaUrl);
+    const ac = ordAcoes(r), f = fotoDe(r), s = proximo(r), et = etapaDe(r), pasta = url(r.pastaUrl);
     let h = '<div class="cc"><div class="foto">' + (f ? '<img alt="Foto do cliente" src="' + f + '">' : '<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="31" r="15"/><path d="M10 84c0-22 13-33 30-33s30 11 30 33z"/></svg>') + '</div><div><h2' + (curu(r) ? ' class="curu"' : '') + '>' + esc(r.nome) + '</h2><p>' + esc(r.cpf || 'Sem CPF') + ' · ' + (temTel(r) ? esc(mTel(r.contato)) : 'Sem número') + '</p></div>' + X + '</div>';
     h += '<div class="linha-b">' + (temTel(r) ? '<button type="button" class="btn" data-ac="conversar" data-id="' + esc(r.id) + '">WhatsApp</button>' : '') + (pasta ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(pasta) + '">Pasta no Drive</a>' : '') + '<button type="button" class="btn" data-ac="editar" data-id="' + esc(r.id) + '">Editar</button></div>';
     h += '<nav class="acoes" aria-label="Ações do cliente">' + ac.map((x, i) => { const p = proximo(x); return '<button type="button" data-ac="trocar" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === r.id) + '">' + (ac.length - i) + 'ª ação' + chip(ET[etapaDe(x)].n, p.fim ? 'g' : p.c) + '</button>'; }).join('') + '</nav>' + trilha(r);

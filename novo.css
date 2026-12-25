@@ -95,6 +95,7 @@ table.t{width:100%;min-width:64rem;border-collapse:separate;border-spacing:0;tab
 .t .btn{vertical-align:middle}.pst{margin-left:.375rem;padding:0 .6875rem;color:var(--i2)}.pst svg{width:1rem;height:1rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .cli{display:flex;align-items:center;gap:0.6875rem;width:100%;border:0;background:none;padding:0;text-align:left}
 .cli>i{flex:none;width:2.125rem;height:2.125rem;border-radius:50%;display:grid;place-items:center;font-size:0.75rem;font-weight:600;font-style:normal;background:var(--sf);color:var(--i2)}
+.cli>i img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .cli>span{min-width:0}
 .cli b{display:block;font-weight:600;font-size:0.9062rem;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
 .cli small{display:block;font-size:0.7812rem;color:var(--i3);margin-top:1px}

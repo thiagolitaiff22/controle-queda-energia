@@ -21,6 +21,8 @@
 
 - Toda lista de clientes tem o botão "Pasta" no canto direito da linha (Thiago, 24/12; `btPasta` em `novo.js`). Ação sem pasta ligada abre a de outra ação do mesmo CPF; sem nenhuma, o botão fica apagado.
 
+- Foto do cliente no círculo da lista e no card, recortada no rosto (Thiago, 24/12): `novo-rosto.js` acha o rosto no navegador (`vendor/pico.js` + `vendor/rosto.bin`, MIT). `buscarFotos` só busca as fotos das linhas na tela. Sem foto, ficam as iniciais.
+
 ## Protocolo no sistema novo
 
 - Duas fases (Thiago, 24/12): "Protocolar" (`#protocolo`, sem número de processo) e "Protocolados" (`#protocolados`, com processo e sem audiência marcada). Ficam em `ET.protocolo.fases`; cada uma tem colunas, botões e filtro próprios. Quando a audiência é marcada, o cliente vai para Audiência.
