@@ -1,4 +1,4 @@
-/* Convites de audiência em PDF: mesmo desenho do sistema atual (copiado do index.html). */
+/* Convites de audiência em PDF: mesmo desenho do sistema antigo, com a foto do cliente ao lado do nome (quem não tem foto fica sem ela). */
 window.NovoConvites = (function(){
   function fmtDate(s){ var p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
   /* ---------- PDF: hearing invitations, 8 per A4 page (2 x 4), card design with dashed cut guides ---------- */
@@ -10,7 +10,7 @@ window.NovoConvites = (function(){
   function horaConvite(hr){ var p = hr.split(':'), m = (+p[0]) * 60 + (+p[1] || 0) - CONVITE_ANTECEDENCIA_MIN; if (m < 0) m += 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
   function pdfHora(hr){ if (!hr) return 'a confirmar'; var p = horaConvite(hr).split(':'); return (+p[0]) + 'h' + (p[1] !== '00' ? p[1] : ''); }
 
-  function buildConvitesPdf(JsPDF, clientes, cfg){
+  function buildConvitesPdf(JsPDF, clientes, cfg, fotos){
     var doc = new JsPDF({ unit: 'mm', format: 'a4' });
     var COLS = 2, ROWS = 4, W = 210 / COLS, H = 297 / ROWS;   // cut grid
     var INSET = 1.8, R = 2.4, PT = 0.3528;
@@ -57,8 +57,10 @@ window.NovoConvites = (function(){
       doc.text('CONVITE PARA AUDIÊNCIA DA AMBAR ENERGIA', ix + iw / 2, iy + 4.85, { align: 'center' }); doc.setCharSpace(0);
 
       // measure
-      var nomeSize = shrink(r.nome, 'bold', 12.5, tw, 9.5);
-      var end = fit(r.endereco || 'Endereço não informado', 'normal', 8.3, tw, 2);
+      var foto = fotos && fotos[r.id], FT = foto ? 15.5 : 0, nx = tx + (foto ? FT + 3 : 0), nw = tw - (nx - tx);
+      var nomeSize = foto ? 11.5 : shrink(r.nome, 'bold', 12.5, tw, 9.5);
+      var nome = foto ? fit(r.nome, 'bold', nomeSize, nw, 2) : [r.nome], nomeH = nomeSize * PT * (1 + (nome.length - 1) * 1.15);
+      var end = fit(r.endereco || 'Endereço não informado', 'normal', 8.3, nw, 2), textoH = nomeH + 1.8 + end.length * 8.3 * PT * 1.3;
       var data = pdfDataLonga(r.audData), hx = ix + iw - pad - 19;
       var dataSize = shrink(data, 'bold', 12.5, hx - tx - 6, 10);
       var localR = r.online ? 'Audiência online, por videochamada' : cfg.local;
@@ -66,7 +68,7 @@ window.NovoConvites = (function(){
       var ori = cfg.orientacao ? fit(cfg.orientacao, 'bold', 7.6, tw - 9.5, 2) : [];
       var rod = [cfg.escritorio, cfg.telefone].filter(Boolean).join('  ·  ');
       var blocks = [
-        { k: 'nome', h: nomeSize * PT + 1.8 + end.length * 8.3 * PT * 1.3 },
+        { k: 'nome', h: Math.max(FT, textoH) },
         { k: 'data', h: 12.8 },
         { k: 'local', h: 2.3 + 1.4 + locSize * PT },
         { k: 'ori', h: ori.length ? 2.4 + ori.length * 7.6 * PT * 1.3 + 0.6 : 0 }
@@ -79,9 +81,11 @@ window.NovoConvites = (function(){
       blocks.forEach(function(b){
         var t = cy;
         if (b.k === 'nome'){
-          doc.setFont('helvetica', 'bold'); doc.setFontSize(nomeSize); ink(C.ink); doc.text(r.nome, tx, t + nomeSize * PT * 0.82);
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(nomeSize); ink(C.ink);
+          var nt = t + (b.h - textoH) / 2; doc.text(nome, nx, nt + nomeSize * PT * 0.82, { lineHeightFactor: 1.15 });
           doc.setFont('helvetica', 'normal'); doc.setFontSize(8.3); ink(C.sub);
-          doc.text(end, tx, t + nomeSize * PT + 1.8 + 8.3 * PT * 0.82, { lineHeightFactor: 1.3 });
+          doc.text(end, nx, nt + nomeH + 1.8 + 8.3 * PT * 0.82, { lineHeightFactor: 1.3 });
+          if (foto){ doc.addImage(foto, 'JPEG', tx, t, FT, FT, undefined, 'FAST'); draw(C.line); doc.setLineWidth(0.3); doc.rect(tx, t, FT, FT); }
         } else if (b.k === 'data'){
           fill(C.tealSoft); doc.roundedRect(ix + pad - 2, t, tw + 4, b.h, 2, 2, 'F');
           draw([190, 208, 216]); doc.setLineWidth(0.3); doc.line(hx - 3.5, t + 2.2, hx - 3.5, t + b.h - 2.2);

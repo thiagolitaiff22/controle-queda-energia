@@ -73,3 +73,9 @@
 - `bairroTxt` junta as formas de escrever o mesmo bairro (`LUGAR` e `BAIRRO`) e usa o nome da comunidade na zona rural. Sem endereço, vale o da outra ação do cliente.
 - Cobrar documentos, completar, marcar procedentes e iniciar execuções em lote valem só para a lista filtrada.
 - Apto para protocolar (regra do Thiago, 24/12): RG, CPF, procuração, talão e petição na pasta DESTA ação (`naPasta`/`faltaPasta`). Na renovação o RG e o CPF costumam estar só na pasta da ação anterior ("Pasta antiga"): o botão "Conferir" (um ou em lote) só olha a pasta do cliente; sem RG/CPF lá, vira "Anexar". O sistema NÃO copia PDF da ação anterior: os antigos misturam RG com procuração e talão velhos (em 24/12 a separação foi feita página por página, com conferência de nome e CPF).
+
+## Avisos: colunas e foto no convite (25/12)
+
+- Avisos mostra foto, nome e CPF, WhatsApp, endereço (só a rua), bairro (chip colorido, cor fixa por bairro) e data com horário da audiência.
+- O convite em PDF leva a foto do cliente ao lado do nome, já recortada no rosto (`fotosProntas` no novo.js espera os recortes). Quem não tem foto sai com o convite de antes.
+- As "fotos" dos clientes fictícios de março de 2027 são desenhos.

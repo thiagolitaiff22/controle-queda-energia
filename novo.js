@@ -304,7 +304,13 @@
     ['improc', 'Improcedentes', '#7d3a35', [cTel(13), cAud, cSitAud]],
     ['pago', 'Já pagos', 'var(--g)', [cAud, cForma, cPix, cVal, col('Pago em', 10, r => br(r.repasse && r.repasse.data)), cSitAud], 1]];
   const ABERTO = ['pagar', 'resolver', 'lancar', 'conc', 'marcada'];
-  const cDia = col('Dia', 9, r => br(r.audData).replace(/\/20(\d\d)$/, '/$1')), cHora = col('Hora', 6, r => r.audHora || ''), cAvi = { t: 'Avisado por', w: 13, x: r => MEIO[r.meioAviso] || 'Avisado', h: r => chip(MEIO[r.meioAviso] || 'Avisado', 'g') };
+  const cDia = col('Dia', 9, r => br(r.audData).replace(/\/20(\d\d)$/, '/$1')), cHora = col('Hora', 6, r => r.audHora || '');
+  // Avisos mostra só o que serve para achar e avisar a pessoa (Thiago, 25/12). Cada bairro tem sempre a mesma cor; Curumitá é azul
+  const corBairro = b => { const l = window.Bairros.buscar(''), i = l.indexOf(window.Bairros.achar(b)), n = i >= 0 ? i : 8 + Array.from(norm(b)).reduce((t, c) => t + c.charCodeAt(0), 0); return /curumit/.test(norm(b)) ? 7 : n < 7 ? n : n % 7; };
+  const endDe = r => String(r.endereco || (mesmos(r).filter(x => x.endereco)[0] || {}).endereco || ''), ruaDe = r => { const e = endSep(endDe(r)); return [e.log, e.num].filter(Boolean).join(', '); };
+  const COLS_AVISO = [Object.assign(cTel(15), { t: 'WhatsApp' }), { t: 'Endereço', w: 20, x: ruaDe, h: r => ruaDe(r) ? '<span class="pr" title="' + esc(endDe(r)) + '">' + esc(ruaDe(r)) + '</span>' : '' },
+    { t: 'Bairro', w: 17, sit: 1, x: r => bairroDe(r), h: r => { const b = bairroDe(r); return b ? '<span class="chip bai b' + corBairro(b) + '" title="' + esc(b) + '">' + esc(b) + '</span>' : chip('Sem bairro', ''); } },
+    { t: 'Audiência', w: 14, x: r => br(r.audData).replace(/\/20(\d\d)$/, '/$1') + (r.audHora ? ' às ' + r.audHora : ''), h: r => '<span class="pr">' + esc(br(r.audData).replace(/\/20(\d\d)$/, '/$1') + (r.audHora ? ' às\u00a0' + r.audHora : '')) + '</span>' }];
   const conta = (l, f) => l.filter(f).length, marcas = l => l.filter(x => x[0]);
   // etapas com cartões por audiência, gráfico e situações ao lado. marcas/feitos/pe: o que vai no cartão da audiência; rodape: embaixo do gráfico
   const PAINEL = {
@@ -312,10 +318,10 @@
       marcas: l => { const n = k => conta(l, r => sitAud(r).k === k), pg = n('pago'); return marcas([[pg, pg === 1 ? 'pago' : 'pagos', 'g'], [aPagar(l).length, 'a pagar', 'a'], [n('conc'), n('conc') === 1 ? 'concluso' : 'conclusos', 'b'], [n('lancar'), 'sem resultado', 'n'], [n('faltou'), n('faltou') === 1 ? 'faltou' : 'faltaram', 'r']]); },
       pe: l => aPagar(l).length ? 'Falta pagar ' + brl(somaCli(aPagar(l))) : 'Nada a pagar',
       rodape: l => '<p>Pago <b>' + brl(somaCli(l.filter(pago))) + '</b></p><p>Falta pagar <b class="a">' + brl(somaCli(aPagar(l))) + '</b></p>' },
-    'audiencia-avisos': { direto: 1, de: r => !avisado(r) ? 'avisar' : r.confirmouEm ? 'confirmou' : 'avisado', aberto: ['avisar', 'avisado', 'confirmou'], cres: 1, pct: 'avisados', feitos: l => conta(l, avisado),
+    'audiencia-avisos': { direto: 1, densa: 1, de: r => !avisado(r) ? 'avisar' : r.confirmouEm ? 'confirmou' : 'avisado', aberto: ['avisar', 'avisado', 'confirmou'], cres: 1, pct: 'avisados', feitos: l => conta(l, avisado),
       vazio: 'Nenhuma audiência marcada. Quando você lançar a pauta em Protocolados, os clientes aparecem aqui para avisar.',
       sit: r => avisado(r) && !r.confirmouEm ? { ac: 'confirmou', bt: 'Confirmou' } : sit(r, 'audiencia'),
-      grupos: [['avisar', 'Falta avisar', '#d9942f', [cTel(14), cDia, cHora, cPer(15)], 1], ['avisado', 'Avisados, sem resposta', '#6d9bd8', [cTel(14), cDia, cHora, cAvi, cPer(15)], 1], ['confirmou', 'Confirmaram', 'var(--g)', [cTel(14), cDia, cHora, cAvi, cPer(15)], 1]],
+      grupos: [['avisar', 'Falta avisar', '#d9942f', COLS_AVISO, 1], ['avisado', 'Avisados, sem resposta', '#6d9bd8', COLS_AVISO, 1], ['confirmou', 'Confirmaram', 'var(--g)', COLS_AVISO, 1]],
       marcas: l => { const c = conta(l, r => r.confirmouEm), a = conta(l, avisado) - c; return marcas([[c, c === 1 ? 'confirmou' : 'confirmaram', 'g'], [a, a === 1 ? 'avisado' : 'avisados', 'b'], [conta(l, r => !avisado(r)), 'sem aviso', 'a']]); },
       pe: l => { const f = conta(l, r => !avisado(r)); return f ? 'Falta avisar ' + f : 'Todos avisados'; },
       rodape: l => { const f = l.filter(r => !avisado(r)), n = conta(f, temTel); return f.length ? '<p>Avisar no WhatsApp <b>' + n + '</b></p><p>Sem número, por convite <b' + (f.length - n ? ' class="a"' : '') + '>' + (f.length - n) + '</b></p>' : ''; } },
@@ -468,7 +474,7 @@
       d.cols.map(c => { const x = c.h ? c.h(r) : esc(c.x(r)); return '<td' + (c.sit ? ' class="sit"' : c.h ? '' : ' title="' + x + '"') + '>' + (x || '<span class="nada">–</span>') + '</td>'; }).join('') +
       '<td><button type="button" class="btn' + (s.pri ? ' pri' : '') + '" data-ac="' + (s.ac || 'abrir') + '">' + (s.bt || 'Ver') + '</button>' + btPasta(r, d === TODOS) + '</td></tr>';
   }
-  const cabeca = d => { const tot = 49 + d.cols.reduce((s, c) => s + c.w, 0), w = n => ' style="width:' + (n * 100 / tot).toFixed(2) + '%"'; return '<div class="rolar"><table class="t"><thead><tr><th scope="col"' + w(26) + '>Cliente</th>' + d.cols.map(c => '<th scope="col"' + w(c.w) + '>' + c.t + '</th>').join('') + '<th scope="col"' + w(23) + ' aria-label="Próxima ação e pasta do cliente"></th></tr></thead><tbody>'; };
+  const cabeca = d => { const tot = 49 + d.cols.reduce((s, c) => s + c.w, 0), w = n => ' style="width:' + (n * 100 / tot).toFixed(2) + '%"'; return '<div class="rolar"><table class="t' + (V.pn && V.pn.densa ? ' densa' : '') + '"><thead><tr><th scope="col"' + w(26) + '>Cliente</th>' + d.cols.map(c => '<th scope="col"' + w(c.w) + '>' + c.t + '</th>').join('') + '<th scope="col"' + w(23) + ' aria-label="Próxima ação e pasta do cliente"></th></tr></thead><tbody>'; };
   const nomeAud = m => m === '*' ? 'Todas em aberto' : m === 'sem' ? 'Sem data' : mesTxt(m, 1);
   const somaCli = l => l.reduce((t, r) => t + Number(r.repasse && r.repasse.valor || valorCli(r)), 0);
   const aPagar = l => l.filter(r => grupoDe(r) === 'pagar' || grupoDe(r) === 'resolver');
@@ -581,7 +587,12 @@
   // fotos: só as dos clientes que estão na tela, já recortadas no rosto; ficam na memória até fechar a página
   const fotos = {};
   const fotoDe = r => mesmos(r).map(x => fotos[x.id]).filter(Boolean)[0] || '';
-  async function buscarFotos(l){
+  const fotosVindo = new Set();
+  function buscarFotos(l){ const p = lerFotos(l).catch(() => {}); fotosVindo.add(p); p.then(() => fotosVindo.delete(p)); return p; }
+  // para o convite: espera as fotos já recortadas (no máximo 1 minuto) e devolve { id: foto }
+  async function fotosProntas(l){ buscarFotos(l); await Promise.race([Promise.all([...fotosVindo]), new Promise(ok => setTimeout(ok, 60000))]); const m = {}; l.forEach(r => { const f = fotoDe(r); if (f) m[r.id] = f; }); return m; }
+  async function lerFotos(l){
+    const rostos = [];
     const ids = []; l.forEach(r => { if (fotoDe(r)) return; const x = ordAcoes(r).filter(y => y.temFoto && !(y.id in fotos))[0]; if (x && ids.indexOf(x.id) < 0) ids.push(x.id); });
     ids.forEach(id => { fotos[id] = ''; });
     for (let i = 0; i < ids.length; i += 30){
@@ -589,13 +600,14 @@
       if (q.error){ p.forEach(id => { delete fotos[id]; }); continue; }
       for (const y of q.data || []){
         if (!/^data:image\/(jpeg|png);base64,/.test(y.foto || '')) continue;
-        window.NovoRosto(y.id, y.foto, f => {
+        rostos.push(window.NovoRosto(y.id, y.foto, f => {
           fotos[y.id] = f; const c = porId[y.id]; if (!c) return;
           mesmos(c).forEach(m => document.querySelectorAll('#tela tr[data-id="' + CSS.escape(m.id) + '"] .cli>i').forEach(e => { e.innerHTML = '<img alt="" src="' + esc(f) + '">'; }));
           if (E.card && mesmos(c).some(m => m.id === E.card)) pintarCard();
-        }).catch(() => {});
+        }).catch(() => {}));
       }
     }
+    await Promise.all(rostos);
   }
   let focoAntes = null;
   function abrirCard(id){
@@ -1156,7 +1168,7 @@
       const l = V.vis.filter(r => !ganhou(r) && !passou(r) && !avisado(r)), s = l.filter(r => !temTel(r));
       if (!l.length) return toast('Não há audiência futura sem aviso aqui.');
       janela({ t: 'Imprimir convites', s: '8 convites por folha A4', ok: 'Baixar PDF', c: ops('q', [['sem', 'Só quem não tem número (' + s.length + ')'], ['todos', 'Todos sem aviso (' + l.length + ')']], s.length ? 'sem' : 'todos') + '<label class="ck"><input type="checkbox" name="m">Já marcar como avisados por convite</label>',
-        fn: async f => { const x = val(f, 'q') === 'sem' ? s : l; if (!x.length) falha('Todos têm número. Escolha a outra opção.'); baixar('Convites audiência ' + hoje() + '.pdf', window.NovoConvites.pdf(await pdfLib(), x, CONV).output('blob')); if (f.elements.m.checked) await salvar(x, campoAviso('convite'), plural(x.length, 'avisado', 'avisados') + ' por convite'); else toast(plural(x.length, 'convite gerado', 'convites gerados') + '.'); } });
+        fn: async f => { const x = val(f, 'q') === 'sem' ? s : l; if (!x.length) falha('Todos têm número. Escolha a outra opção.'); const ft = await fotosProntas(x), nf = Object.keys(ft).length, cf = ' (' + nf + ' com foto)'; baixar('Convites audiência ' + hoje() + '.pdf', window.NovoConvites.pdf(await pdfLib(), x, CONV, ft).output('blob')); if (f.elements.m.checked) await salvar(x, campoAviso('convite'), plural(x.length, 'avisado', 'avisados') + ' por convite' + cf); else toast(plural(x.length, 'convite gerado', 'convites gerados') + cf + '.'); } });
     },
     confirmou: r => salvar(r, { confirmouEm: r.confirmouEm ? '' : hoje() }, (r.confirmouEm ? 'Confirmação retirada · ' : 'Confirmou · ') + r.nome),
     resultado: r => janela({ t: concl(r) ? 'Lançar a sentença' : 'Resultado da audiência', s: r.nome + ' · ' + br(r.audData), ok: 'Salvar', c: ops('v', [['parcial', 'Procedente'], ['aguardando', 'Conclusos'], ['ausente', 'Faltou'], ['improcedente', 'Improcedente'], ['adiada', 'Adiada']], ganhou(r) ? 'parcial' : faltou(r) ? 'ausente' : perdeu(r) ? 'improcedente' : ''),

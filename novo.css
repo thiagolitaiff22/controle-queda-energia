@@ -103,6 +103,8 @@ table.t{width:100%;min-width:64rem;border-collapse:separate;border-spacing:0;tab
 .curu{color:var(--b)!important}
 .chip{display:inline-block;padding:3px 0.5625rem;border-radius:99px;font-size:0.7812rem;font-weight:600;white-space:nowrap;color:var(--n);background:var(--sf)}
 .chip.g{color:var(--g);background:var(--gf)}.chip.b{color:var(--b);background:var(--bf)}.chip.a{color:var(--a);background:var(--af)}.chip.r{color:var(--r);background:var(--rf)}
+.chip.bai{max-width:100%;white-space:normal;border-radius:.75rem;line-height:1.25;vertical-align:middle}
+.chip.b0{color:#5b3aa6;background:#efe9fb}.chip.b1{color:#1b6e47;background:#e1f3e8}.chip.b2{color:#8a4d08;background:#fbefdc}.chip.b3{color:#a12a62;background:#fce7f0}.chip.b4{color:#0f6468;background:#dcf3f3}.chip.b5{color:#9a3f1c;background:#fbe8e0}.chip.b6{color:#566012;background:#eef2d8}.chip.b7{color:#1f5fb0;background:#e6eefa}
 .chip+.chip{margin-left:0.3125rem}
 .vazio{margin:0;padding:2.75rem 1.25rem;text-align:center;color:var(--i3)}
 .mais{display:block;margin:0.75rem auto}
@@ -251,6 +253,7 @@ html{font-size:clamp(13.5px,8.1px + .41vw,19px)}
   table.t{min-width:0}.lado{grid-template-columns:13.75rem minmax(0,1fr);gap:.625rem}
   .t th,.t td{padding-left:.25rem;padding-right:.25rem}
   .t tbody>tr>*{font-size:.8rem}
+  .t.densa td{font-size:.75rem}.t.densa .btn{padding:0 .5rem;font-size:.75rem}
   .chip{padding:.15rem .3rem;font-size:.72rem}
   .t .btn{padding:0 .6rem}
 }
