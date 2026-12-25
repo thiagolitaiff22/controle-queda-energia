@@ -92,6 +92,7 @@ table.t{width:100%;min-width:64rem;border-collapse:separate;border-spacing:0;tab
 .t tbody tr:hover{background:#f8fafd}
 .t tbody tr:last-child>*{border-bottom:0}
 .t .nada{color:#6b7585}
+.t .btn{vertical-align:middle}.pst{margin-left:.375rem;padding:0 .6875rem;color:var(--i2)}.pst svg{width:1rem;height:1rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .cli{display:flex;align-items:center;gap:0.6875rem;width:100%;border:0;background:none;padding:0;text-align:left}
 .cli>i{flex:none;width:2.125rem;height:2.125rem;border-radius:50%;display:grid;place-items:center;font-size:0.75rem;font-weight:600;font-style:normal;background:var(--sf);color:var(--i2)}
 .cli>span{min-width:0}
@@ -241,7 +242,7 @@ html{font-size:clamp(13.5px,8.1px + .41vw,19px)}
   table.t{min-width:0}.lado{grid-template-columns:13.75rem minmax(0,1fr);gap:.625rem}
   .t th,.t td{padding-left:.25rem;padding-right:.25rem}
   .t tbody>tr>*{font-size:.8rem}
-  .chip{padding:.15rem .4rem;font-size:.74rem}
+  .chip{padding:.15rem .3rem;font-size:.72rem}
   .t .btn{padding:0 .6rem}
 }
 @media (max-width:900px){
@@ -260,7 +261,7 @@ html{font-size:clamp(13.5px,8.1px + .41vw,19px)}
   .t tbody tr>*{height:auto;border:0;padding:0!important}
   .t tbody th{flex:1 0 100%;order:-1}
   .t tbody td{display:none}
-  .t tbody td.sit{display:block;flex:1}
+  .t tbody td.sit{display:block;flex:1;min-width:0;white-space:normal}.t .sit .chip{margin:1px .25rem 1px 0}
   .t tbody td:last-child{display:block}
   .card{padding:0.875rem 1rem 4rem}
   .cp,.cp.c4,.cp.c2{grid-column:span 6}

@@ -228,7 +228,10 @@
   const simNao = (t, w, f, nao, cor) => ({ t, w, x: r => f(r) == null ? '' : f(r) ? 'Sim' : nao, h: r => f(r) == null ? '' : f(r) ? chip('Sim', 'g') : chip(nao, cor) });
   const cTel = w => ({ t: 'Telefone', w, x: r => temTel(r) ? mTel(r.contato) : 'Sem número', h: r => temTel(r) ? esc(mTel(r.contato)) : chip('Sem número', 'r') });
   const cSit = (et, w) => ({ t: 'Situação', w, sit: 1, x: r => sit(r, et).t, h: r => { const s = sit(r, et), n = parado(r, et); return chip(s.t, s.c) + (n ? '<small class="ha">há ' + n + ' dias</small>' : et === 'cadastro' && r.cobradoEm && s.k === 'falta' ? '<small class="ha c">cobrado em ' + br(r.cobradoEm).slice(0, 5) + '</small>' : ''); } });
-  const cPasta = w => ({ t: 'Pasta', w, x: r => url(r.pastaUrl) ? 'Abrir' : '', h: r => url(r.pastaUrl) ? '<a target="_blank" rel="noopener" aria-label="Abrir a pasta de ' + esc(r.nome) + '" href="' + esc(url(r.pastaUrl)) + '">Abrir</a>' : '' });
+// "Pasta" no canto de toda lista (Thiago, 24/12). Ação sem pasta ligada abre a de outra ação do mesmo cliente
+  const pastaDe = (r, todas) => (todas ? ordAcoes(r) : [r].concat(ordAcoes(r))).filter(x => url(x.pastaUrl))[0];
+  const PASTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Pasta';
+  const btPasta = (r, todas) => { const p = pastaDe(r, todas); return p ? '<a class="btn pst" target="_blank" rel="noopener" href="' + esc(url(p.pastaUrl)) + '" title="Abrir a pasta do cliente' + (p.id !== r.id && !todas ? ' (é a de outra ação dele)' : '') + '" aria-label="Abrir a pasta de ' + esc(r.nome) + '">' + PASTA + '</a>' : '<button type="button" class="btn pst" disabled title="Este cliente não tem pasta ligada no sistema">' + PASTA + '</button>'; };
   const porNome = (a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt');
   const ET = {
     cadastro: { n: 'Cadastro', sub: r => r.cpf,
@@ -239,11 +242,11 @@
     protocolo: { n: 'Protocolo', sub: r => proc(r) || r.cpf, cols: [], abas: [], fases: {
       fazer: { r: 'Protocolar', de: r => !proc(r),
         cols: [docCol('RG', 9, r => naPasta(r, 'rg_frente')), docCol('CPF', 9, r => naPasta(r, 'cpf')), docCol('Procuração', 8, r => naPasta(r, 'procuracao')), docCol('Talão de luz', 8, r => naPasta(r, 'luz')), docCol('Petição', 7, r => petPronta(r) ? 'ok' : 'falta'),
-          { t: 'Período', w: 12, x: r => perTxt(periodo(r)), h: r => esc(perTxt(periodo(r)).replace(/\/20(\d\d)/g, '/$1')) || chip('Definir', 'a') }, cPasta(6), cSit('protocolo', 13)],
+          { t: 'Período', w: 12, x: r => perTxt(periodo(r)), h: r => esc(perTxt(periodo(r)).replace(/\/20(\d\d)/g, '/$1')) || chip('Definir', 'a') }, cSit('protocolo', 13)],
         abas: [['', 'Todos'], ['periodo', 'Falta período'], ['dados', 'Faltam dados'], ['pasta', 'Falta RG ou CPF na pasta'], ['gerar', 'Falta petição'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar']], some: ['gerando', 'revisar'],
         topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Lançar números'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['pasta', 'olharLote', 'Conferir pastas'], ['gerar', 'gerarLote', 'Gerar petições']] },
       feito: { r: 'Protocolados', de: r => !!proc(r),
-        cols: [col('Tipo', 9, r => renov(r) ? 'Renovação' : 'Novo'), col('Protocolado em', 12, r => br(r.protocolo)), col('Período da ação', 19, r => perTxt(r.periodo)), cPasta(10), col('Lista à secretaria', 13, r => br(r.listaEnviadaEm)), cSit('protocolo', 15)],
+        cols: [col('Tipo', 9, r => renov(r) ? 'Renovação' : 'Novo'), col('Protocolado em', 12, r => br(r.protocolo)), col('Período da ação', 19, r => perTxt(r.periodo)), col('Lista à secretaria', 13, r => br(r.listaEnviadaEm)), cSit('protocolo', 15)],
         abas: [['', 'Todos'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']],
         topo: [['listaSec', 'Lista para a secretaria'], ['pauta', 'Lançar pauta', 1]] }
     },
@@ -417,9 +420,9 @@
     const p = String(r.nome || '?').trim().split(/\s+/);
     return '<tr data-id="' + esc(r.id) + '"><th scope="row"><button type="button" class="cli" data-ac="abrir" title="' + esc(r.nome) + '"><i aria-hidden="true">' + esc(p[0][0] + (p.length > 1 ? p[p.length - 1][0] : '')) + '</i><span><b' + (curu(r) ? ' class="curu"' : '') + '>' + esc(r.nome) + '</b><small>' + esc(d.sub(r) || 'Sem CPF') + '</small></span></button></th>' +
       d.cols.map(c => { const x = c.h ? c.h(r) : esc(c.x(r)); return '<td' + (c.sit ? ' class="sit"' : c.h ? '' : ' title="' + x + '"') + '>' + (x || '<span class="nada">–</span>') + '</td>'; }).join('') +
-      '<td><button type="button" class="btn' + (s.pri ? ' pri' : '') + '" data-ac="' + (s.ac || 'abrir') + '">' + (s.bt || 'Ver') + '</button></td></tr>';
+      '<td><button type="button" class="btn' + (s.pri ? ' pri' : '') + '" data-ac="' + (s.ac || 'abrir') + '">' + (s.bt || 'Ver') + '</button>' + btPasta(r, d === TODOS) + '</td></tr>';
   }
-  const cabeca = d => { const tot = 40 + d.cols.reduce((s, c) => s + c.w, 0), w = n => ' style="width:' + (n * 100 / tot).toFixed(2) + '%"'; return '<div class="rolar"><table class="t"><thead><tr><th scope="col"' + w(26) + '>Cliente</th>' + d.cols.map(c => '<th scope="col"' + w(c.w) + '>' + c.t + '</th>').join('') + '<th scope="col"' + w(14) + ' aria-label="Próxima ação"></th></tr></thead><tbody>'; };
+  const cabeca = d => { const tot = 49 + d.cols.reduce((s, c) => s + c.w, 0), w = n => ' style="width:' + (n * 100 / tot).toFixed(2) + '%"'; return '<div class="rolar"><table class="t"><thead><tr><th scope="col"' + w(26) + '>Cliente</th>' + d.cols.map(c => '<th scope="col"' + w(c.w) + '>' + c.t + '</th>').join('') + '<th scope="col"' + w(23) + ' aria-label="Próxima ação e pasta do cliente"></th></tr></thead><tbody>'; };
   const nomeAud = m => m === '*' ? 'Todas em aberto' : m === 'sem' ? 'Sem data' : mesTxt(m, 1);
   const somaCli = l => l.reduce((t, r) => t + Number(r.repasse && r.repasse.valor || valorCli(r)), 0);
   const aPagar = l => l.filter(r => grupoDe(r) === 'pagar' || grupoDe(r) === 'resolver');

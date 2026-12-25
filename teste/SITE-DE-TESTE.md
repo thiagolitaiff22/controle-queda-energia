@@ -19,6 +19,8 @@
 - `?leitura=1`: abre com os dados reais sem gravar nem criar nada. `?login=1` (só no teste): mostra a tela de entrada.
 - `liberadoPagar` = o Thiago autorizou pagar sem renovação ou talão. Cliente já pago conta como procedente mesmo sem sentença lançada.
 
+- Toda lista de clientes tem o botão "Pasta" no canto direito da linha (Thiago, 24/12; `btPasta` em `novo.js`). Ação sem pasta ligada abre a de outra ação do mesmo CPF; sem nenhuma, o botão fica apagado.
+
 ## Protocolo no sistema novo
 
 - Duas fases (Thiago, 24/12): "Protocolar" (`#protocolo`, sem número de processo) e "Protocolados" (`#protocolados`, com processo e sem audiência marcada). Ficam em `ET.protocolo.fases`; cada uma tem colunas, botões e filtro próprios. Quando a audiência é marcada, o cliente vai para Audiência.
