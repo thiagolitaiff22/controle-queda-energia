@@ -19,7 +19,7 @@
   async function recortar(url, r){
     const img = new Image(); img.src = url; await img.decode();
     const q = r && r.q || 0, a = img.naturalWidth, b = img.naturalHeight, cw = q % 2 ? b : a, ch = q % 2 ? a : b, m = Math.min(cw, ch), dentro = (v, max) => Math.max(0, Math.min(max, v));
-    const l = r && r.l ? Math.min(m, m * Math.max(.45, r.l * 1.55)) : m;   // sem rosto achado: um quadrado um pouco acima do meio
+    const l = r && r.l ? Math.min(m, m * Math.max(r.n < 30 ? .65 : .45, r.l * 1.55)) : m;   // na dúvida, corte mais aberto; sem rosto achado, um quadrado um pouco acima do meio
     const x = dentro(r && r.l ? r.x * cw - l / 2 : (cw - l) / 2, cw - l), y = dentro(r && r.l ? r.y * ch - l * .52 : (ch - l) * .4, ch - l);
     const o = document.createElement('canvas'); o.width = o.height = LADO; const z = o.getContext('2d'), k = LADO / l;
     z.imageSmoothingQuality = 'high'; z.scale(k, k); z.translate(cw / 2 - x, ch / 2 - y); z.rotate(q * Math.PI / 2); z.drawImage(img, -a / 2, -b / 2);
