@@ -218,6 +218,7 @@ textarea:focus,.cp input:focus,.cp select:focus{outline:0;border-color:var(--ink
 .ha{display:block;color:var(--a);font-size:.7812rem;font-weight:500;margin:.125rem 0 0 .25rem;line-height:1.2}
 .ha.c{color:var(--i3)}.ha.v{color:var(--g)}
 td .pr{white-space:normal}
+.chip.mz{margin-top:.125rem;padding:.0625rem .5rem;font-size:.75rem}
 .pe{border:0;background:none;padding:0;text-align:left;text-decoration:underline;text-decoration-color:var(--bd);text-underline-offset:.2rem}.pe:hover{color:var(--b);text-decoration-color:currentColor}.pe .chip{text-decoration:none}
 td .ha.m,td .ha.c,td .ha.v{margin-left:0;letter-spacing:-.01em}
 .per .mz{flex:none;width:9.5rem}.per .mz .ha{margin:0}
@@ -250,7 +251,7 @@ html{font-size:clamp(13.5px,8.1px + .41vw,19px)}
   table.t{min-width:0}.lado{grid-template-columns:13.75rem minmax(0,1fr);gap:.625rem}
   .t th,.t td{padding-left:.25rem;padding-right:.25rem}
   .t tbody>tr>*{font-size:.8rem}
-  .chip{padding:.15rem .3rem;font-size:.72rem}
+  .chip{padding:.15rem .3rem;font-size:.72rem}.chip.mz{padding:.0625rem .25rem;font-size:.68rem}
   .t .btn{padding:0 .6rem}
 }
 @media (max-width:900px){

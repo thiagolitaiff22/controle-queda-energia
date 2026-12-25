@@ -147,7 +147,7 @@
   const seisProc = r => { const p = perLer(r.periodo); return p.ini ? seis(p.ini, p.fim || ateDe(r)) : null; };
   const aditar = r => { const s = proc(r) && !r.resultado && !(r.audData && passou(r)) && seisProc(r); return !!s && !s.ok; };
   const procHtml = r => { const s = seisProc(r); return s ? '<small class="ha ' + (s.ok ? 'v' : aditar(r) ? 'm' : 'c') + '">' + s.t + '</small>' : ''; };
-  const cPer = w => ({ t: 'Período da ação', w, x: perProc, h: r => '<span class="pr">' + esc(perProc(r).replace(/\/20(\d\d)/g, '/$1')) + '</span>' + procHtml(r) });
+  const cPer = w => ({ t: 'Período da ação', w, x: perProc, h: r => { const s = seisProc(r); return '<span class="pr">' + esc(perProc(r).replace(/\/20(\d\d)/g, '/$1')) + '</span>' + (s ? '<br><span class="chip mz ' + (s.ok ? 'g' : aditar(r) ? 'a' : '') + '">' + s.t + '</span>' : ''); } });
   const deAlvaraes = e => /alvar[aã]es/i.test(String(e || '').normalize('NFC')) || /69\.?475/.test(e || '');
   // renovação: UC e endereço em branco valem os da ação anterior
   const ef = r => { const an = anterior(r), v = k => String(r[k] || '').trim() || String(an && an[k] || '').trim(); return Object.assign({}, r, { uc: v('uc'), endereco: v('endereco') }); };
@@ -202,7 +202,7 @@
         if (petPronta(r)) return { k: 'pronto', o: 2, t: 'Pronto', c: 'g', ac: ROBO ? 'protocolar' : 'numero', bt: 'Protocolar', pri: 1, f: ROBO ? 'Protocolar' : 'Protocolar no PROJUDI e lançar o número' };
         return petErro[r.id] === chavePet(r) && !petFila.has(r.id) ? { k: 'dados', o: 3, t: 'Petição não saiu', c: 'r', ac: 'tentarPet', bt: 'Tentar de novo', f: 'Gerar a petição de novo' } : petFila.has(r.id) ? { k: 'gerando', o: 2, t: 'Criando petição', c: 'n', f: 'A petição está sendo criada' } : { k: 'gerar', o: 2, t: 'Falta petição', c: 'a', ac: 'gerarPet', bt: 'Gerar petição', pri: 1, f: 'Gerar a petição inicial' };
       }
-      return r.listaEnviadaEm ? { k: 'espera', t: 'Esperando a pauta', c: 'b', ac: 'pautar', bt: 'Lançar pauta', f: 'Esperar a secretaria marcar a audiência' } : { k: 'parado', t: 'Parado', c: 'n', ac: 'pautar', bt: 'Lançar pauta', f: 'Mandar na lista para a secretaria' };
+      return r.listaEnviadaEm ? { k: 'espera', t: 'Esperando a pauta', c: 'b', ac: 'pautar', bt: 'Lançar pauta', f: 'Esperar a secretaria marcar a audiência' } : { k: 'parado', t: 'Parado', c: 'a', ac: 'pautar', bt: 'Lançar pauta', f: 'Mandar na lista para a secretaria' };
     }
     if (et === 'audiencia'){
       if (ganhou(r)) return { k: 'proc', t: 'Procedente', c: 'g', fim: 1 };
@@ -265,7 +265,7 @@
         abas: [['', 'Todos'], ['periodo', 'Falta período'], ['dados', 'Faltam dados'], ['pasta', 'Falta RG ou CPF na pasta'], ['gerar', 'Falta petição'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar']], some: ['gerando', 'revisar'],
         topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Protocolar'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['pasta', 'olharLote', 'Conferir pastas'], ['gerar', 'gerarLote', 'Gerar petições']] },
       feito: { r: 'Protocolados', de: r => !!proc(r),
-        cols: [col('Processo', 20, proc), col('Protocolado em', 13, r => br(r.protocolo)), cPer(18), cSit('protocolo', 15)],
+        cols: [col('Processo', 20, proc), { t: 'Protocolado em', w: 13, x: r => br(r.protocolo), h: r => r.protocolo ? chip(br(r.protocolo), 'g') : '' }, cPer(18), cSit('protocolo', 15)],
         abas: [['', 'Todos'], ['parado', 'Parados'], ['espera', 'Esperando a pauta'], ['aditar', 'Precisa aditar']],
         topo: [['listaSec', 'Lista para a secretaria'], ['pauta', 'Lançar pauta', 1]] }
     },
