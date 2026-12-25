@@ -261,7 +261,7 @@
     protocolo: { n: 'Protocolo', sub: r => r.cpf, cols: [], abas: [], fases: {
       fazer: { r: 'Protocolar', de: r => !proc(r),
         cols: [docCol('RG', 9, r => naPasta(r, 'rg_frente')), docCol('CPF', 9, r => naPasta(r, 'cpf')), docCol('Procuração', 8, r => naPasta(r, 'procuracao')), docCol('Talão de luz', 8, r => naPasta(r, 'luz')), docCol('Petição', 7, r => petPronta(r) ? 'ok' : 'falta'),
-          { t: 'Período', w: 14, x: r => perTxt(periodo(r)), h: r => periodo(r) ? esc(perTxt(periodo(r)).replace(/\/20(\d\d)/g, '/$1')) + seisHtml(periodo(r)) : chip('Definir', 'a') + seisHtml(periodoSug(r)) }, cSit('protocolo', 13)],
+          { t: 'Período', w: 14, x: r => perTxt(periodo(r)), h: r => periodo(r) ? '<button type="button" class="pe" data-ac="periodo" title="Alterar o período">' + esc(perTxt(periodo(r)).replace(/\/20(\d\d)/g, '/$1')) + '</button>' + seisHtml(periodo(r)) : '<button type="button" class="pe" data-ac="periodo" title="Definir o período">' + chip('Definir', 'a') + '</button>' + seisHtml(periodoSug(r)) }, cSit('protocolo', 13)],
         abas: [['', 'Todos'], ['periodo', 'Falta período'], ['dados', 'Faltam dados'], ['pasta', 'Falta RG ou CPF na pasta'], ['gerar', 'Falta petição'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar']], some: ['gerando', 'revisar'],
         topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Protocolar'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['pasta', 'olharLote', 'Conferir pastas'], ['gerar', 'gerarLote', 'Gerar petições']] },
       feito: { r: 'Protocolados', de: r => !!proc(r),
@@ -930,23 +930,24 @@
     },
     // cada cliente tem o seu período: uma linha por cliente, com a data dele. A data mínima da renovação é só um atalho; salvar não cria petição
     periodo: r0 => {
-      const l = (r0 ? [r0] : V.linhas).filter(r => !proc(r) && !periodo(r) && !robo.ocupado(r)); if (!l.length) return toast('Todos desta lista já têm período.');
-      const lin = r => { const c = cobrou(r), an = anterior(r), s = perLer(periodoSug(r)), u = url(r.pastaUrl), ant = an && perTxt(an.periodo);
+      const l = (r0 ? [r0] : V.linhas).filter(r => !proc(r) && (r0 || !periodo(r)) && !robo.ocupado(r)), alt = !!r0 && !!periodo(r0); if (!l.length) return toast(r0 ? 'Este período não pode mudar agora.' : 'Todos desta lista já têm período.');
+      const lin = r => { const c = cobrou(r), an = anterior(r), s = perLer(periodoSug(r)), p = perLer(periodo(r)), u = url(r.pastaUrl), ant = an && perTxt(an.periodo);
         return '<div class="lin per" data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>' + (renov(r) ? 'Renovação' : 'Cliente novo') + (ant ? ' · última ação: ' + esc(ant.replace('até hoje', 'até ' + br(ateDe(an)))) + (faltou(an) ? ', faltou' : '') : '') + (u ? ' · <a target="_blank" rel="noopener" href="' + esc(u) + '">ver documentos</a>' : '') + '</small></div>' +
-          (s.ini ? '<button type="button" class="lk" data-usar="' + s.ini + '" title="' + (c ? 'Dia seguinte ao último protocolo' : 'O mesmo início da ação em que ele faltou') + '">usar ' + br(s.ini) + '</button>' : '') +
-          '<label>De<input class="d" type="date" aria-label="Início do período de ' + esc(r.nome) + '" max="' + hoje() + '"></label><label>Até<input class="d2" type="date" aria-label="Fim do período de ' + esc(r.nome) + '" max="' + hoje() + '"></label><output class="mz" aria-live="polite">' + seisDe(periodoSug(r)) + '</output></div>'; };
-      const f = janela({ g: 1, t: 'Definir período', s: r0 ? r0.nome : plural(l.length, 'cliente', 'clientes') + ' sem período', ok: 'Salvar',
-        c: '<p class="dica">Preencha a data de cada cliente. "Até" em branco quer dizer até a presente data.' + (r0 ? '' : ' Quem ficar sem data continua na lista.') + '</p><div class="lista">' + l.map(lin).join('') + '</div>',
+          (s.ini && s.ini !== p.ini ? '<button type="button" class="lk" data-usar="' + s.ini + '" title="' + (c ? 'Dia seguinte ao último protocolo' : 'O mesmo início da ação em que ele faltou') + '">usar ' + br(s.ini) + '</button>' : '') +
+          '<label>De<input class="d" type="date" aria-label="Início do período de ' + esc(r.nome) + '" max="' + hoje() + '" value="' + p.ini + '"></label><label>Até<input class="d2" type="date" aria-label="Fim do período de ' + esc(r.nome) + '" max="' + hoje() + '" value="' + p.fim + '"></label><output class="mz" aria-live="polite">' + seisDe(periodo(r) || periodoSug(r)) + '</output></div>'; };
+      const f = janela({ g: 1, t: alt ? 'Alterar período' : 'Definir período', s: r0 ? r0.nome : plural(l.length, 'cliente', 'clientes') + ' sem período', ok: 'Salvar',
+        c: '<p class="dica">Preencha a data de cada cliente. "Até" em branco quer dizer até a presente data.' + (r0 ? '' : ' Quem ficar sem data continua na lista.') + (alt && petPronta(r0) ? ' A petição pronta traz o período atual: se você mudar a data, será preciso gerar a petição de novo.' : '') + '</p><div class="lista">' + l.map(lin).join('') + '</div>',
         fn: async g => {
           const c = {}, s = [];
           g.querySelectorAll('[data-r]').forEach(x => {
             const r = porId[x.dataset.r], i = x.querySelector('.d').value, fim = x.querySelector('.d2').value, cb = cobrou(r), v = ef(r); if (!i){ if (fim) falha(r.nome + ': falta a data de início.'); return; }
             if (i > hoje() || (fim && (fim < i || fim > hoje()))) falha('Confira as datas de ' + r.nome + '.');
             if (cb && i <= ateDe(cb)) falha(r.nome + ': o início precisa ser depois de ' + br(ateDe(cb)) + ', protocolo da ação anterior.');
+            const at = perLer(periodo(r)); if (at.ini === i && at.fim === fim) return falha('O período continua o mesmo. Mude a data ou feche a janela.');
             c[r.id] = { periodo: perUm(i) + ' ATÉ ' + (fim ? perUm(fim) : 'A PRESENTE DATA') }; if (!ucDuvida(r)) Object.assign(c[r.id], { uc: v.uc, endereco: v.endereco }); s.push(r); delete petErro[r.id];
           });
           if (!s.length) falha('Informe a data de pelo menos um cliente.');
-          await salvar(s, r => c[r.id], r0 ? 'Período definido · ' + r0.nome : plural(s.length, 'período definido', 'períodos definidos'));
+          await salvar(s, r => c[r.id], r0 ? (alt ? 'Período alterado · ' : 'Período definido · ') + r0.nome : plural(s.length, 'período definido', 'períodos definidos'));
         } });
       const contar = x => { const i = x.querySelector('.d').value, s = seis(i, x.querySelector('.d2').value); x.querySelector('.mz').innerHTML = i ? seisCheio(s) : seisDe(periodoSug(porId[x.dataset.r])); };
       f.addEventListener('input', e => { const x = e.target.closest('.per'); if (x) contar(x); });
