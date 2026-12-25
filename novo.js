@@ -129,6 +129,20 @@
     return c && !(perLer(t).ini > dia(c.protocolo)) ? perUm(amanha(c.protocolo)) + ' ATÉ A PRESENTE DATA' : t;
   }
   const perTxt = t => { const p = perLer(t); return p.ini ? (p.cheio ? mesCurto(p.ini.slice(0, 7)) + '/' + p.ini.slice(0, 4) : br(p.ini)) + (p.fim ? ' a ' + br(p.fim) : ' até hoje') : ''; };
+  // o juízo reconhece os R$ 2.000 quando o período inteira 6 meses (Thiago, 24/12): aqui só se conta, nada é gravado
+  const maisMeses = (d, n) => { const p = d.split('-'), u = new Date(+p[0], +p[1] + n, 0).getDate(); return iso(new Date(+p[0], +p[1] - 1 + n, Math.min(+p[2], u))); };
+  const contaMeses = (ini, ate) => { let n = 0; while (n < 600 && maisMeses(ini, n + 1) <= ate) n++; return n; };
+  function seis(ini, fim){   // "3 meses · 6 em 21/03/27"; com data final, conta só até ela
+    if (!ini || ini > (fim || hoje())) return null;
+    const n = contaMeses(ini, fim || hoje()), ok = n >= 6;
+    return { n, ok, t: (n ? plural(n, 'mês', 'meses') : 'Menos de 1 mês') + (ok || fim ? '' : ' · 6 em ' + br(maisMeses(ini, 6)).replace(/\/20(\d\d)$/, '/$1')) };
+  }
+  const seisHtml = (t, sug) => { const p = perLer(t), s = seis(p.ini, p.fim); return s ? '<small class="ha ' + (s.ok ? 'v' : 'c') + '"' + (sug ? ' title="Contando de ' + br(p.ini) + ', início sugerido"' : '') + '>' + s.t + '</small>' : ''; };
+  // com processo: audiência marcada conta até o dia dela; audiência que já passou não conta mais
+  const seisProc = r => {
+    const p = perLer(r.periodo), a = dia(r.audData), s = !a ? null : a >= hoje() && !p.fim ? seis(p.ini, a) : '';
+    return s === null ? seisHtml(r.periodo) : s ? '<small class="ha ' + (s.ok ? 'v' : '') + '">' + (s.n ? plural(s.n, 'mês', 'meses') : 'Menos de 1 mês') + ' no dia da audiência' + '</small>' : '';
+  };
   const deAlvaraes = e => /alvar[aã]es/i.test(String(e || '').normalize('NFC')) || /69\.?475/.test(e || '');
   // renovação: UC e endereço em branco valem os da ação anterior
   const ef = r => { const an = anterior(r), v = k => String(r[k] || '').trim() || String(an && an[k] || '').trim(); return Object.assign({}, r, { uc: v('uc'), endereco: v('endereco') }); };
@@ -242,11 +256,11 @@
     protocolo: { n: 'Protocolo', sub: r => proc(r) || r.cpf, cols: [], abas: [], fases: {
       fazer: { r: 'Protocolar', de: r => !proc(r),
         cols: [docCol('RG', 9, r => naPasta(r, 'rg_frente')), docCol('CPF', 9, r => naPasta(r, 'cpf')), docCol('Procuração', 8, r => naPasta(r, 'procuracao')), docCol('Talão de luz', 8, r => naPasta(r, 'luz')), docCol('Petição', 7, r => petPronta(r) ? 'ok' : 'falta'),
-          { t: 'Período', w: 12, x: r => perTxt(periodo(r)), h: r => esc(perTxt(periodo(r)).replace(/\/20(\d\d)/g, '/$1')) || chip('Definir', 'a') }, cSit('protocolo', 13)],
+          { t: 'Período', w: 14, x: r => perTxt(periodo(r)), h: r => periodo(r) ? esc(perTxt(periodo(r)).replace(/\/20(\d\d)/g, '/$1')) + seisHtml(periodo(r)) : chip('Definir', 'a') + seisHtml(periodoSug(r), 1) }, cSit('protocolo', 13)],
         abas: [['', 'Todos'], ['periodo', 'Falta período'], ['dados', 'Faltam dados'], ['pasta', 'Falta RG ou CPF na pasta'], ['gerar', 'Falta petição'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar']], some: ['gerando', 'revisar'],
         topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Lançar números'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['pasta', 'olharLote', 'Conferir pastas'], ['gerar', 'gerarLote', 'Gerar petições']] },
       feito: { r: 'Protocolados', de: r => !!proc(r),
-        cols: [col('Tipo', 9, r => renov(r) ? 'Renovação' : 'Novo'), col('Protocolado em', 12, r => br(r.protocolo)), col('Período da ação', 19, r => perTxt(r.periodo)), col('Lista à secretaria', 13, r => br(r.listaEnviadaEm)), cSit('protocolo', 15)],
+        cols: [col('Tipo', 9, r => renov(r) ? 'Renovação' : 'Novo'), col('Protocolado em', 12, r => br(r.protocolo)), { t: 'Período da ação', w: 19, x: r => perTxt(r.periodo), h: r => esc(perTxt(r.periodo)) + seisHtml(r.periodo) }, col('Lista à secretaria', 13, r => br(r.listaEnviadaEm)), cSit('protocolo', 15)],
         abas: [['', 'Todos'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']],
         topo: [['listaSec', 'Lista para a secretaria'], ['pauta', 'Lançar pauta', 1]] }
     },
@@ -608,7 +622,7 @@
     }
     if (!proc(r) && em(r, 'protocolo')){
       const at = robo.ocupado(r);
-      h += '<section><h3>Protocolo</h3>' + li('Período', esc(perTxt(proc(r) ? r.periodo : periodo(r))) || 'Não definido', at ? '' : lk('Alterar dados', 'dados', r)) + (at || (!ROBO && sit(r, 'protocolo').ac === 'numero') ? '' : li('Já protocolou?', '', lk('Lançar número', 'numero', r))) + (petPronta(r) && !at ? li('PDFs', 'Para anexar no PROJUDI', lk('Baixar documentos', 'baixarDocs', r)) : '') + (ROBO && r.robo && (r.robo.log || []).length ? li('Robô', esc(r.robo.log[r.robo.log.length - 1].msg), lk('Ver passos', 'revisar', r)) : '') + '</section>';
+      h += '<section><h3>Protocolo</h3>' + li('Período', (proc(r) ? (perTxt(r.periodo) ? esc(perTxt(r.periodo)) + seisProc(r) : 'Não definido') : periodo(r) ? esc(perTxt(periodo(r))) + seisHtml(periodo(r)) : 'Não definido' + seisHtml(periodoSug(r), 1)), at ? '' : lk('Alterar dados', 'dados', r)) + (at || (!ROBO && sit(r, 'protocolo').ac === 'numero') ? '' : li('Já protocolou?', '', lk('Lançar número', 'numero', r))) + (petPronta(r) && !at ? li('PDFs', 'Para anexar no PROJUDI', lk('Baixar documentos', 'baixarDocs', r)) : '') + (ROBO && r.robo && (r.robo.log || []).length ? li('Robô', esc(r.robo.log[r.robo.log.length - 1].msg), lk('Ver passos', 'revisar', r)) : '') + '</section>';
     }
     if (proc(r)){
       h += '<section><h3>Processo</h3>' + li('Número', esc(proc(r)), lk('Copiar', 'copiar', r, '', ' data-v="' + esc(proc(r)) + '"')) + li('Protocolo', esc(br(r.protocolo)) || '–', !r.audData && !r.resultado ? lk('Tirar número', 'tirarNumero', r, 'r') : '') +
@@ -914,7 +928,7 @@
       const lin = r => { const c = cobrou(r), an = anterior(r), s = perLer(periodoSug(r)), u = url(r.pastaUrl), ant = an && perTxt(an.periodo);
         return '<div class="lin per" data-r="' + esc(r.id) + '"><div class="nm">' + esc(r.nome) + '<small>' + (renov(r) ? 'Renovação' : 'Cliente novo') + (ant ? ' · última ação: ' + esc(ant.replace('até hoje', 'até ' + br(an.protocolo))) + (faltou(an) ? ', faltou' : '') : '') + (u ? ' · <a target="_blank" rel="noopener" href="' + esc(u) + '">ver documentos</a>' : '') + '</small></div>' +
           (s.ini ? '<button type="button" class="lk" data-usar="' + s.ini + '" title="' + (c ? 'Dia seguinte ao último protocolo' : 'O mesmo início da ação em que ele faltou') + '">usar ' + br(s.ini) + '</button>' : '') +
-          '<label>De<input class="d" type="date" aria-label="Início do período de ' + esc(r.nome) + '" max="' + hoje() + '"></label><label>Até<input class="d2" type="date" aria-label="Fim do período de ' + esc(r.nome) + '" max="' + hoje() + '"></label></div>'; };
+          '<label>De<input class="d" type="date" aria-label="Início do período de ' + esc(r.nome) + '" max="' + hoje() + '"></label><label>Até<input class="d2" type="date" aria-label="Fim do período de ' + esc(r.nome) + '" max="' + hoje() + '"></label><output class="mz" aria-live="polite">' + seisHtml(periodoSug(r), 1) + '</output></div>'; };
       const f = janela({ g: 1, t: 'Definir período', s: r0 ? r0.nome : plural(l.length, 'cliente', 'clientes') + ' sem período', ok: 'Salvar',
         c: '<p class="dica">Preencha a data de cada cliente. "Até" em branco quer dizer até a presente data.' + (r0 ? '' : ' Quem ficar sem data continua na lista.') + '</p><div class="lista">' + l.map(lin).join('') + '</div>',
         fn: async g => {
@@ -928,7 +942,9 @@
           if (!s.length) falha('Informe a data de pelo menos um cliente.');
           await salvar(s, r => c[r.id], r0 ? 'Período definido · ' + r0.nome : plural(s.length, 'período definido', 'períodos definidos'));
         } });
-      f.addEventListener('click', e => { const b = e.target.closest('[data-usar]'); if (b){ const d = b.closest('.lin').querySelector('.d'); d.value = b.dataset.usar; d.focus(); } });
+      const contar = x => { const i = x.querySelector('.d').value, s = seis(i, x.querySelector('.d2').value); x.querySelector('.mz').innerHTML = i ? (s ? '<small class="ha ' + (s.ok ? 'v' : 'c') + '">' + s.t + '</small>' : '') : seisHtml(periodoSug(porId[x.dataset.r]), 1); };
+      f.addEventListener('input', e => { const x = e.target.closest('.per'); if (x) contar(x); });
+      f.addEventListener('click', e => { const b = e.target.closest('[data-usar]'); if (b){ const d = b.closest('.lin').querySelector('.d'); d.value = b.dataset.usar; d.focus(); contar(b.closest('.lin')); } });
     },
     // todos os que faltam dados numa lista só, já preenchida com o que veio da ação anterior
     dadosLote: () => {

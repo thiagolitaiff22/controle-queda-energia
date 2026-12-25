@@ -216,7 +216,9 @@ textarea:focus,.cp input:focus,.cp select:focus{outline:0;border-color:var(--ink
 .lin .e{flex:1.6 1 12rem}.lin .u{flex:0 1 8rem}.lin .d{flex:none}.lin .n{flex:0 1 15rem}
 
 .ha{display:block;color:var(--a);font-size:.7812rem;font-weight:500;margin:.125rem 0 0 .25rem;line-height:1.2}
-.ha.c{color:var(--i3)}
+.ha.c{color:var(--i3)}.ha.v{color:var(--g)}
+td .ha.c,td .ha.v{margin-left:0;letter-spacing:-.01em}
+.per .mz{flex:none;width:9.5rem}.per .mz .ha{margin:0}
 /* o tamanho acompanha a tela: tudo é medido em rem e a base varia com a largura da janela */
 html{font-size:clamp(13.5px,8.1px + .41vw,19px)}
 /* telas baixas (notebook): menos altura por linha, para caber mais clientes */
