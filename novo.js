@@ -147,7 +147,7 @@
   const seisProc = r => { const p = perLer(r.periodo); return p.ini ? seis(p.ini, p.fim || ateDe(r)) : null; };
   const aditar = r => { const s = proc(r) && !r.resultado && !(r.audData && passou(r)) && seisProc(r); return !!s && !s.ok; };
   const procHtml = r => { const s = seisProc(r); return s ? '<small class="ha ' + (s.ok ? 'v' : aditar(r) ? 'm' : 'c') + '">' + s.t + '</small>' : ''; };
-  const cPer = w => ({ t: 'Período da ação', w, x: perProc, h: r => { const s = seisProc(r); return '<span class="pr">' + esc(perProc(r).replace(/\/20(\d\d)/g, '/$1')) + '</span>' + (s ? '<br><span class="chip mz ' + (s.ok ? 'g' : aditar(r) ? 'a' : '') + '">' + s.t + '</span>' : ''); } });
+  const cPer = w => ({ t: 'Período da ação', w, x: perProc, h: r => '<span class="pr">' + esc(perProc(r).replace(/\/20(\d\d)/g, '/$1')) + '</span>' + procHtml(r) });
   const deAlvaraes = e => /alvar[aã]es/i.test(String(e || '').normalize('NFC')) || /69\.?475/.test(e || '');
   // renovação: UC e endereço em branco valem os da ação anterior
   const ef = r => { const an = anterior(r), v = k => String(r[k] || '').trim() || String(an && an[k] || '').trim(); return Object.assign({}, r, { uc: v('uc'), endereco: v('endereco') }); };
@@ -265,7 +265,7 @@
         abas: [['', 'Todos'], ['periodo', 'Falta período'], ['dados', 'Faltam dados'], ['pasta', 'Falta RG ou CPF na pasta'], ['gerar', 'Falta petição'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar']], some: ['gerando', 'revisar'],
         topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Protocolar'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['pasta', 'olharLote', 'Conferir pastas'], ['gerar', 'gerarLote', 'Gerar petições']] },
       feito: { r: 'Protocolados', de: r => !!proc(r),
-        cols: [col('Processo', 20, proc), { t: 'Protocolado em', w: 13, x: r => br(r.protocolo), h: r => r.protocolo ? chip(br(r.protocolo), 'g') : '' }, cPer(18), cSit('protocolo', 15)],
+        cols: [col('Processo', 20, proc), col('Protocolado em', 13, r => br(r.protocolo)), cPer(18), cSit('protocolo', 15)],
         abas: [['', 'Todos'], ['parado', 'Parados'], ['espera', 'Esperando a pauta'], ['aditar', 'Precisa aditar']],
         topo: [['listaSec', 'Lista para a secretaria'], ['pauta', 'Lançar pauta', 1]] }
     },
