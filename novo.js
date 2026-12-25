@@ -253,29 +253,29 @@
       abas: [['', 'Todos'], ['rg_frente', 'RG pendente'], ['cpf', 'CPF pendente'], ['procuracao', 'Procuração pendente'], ['luz', 'Talão pendente'], ['conferir', 'Só falta conferir']], topo: [['cobrar', 'Cobrar documentos', 1]],
       ord: (a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')) },
     // duas fases (Thiago, 24/12): "Protocolar" é quem ainda não tem processo; "Protocolados", quem já tem e espera a audiência ser marcada
-    protocolo: { n: 'Protocolo', sub: r => proc(r) || r.cpf, cols: [], abas: [], fases: {
+    protocolo: { n: 'Protocolo', sub: r => r.cpf, cols: [], abas: [], fases: {
       fazer: { r: 'Protocolar', de: r => !proc(r),
         cols: [docCol('RG', 9, r => naPasta(r, 'rg_frente')), docCol('CPF', 9, r => naPasta(r, 'cpf')), docCol('Procuração', 8, r => naPasta(r, 'procuracao')), docCol('Talão de luz', 8, r => naPasta(r, 'luz')), docCol('Petição', 7, r => petPronta(r) ? 'ok' : 'falta'),
           { t: 'Período', w: 14, x: r => perTxt(periodo(r)), h: r => periodo(r) ? esc(perTxt(periodo(r)).replace(/\/20(\d\d)/g, '/$1')) + seisHtml(periodo(r)) : chip('Definir', 'a') + seisHtml(periodoSug(r), 1) }, cSit('protocolo', 13)],
         abas: [['', 'Todos'], ['periodo', 'Falta período'], ['dados', 'Faltam dados'], ['pasta', 'Falta RG ou CPF na pasta'], ['gerar', 'Falta petição'], ['gerando', 'Criando petição'], ['pronto', 'Prontos para protocolar'], ['revisar', 'Revisar']], some: ['gerando', 'revisar'],
         topo: [[ROBO ? 'massa' : 'numerosLote', ROBO ? 'Protocolar em massa' : 'Protocolar'], ['periodo', 'Definir período', 1]], lote: [['dados', 'dadosLote', 'Completar em lote'], ['pasta', 'olharLote', 'Conferir pastas'], ['gerar', 'gerarLote', 'Gerar petições']] },
       feito: { r: 'Protocolados', de: r => !!proc(r),
-        cols: [col('Tipo', 9, r => renov(r) ? 'Renovação' : 'Novo'), col('Protocolado em', 12, r => br(r.protocolo)), { t: 'Período da ação', w: 19, x: r => perTxt(r.periodo), h: r => esc(perTxt(r.periodo)) + seisHtml(r.periodo) }, col('Lista à secretaria', 13, r => br(r.listaEnviadaEm)), cSit('protocolo', 15)],
+        cols: [col('Processo', 17, proc), col('Protocolado em', 11, r => br(r.protocolo)), { t: 'Período da ação', w: 15, x: r => perTxt(r.periodo), h: r => esc(perTxt(r.periodo)) + seisHtml(r.periodo) }, col('Lista à secretaria', 11, r => br(r.listaEnviadaEm)), cSit('protocolo', 15)],
         abas: [['', 'Todos'], ['parado', 'Parados'], ['espera', 'Esperando a pauta']],
         topo: [['listaSec', 'Lista para a secretaria'], ['pauta', 'Lançar pauta', 1]] }
     },
       ord: (a, b) => (sit(a, 'protocolo').o || 0) - (sit(b, 'protocolo').o || 0) || String(a.protocolo || '').localeCompare(String(b.protocolo || '')) || porNome(a, b) },
-    audiencia: { n: 'Audiência', mes: 1, sub: r => proc(r),
+    audiencia: { n: 'Audiência', mes: 1, sub: r => r.cpf,
       cols: [cTel(13), col('Dia', 9, r => br(r.audData)), col('Hora', 6, r => r.audHora || ''), { t: 'Avisado por', w: 11, x: r => avisado(r) ? MEIO[r.meioAviso] || 'Avisado' : '', h: r => avisado(r) ? chip(MEIO[r.meioAviso] || 'Avisado', 'g') : '' }, simNao('Confirmou', 11, r => r.confirmouEm ? true : avisado(r) && !passou(r) ? false : null, 'Não respondeu', 'a'), Object.assign(cSit('audiencia', 11), { t: 'Resultado' })],
       abas: [['', 'Todos'], ['marcada', 'Marcadas'], ['lancar', 'Falta lançar'], ['conc', 'Conclusos'], ['faltou', 'Faltaram'], ['proc', 'Procedentes'], ['improc', 'Improcedentes']], some: ['marcada', 'improc'],
       topo: [['convites', 'Convites'], ['avisarLote', 'Avisar clientes', 1]], lote: [['lancar', 'loteProc', 'Marcar todos como procedentes']],
       ord: (a, b) => (sit(a, 'audiencia').fim || 0) - (sit(b, 'audiencia').fim || 0) || String(a.audData + (a.audHora || '')).localeCompare(b.audData + (b.audHora || '')) || porNome(a, b) },
-    execucao: { n: 'Execução', mes: 1, sub: r => proc(r),
+    execucao: { n: 'Execução', mes: 1, sub: r => r.cpf,
       cols: [col('Audiência', 9, r => br(r.audData)), col('Execução iniciada', 12, r => br(r.execucaoEm)), col('Alvará expedido', 12, r => br(r.alvaraEm)), col('Recebido em', 10, r => br(r.recebidoEm)), col('Valor recebido', 11, r => r.valorRecebido ? brl(r.valorRecebido) : ''), cSit('execucao', 14)],
       abas: [['', 'Todos'], ['nao', 'Não iniciadas'], ['amb', 'Esperando a Âmbar'], ['alv', 'Alvará expedido'], ['rec', 'Recebidos']],
       lote: [['nao', 'loteExec', 'Iniciar todas']],
       ord: (a, b) => (sit(a, 'execucao').fim || 0) - (sit(b, 'execucao').fim || 0) || porNome(a, b) },
-    pagamento: { n: 'Pagamento', sub: r => proc(r), cols: [], abas: [],   // desenho próprio: escolhe a audiência e depois a situação (GRUPOS)
+    pagamento: { n: 'Pagamento', sub: r => r.cpf, cols: [], abas: [],   // desenho próprio: escolhe a audiência e depois a situação (GRUPOS)
       ord: (a, b) => (sitAud(a).o ?? 9) - (sitAud(b).o ?? 9) || String(a.audData || '').localeCompare(String(b.audData || '')) || porNome(a, b) }
   };
   const KS = Object.keys(ET);
@@ -378,7 +378,7 @@
     const outros = g => { const c = {}; (f[g] || []).forEach(k => { c[k] = 0; }); v.base.forEach(r => { if (passa(r, v.et, f, g)){ const k = FIL[g][1](r); c[k] = (c[k] || 0) + 1; } });
       return Object.keys(c).map(k => [k, filNome(v, g, k), c[k]]).sort((a, b) => (a[0] ? 0 : 1) - (b[0] ? 0 : 1) || a[1].localeCompare(b[1], 'pt')).map(x => op(g, ...x)).join(''); };
     return '<details class="filtro"><summary class="btn' + (n ? ' on' : '') + '">Filtrar' + (n ? '<span class="qt">' + n + '</span>' : '') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu"><div class="fgs">' +
-      '<div>' + grupo(v.et === 'cadastro' ? 'Documentação' : 'Situação', abas, 'aba') + grupo(FIL.tipo[0], outros('tipo'), 'tipo') + '</div>' + grupo(FIL.bairro[0], outros('bairro'), 'bairro') + grupo(FIL.prosp[0], outros('prosp'), 'prosp') +
+      '<div>' + grupo(v.et === 'cadastro' ? 'Documentação' : 'Situação', abas, 'aba') + (v.base.some(r => !proc(r)) ? grupo(FIL.tipo[0], outros('tipo'), 'tipo') : '') + '</div>' + grupo(FIL.bairro[0], outros('bairro'), 'bairro') + grupo(FIL.prosp[0], outros('prosp'), 'prosp') +
       '</div><footer><button type="button" class="lk" data-ac="filLimpa"' + (n ? '' : ' disabled') + '>Limpar filtros</button><button type="button" class="btn pri" data-ac="filFecha">Ver ' + plural(v.linhas.length, 'cliente', 'clientes') + '</button></footer></div></details>';
   }
   const ativosHtml = v => { const l = filMarcados(v); return l.length ? '<div class="ativos"><span>' + plural(v.linhas.length, 'cliente', 'clientes') + '</span>' + l.map(x => { const t = filNome(v, x[0], x[1]); return '<button type="button" data-ac="fil" data-g="' + x[0] + '" data-v="' + esc(x[1]) + '" aria-label="Tirar o filtro ' + esc(t) + '">' + esc(t) + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'; }).join('') + '<button type="button" class="lk" data-ac="filLimpa">Limpar filtros</button></div>' : ''; };
@@ -400,7 +400,7 @@
     const [t, a, b] = h.split('/').slice(1).map(decodeURIComponent);
     return !Object.prototype.hasOwnProperty.call(VER, t) || (a ? t !== 'prosp' && !/^\d{4}-(0[1-9]|1[0-2])$/.test(a) : /cad|prosp|aud/.test(t)) ? null : VER[t](a, b);
   }
-  const VER_DEF = { n: '', sub: r => proc(r) || r.cpf, ord: porNome, abas: [],
+  const VER_DEF = { n: '', sub: r => r.cpf, ord: porNome, abas: [],
     cols: [cTel(13), col('Cadastro', 10, r => br(dia(r.criadoEm))), col('Audiência', 10, r => br(r.audData)), { t: 'Situação', w: 20, sit: 1, x: r => proximo(r).t, h: r => { const s = proximo(r), e = ET[etapaDe(r)].n; return chip(e + ': ' + s.t, s.c); } }, { t: 'Prospectador', w: 15, x: prosp }] };
   function dashboardHtml(){
     const l = ativos(), h = hoje().slice(0, 7), n = f => l.filter(f).length, num = x => x.toLocaleString('pt-BR');
@@ -622,10 +622,10 @@
     }
     if (!proc(r) && em(r, 'protocolo')){
       const at = robo.ocupado(r);
-      h += '<section><h3>Protocolo</h3>' + li('Período', (proc(r) ? (perTxt(r.periodo) ? esc(perTxt(r.periodo)) + seisProc(r) : 'Não definido') : periodo(r) ? esc(perTxt(periodo(r))) + seisHtml(periodo(r)) : 'Não definido' + seisHtml(periodoSug(r), 1)), at ? '' : lk('Alterar dados', 'dados', r)) + (at || (!ROBO && sit(r, 'protocolo').ac === 'numero') ? '' : li('Processo', 'Ainda sem número', lk('Protocolar', 'numero', r))) + (petPronta(r) && !at ? li('PDFs', 'Para anexar no PROJUDI', lk('Baixar documentos', 'baixarDocs', r)) : '') + (ROBO && r.robo && (r.robo.log || []).length ? li('Robô', esc(r.robo.log[r.robo.log.length - 1].msg), lk('Ver passos', 'revisar', r)) : '') + '</section>';
+      h += '<section><h3>Protocolo</h3>' + li('Período', (periodo(r) ? esc(perTxt(periodo(r))) + seisHtml(periodo(r)) : 'Não definido' + seisHtml(periodoSug(r), 1)), at ? '' : lk('Alterar dados', 'dados', r)) + (at || (!ROBO && sit(r, 'protocolo').ac === 'numero') ? '' : li('Processo', 'Ainda sem número', lk('Protocolar', 'numero', r))) + (petPronta(r) && !at ? li('PDFs', 'Para anexar no PROJUDI', lk('Baixar documentos', 'baixarDocs', r)) : '') + (ROBO && r.robo && (r.robo.log || []).length ? li('Robô', esc(r.robo.log[r.robo.log.length - 1].msg), lk('Ver passos', 'revisar', r)) : '') + '</section>';
     }
     if (proc(r)){
-      h += '<section><h3>Processo</h3>' + li('Número', esc(proc(r)), lk('Copiar', 'copiar', r, '', ' data-v="' + esc(proc(r)) + '"')) + li('Protocolo', esc(br(r.protocolo)) || '–', !r.audData && !r.resultado ? lk('Tirar número', 'tirarNumero', r, 'r') : '') +
+      h += '<section><h3>Processo</h3>' + li('Número', esc(proc(r)), lk('Copiar', 'copiar', r, '', ' data-v="' + esc(proc(r)) + '"')) + li('Protocolo', esc(br(r.protocolo)) || '–', !r.audData && !r.resultado ? lk('Tirar número', 'tirarNumero', r, 'r') : '') + (perTxt(r.periodo) ? li('Período', esc(perTxt(r.periodo)) + seisProc(r)) : '') +
         li('Audiência', r.audData ? esc(br(r.audData) + (r.audHora ? ', ' + r.audHora : '')) : 'Ainda não marcada', ganhou(r) ? '' : lk(r.audData ? 'Alterar' : 'Lançar', 'pautar', r));
       if (r.audData){
         if (!passou(r) || avisado(r)) h += li('Aviso', avisado(r) ? chip(MEIO[r.meioAviso] || 'Avisado', 'g') : chip('Falta avisar', 'a'), passou(r) ? '' : lk(avisado(r) ? 'Avisar de novo' : 'Avisar', 'avisar', r));

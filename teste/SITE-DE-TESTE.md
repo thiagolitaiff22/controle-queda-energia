@@ -33,6 +33,7 @@
 - A petição SÓ é criada com clique ("Gerar petição" na linha ou em lote no filtro "Falta petição"). Nunca sozinha: em 24/12 ela saiu sozinha para 55 clientes no oficial e o Thiago não queria. `petFila` guarda quem foi clicado; o banco nega a reserva das páginas antigas (SQL 47). Se um dado mudar, volta para "Falta petição".
 - Cadastro: na renovação o RG e o CPF aparecem como "Já temos", menos quando `rgCpfSt = 'naoTem'` (já se olhou no Drive e não havia). Aí aparece "Falta" e entra na cobrança do WhatsApp. Não segura o cliente no Cadastro.
 - Período: cada cliente tem o seu, informado por uma pessoa em "Definir período" (uma linha por cliente). A data "usar dd/mm" é só atalho (dia seguinte ao último protocolo). Período que repete dia já pedido não vale e volta para "Falta período".
+- Toda lista mostra nome e CPF embaixo; o número do processo fica em coluna própria (Protocolados) e no card. "Renovação/Novo" só existe antes de protocolar (Thiago, 24/12).
 - Contagem dos 6 meses (`seis`, `seisHtml`, `seisProc`): o juízo reconhece os R$ 2.000 quando o período inteira 6 meses. A tela mostra quantos meses deu até hoje e o dia em que completa 6. Com audiência marcada, o card conta até o dia dela. Só mostra; não grava nem define período.
 - Publicação (Thiago, 24/12): primeiro só no branch `teste`; no `main` só depois do ok dele.
 - UC e endereço em branco usam os da ação anterior (`ef`). Se o número da casa mudou, pede para conferir a UC.
