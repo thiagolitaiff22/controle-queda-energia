@@ -544,11 +544,11 @@
       if (q.error){ p.forEach(id => { delete fotos[id]; }); continue; }
       for (const y of q.data || []){
         if (!/^data:image\/(jpeg|png);base64,/.test(y.foto || '')) continue;
-        try { fotos[y.id] = (await window.NovoRosto(y.foto)).u; } catch(e){ fotos[y.id] = y.foto; }
-        const c = porId[y.id]; if (!c) continue;
-        mesmos(c).forEach(m => document.querySelectorAll('#tela tr[data-id="' + CSS.escape(m.id) + '"] .cli>i').forEach(e => { e.innerHTML = '<img alt="" src="' + esc(fotos[y.id]) + '">'; }));
-        if (E.card && mesmos(c).some(m => m.id === E.card)) pintarCard();
-        await new Promise(ok => setTimeout(ok));
+        window.NovoRosto(y.id, y.foto, f => {
+          fotos[y.id] = f; const c = porId[y.id]; if (!c) return;
+          mesmos(c).forEach(m => document.querySelectorAll('#tela tr[data-id="' + CSS.escape(m.id) + '"] .cli>i').forEach(e => { e.innerHTML = '<img alt="" src="' + esc(f) + '">'; }));
+          if (E.card && mesmos(c).some(m => m.id === E.card)) pintarCard();
+        }).catch(() => {});
       }
     }
   }
