@@ -144,7 +144,7 @@
   const perProc = r => { const p = perLer(r.periodo); return p.fim ? perTxt(r.periodo) : perTxt(r.periodo).replace('até hoje', 'a ' + br(ateDe(r))); };
   const seisProc = r => { const p = perLer(r.periodo); return p.ini ? seis(p.ini, p.fim || ateDe(r)) : null; };
   const aditar = r => { const s = proc(r) && !r.resultado && !(r.audData && passou(r)) && seisProc(r); return !!s && !s.ok; };
-  const procHtml = r => { const s = seisProc(r); return s ? '<small class="ha ' + (s.ok ? 'v' : aditar(r) ? 'm' : 'c') + '">' + s.t + (aditar(r) ? ' · aditar' : '') + '</small>' : ''; };
+  const procHtml = r => { const s = seisProc(r); return s ? '<small class="ha ' + (s.ok ? 'v' : aditar(r) ? 'm' : 'c') + '">' + s.t + '</small>' : ''; };
   const cPer = w => ({ t: 'Período da ação', w, x: perProc, h: r => '<span class="pr">' + esc(perProc(r).replace(/\/20(\d\d)/g, '/$1')) + '</span>' + procHtml(r) });
   const deAlvaraes = e => /alvar[aã]es/i.test(String(e || '').normalize('NFC')) || /69\.?475/.test(e || '');
   // renovação: UC e endereço em branco valem os da ação anterior
