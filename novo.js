@@ -270,10 +270,11 @@
         topo: [['listaSec', 'Lista para a secretaria'], ['pauta', 'Lançar pauta', 1]] }
     },
       ord: (a, b) => (sit(a, 'protocolo').o || 0) - (sit(b, 'protocolo').o || 0) || String(a.protocolo || '').localeCompare(String(b.protocolo || '')) || porNome(a, b) },
-    audiencia: { n: 'Audiência', mes: 1, sub: r => r.cpf,
-      cols: [cTel(14), col('Dia', 9, r => br(r.audData).replace(/\/20(\d\d)$/, '/$1')), col('Hora', 6, r => r.audHora || ''), { t: 'Avisado por', w: 12, x: r => avisado(r) ? MEIO[r.meioAviso] || 'Avisado' : '', h: r => avisado(r) ? chip(MEIO[r.meioAviso] || 'Avisado', 'g') : '' }, cPer(14), simNao('Confirmou', 10, r => r.confirmouEm ? true : avisado(r) && !passou(r) ? false : null, 'Não respondeu', 'a'), Object.assign(cSit('audiencia', 11), { t: 'Resultado' })],
-      abas: [['', 'Todos'], ['marcada', 'Marcadas'], ['lancar', 'Falta lançar'], ['conc', 'Conclusos'], ['faltou', 'Faltaram'], ['proc', 'Procedentes'], ['improc', 'Improcedentes'], ['aditar', 'Precisa aditar']], some: ['marcada', 'improc', 'aditar'],
-      topo: [['convites', 'Convites'], ['avisarLote', 'Avisar clientes', 1]], lote: [['lancar', 'loteProc', 'Marcar todos como procedentes']],
+    // duas fases (Thiago, 25/12): "Avisos" enquanto a audiência não acontece; "Resultados" depois dela. Desenho igual ao do Pagamento (PAINEL)
+    audiencia: { n: 'Audiência', sub: r => r.cpf, cols: [], abas: [], fases: {
+      avisos: { r: 'Avisos', de: r => !r.resultado && !passou(r), abas: [['', 'Todos'], ['aditar', 'Precisa aditar']], topo: [['convites', 'Convites'], ['avisarLote', 'Avisar clientes', 1]] },
+      resultados: { r: 'Resultados', de: r => !!r.resultado || passou(r), abas: [['', 'Todos']], lote: [['lancar', 'loteProc', 'Marcar todos como procedentes']] }
+    },
       ord: (a, b) => (sit(a, 'audiencia').fim || 0) - (sit(b, 'audiencia').fim || 0) || String(a.audData + (a.audHora || '')).localeCompare(b.audData + (b.audHora || '')) || porNome(a, b) },
     execucao: { n: 'Execução', mes: 1, sub: r => r.cpf,
       cols: [col('Audiência', 9, r => br(r.audData)), col('Execução iniciada', 12, r => br(r.execucaoEm)), col('Alvará expedido', 12, r => br(r.alvaraEm)), col('Recebido em', 10, r => br(r.recebidoEm)), col('Valor recebido', 11, r => r.valorRecebido ? brl(r.valorRecebido) : ''), cSit('execucao', 14)],
@@ -303,6 +304,27 @@
     ['improc', 'Improcedentes', '#7d3a35', [cTel(13), cAud, cSitAud]],
     ['pago', 'Já pagos', 'var(--g)', [cAud, cForma, cPix, cVal, col('Pago em', 10, r => br(r.repasse && r.repasse.data)), cSitAud], 1]];
   const ABERTO = ['pagar', 'resolver', 'lancar', 'conc', 'marcada'];
+  const cDia = col('Dia', 9, r => br(r.audData).replace(/\/20(\d\d)$/, '/$1')), cHora = col('Hora', 6, r => r.audHora || ''), cAvi = { t: 'Avisado por', w: 13, x: r => MEIO[r.meioAviso] || 'Avisado', h: r => chip(MEIO[r.meioAviso] || 'Avisado', 'g') };
+  const conta = (l, f) => l.filter(f).length, marcas = l => l.filter(x => x[0]);
+  // etapas com cartões por audiência, gráfico e situações ao lado. marcas/feitos/pe: o que vai no cartão da audiência; rodape: embaixo do gráfico
+  const PAINEL = {
+    pagamento: { grupos: GRUPOS, de: r => grupoDe(r), sit: sitAud, aberto: ABERTO, feito: 'pago', pct: 'pagos',
+      marcas: l => { const n = k => conta(l, r => sitAud(r).k === k), pg = n('pago'); return marcas([[pg, pg === 1 ? 'pago' : 'pagos', 'g'], [aPagar(l).length, 'a pagar', 'a'], [n('conc'), n('conc') === 1 ? 'concluso' : 'conclusos', 'b'], [n('lancar'), 'sem resultado', 'n'], [n('faltou'), n('faltou') === 1 ? 'faltou' : 'faltaram', 'r']]); },
+      pe: l => aPagar(l).length ? 'Falta pagar ' + brl(somaCli(aPagar(l))) : 'Nada a pagar',
+      rodape: l => '<p>Pago <b>' + brl(somaCli(l.filter(pago))) + '</b></p><p>Falta pagar <b class="a">' + brl(somaCli(aPagar(l))) + '</b></p>' },
+    'audiencia-avisos': { de: r => !avisado(r) ? 'avisar' : r.confirmouEm ? 'confirmou' : 'avisado', aberto: ['avisar', 'avisado', 'confirmou'], cres: 1, pct: 'avisados', feitos: l => conta(l, avisado),
+      vazio: 'Nenhuma audiência marcada. Quando você lançar a pauta em Protocolados, os clientes aparecem aqui para avisar.',
+      sit: r => avisado(r) && !r.confirmouEm ? { ac: 'confirmou', bt: 'Confirmou' } : sit(r, 'audiencia'),
+      grupos: [['avisar', 'Falta avisar', '#d9942f', [cTel(14), cDia, cHora, cPer(15)], 1], ['avisado', 'Avisados, sem resposta', '#6d9bd8', [cTel(14), cDia, cHora, cAvi, cPer(15)], 1], ['confirmou', 'Confirmaram', 'var(--g)', [cTel(14), cDia, cHora, cAvi, cPer(15)], 1]],
+      marcas: l => { const c = conta(l, r => r.confirmouEm), a = conta(l, avisado) - c; return marcas([[c, c === 1 ? 'confirmou' : 'confirmaram', 'g'], [a, a === 1 ? 'avisado' : 'avisados', 'b'], [conta(l, r => !avisado(r)), 'sem aviso', 'a']]); },
+      pe: l => { const f = conta(l, r => !avisado(r)); return f ? 'Falta avisar ' + f : 'Todos avisados'; },
+      rodape: l => { const f = l.filter(r => !avisado(r)), n = conta(f, temTel); return f.length ? '<p>Avisar no WhatsApp <b>' + n + '</b></p><p>Sem número, por convite <b' + (f.length - n ? ' class="a"' : '') + '>' + (f.length - n) + '</b></p>' : ''; } },
+    'audiencia-resultados': { de: r => sit(r, 'audiencia').k, aberto: ['lancar', 'conc'], feito: 'proc', pct: 'ganhas', sit: r => sit(r, 'audiencia'), vazio: 'Nenhuma audiência realizada ainda.',
+      grupos: [['lancar', 'Falta lançar', '#d9942f', [cTel(14), cDia, cHora, cPer(15), cSit('audiencia', 13)], 1], ['conc', 'Conclusos', '#6d9bd8', [cTel(14), cDia, cPer(15), cSit('audiencia', 13)], 1], ['faltou', 'Ausências', '#c8372d', [cTel(14), cDia, cPer(15), simNao('Nova ação', 11, r => !!novaAcao(r), 'Ainda não', 'a')], 1], ['improc', 'Improcedentes', '#7d3a35', [cTel(14), cDia, cPer(15)]], ['proc', 'Procedentes', 'var(--g)', [cDia, cPer(15), Object.assign(cSit('pagamento', 14), { t: 'Pagamento' })], 1]],
+      marcas: l => { const n = k => conta(l, r => sit(r, 'audiencia').k === k); return marcas([[n('proc'), n('proc') === 1 ? 'procedente' : 'procedentes', 'g'], [n('conc'), n('conc') === 1 ? 'concluso' : 'conclusos', 'b'], [n('faltou'), n('faltou') === 1 ? 'ausência' : 'ausências', 'r'], [n('improc'), n('improc') === 1 ? 'improcedente' : 'improcedentes', 'r'], [n('lancar'), 'sem resultado', 'a']]); },
+      pe: l => { const f = conta(l, r => sit(r, 'audiencia').k === 'lancar'); return f ? 'Falta lançar ' + f : 'Tudo lançado'; }, rodape: () => '' }
+  };
+  const feitosDe = (pn, l) => pn.feitos ? pn.feitos(l) : conta(l, r => pn.de(r) === pn.feito);
   const mesAud = r => String(r.audData || '').slice(0, 7) || 'sem';
   const TODOS = { n: 'Todos os clientes', sub: r => r.cpf, ord: porNome, abas: [],
     cols: [cTel(13), { t: 'Bairro', w: 17, x: r => endSep(r.endereco).bai || r.endereco || '' }, { t: 'Ações', w: 32, sit: 1, x: r => mesmos(r).length + ': ' + sit(r, etapaDe(r)).t, h: r => ordAcoes(r).slice(0, 3).map(x => { const s = proximo(x); return chip(ET[etapaDe(x)].n + (s.fim ? '' : ': ' + s.t), s.fim ? 'g' : s.c); }).join('') }, { t: 'Prospectador', w: 14, x: prosp }] };
@@ -324,18 +346,22 @@
     }
     if (E.etapa === 'dashboard') return { et: 'dashboard', def: { n: 'Dashboard', abas: [] }, base: [], aba: '', linhas: [] };
     if (E.etapa === 'ver'){ const l = ativos().filter(E.ver[1]).sort(porNome); return { et: 'todos', ver: 1, def: Object.assign({}, VER_DEF, { n: E.ver[0] }), base: l, aba: '', linhas: l }; }
+    if (E.etapa === 'audiencia' && !E.fase) E.fase = lista('audiencia').some(ET.audiencia.fases.avisos.de) || !lista('audiencia').length ? 'avisos' : 'resultados';   // abre em Resultados quando não há ninguém a avisar
     const et = E.etapa, fase = ET[et].fases && ET[et].fases[E.fase], def = fase ? Object.assign({}, ET[et], fase) : ET[et]; let base = lista(et).filter(fase ? fase.de : () => true), ms = [], mes = '';
-    if (et === 'pagamento'){
-      const auds = {};
-      E.rows.filter(r => ganhou(r) && !r.descartado || em(r, 'audiencia')).forEach(r => { const m = mesAud(r); (auds[m] = auds[m] || []).push(r); });
-      ms = Object.keys(auds).filter(m => auds[m].some(r => sitAud(r).k !== 'marcada')).sort().reverse();
-      // audiência encerra sozinha quando não sobra ninguém a pagar, concluso, sem resultado ou por acontecer
-      const ab = ms.filter(m => auds[m].some(r => ABERTO.indexOf(grupoDe(r)) >= 0)), enc = ms.filter(m => ab.indexOf(m) < 0);
-      mes = E.mes[et] || ''; if (mes !== '*' && ms.indexOf(mes) < 0) mes = E.mes[et] = '';
-      if (!mes) return { et, def, auds, ab, enc, mes, aba: '', base: [], linhas: [] };
+    const ch = filDe(), pn = PAINEL[ch];
+    if (pn){
+      const auds = {}, l = et === 'pagamento' ? E.rows.filter(r => ganhou(r) && !r.descartado || em(r, 'audiencia')) : base;
+      l.forEach(r => { const m = mesAud(r); (auds[m] = auds[m] || []).push(r); });
+      ms = Object.keys(auds).filter(m => et !== 'pagamento' || auds[m].some(r => sitAud(r).k !== 'marcada')).sort(); if (!pn.cres) ms.reverse();
+      // a audiência encerra sozinha quando não sobra ninguém nas situações em aberto
+      const ab = ms.filter(m => auds[m].some(r => pn.aberto.indexOf(pn.de(r)) >= 0)), enc = ms.filter(m => ab.indexOf(m) < 0), so = et !== 'pagamento' && ms.length === 1;
+      mes = E.mes[ch] || ''; if (mes !== '*' && ms.indexOf(mes) < 0) mes = E.mes[ch] = '';
+      if (so) mes = ms[0];   // uma audiência só: abre direto
+      if (!mes) return { et, def: Object.assign({}, def, { abas: [] }), pn, auds, ab, enc, mes, aba: '', base: et === 'pagamento' ? [] : l, vis: l, linhas: [] };
       base = mes === '*' ? [].concat(...ab.map(m => auds[m])) : auds[mes];
-      if (!E.grupo) E.grupo = ABERTO.concat('pago').filter(k => base.some(r => grupoDe(r) === k))[0] || 'pago';
-      return { et, def: Object.assign({}, def, { cols: GRUPOS.filter(g => g[0] === E.grupo)[0][3] }), base, auds, ab, enc, mes, aba: '', linhas: base.filter(r => grupoDe(r) === E.grupo).sort(def.ord) };
+      const fil = E.fil[ch] || {}, vis = base.filter(r => passa(r, et, fil)), g = pn.grupos;
+      if (!g.some(x => x[0] === E.grupo)) E.grupo = pn.aberto.concat(g[g.length - 1][0]).filter(k => vis.some(r => pn.de(r) === k))[0] || g[g.length - 1][0];
+      return { et, def: Object.assign({}, def, { cols: g.filter(x => x[0] === E.grupo)[0][3] }), pn, so, base, vis, fil, auds, ab, enc, mes, aba: '', linhas: vis.filter(r => pn.de(r) === E.grupo).sort(def.ord) };
     }
     if (def.mes){
       ms = meses(base); mes = E.mes[et];
@@ -446,26 +472,25 @@
   const nomeAud = m => m === '*' ? 'Todas em aberto' : m === 'sem' ? 'Sem data' : mesTxt(m, 1);
   const somaCli = l => l.reduce((t, r) => t + Number(r.repasse && r.repasse.valor || valorCli(r)), 0);
   const aPagar = l => l.filter(r => grupoDe(r) === 'pagar' || grupoDe(r) === 'resolver');
-  // Pagamento, entrada: um cartão por audiência
+  // entrada: um cartão por audiência
   function audienciasHtml(v){
-    if (!v.ab.length && !v.enc.length) return '<section class="quadro"><p class="vazio">Nenhuma audiência realizada ainda.</p></section>';
+    if (!v.ab.length && !v.enc.length) return '<section class="quadro"><p class="vazio">' + (v.pn.vazio || 'Nenhuma audiência realizada ainda.') + '</p></section>';
     const cartao = m => {
-      const l = v.auds[m], n = k => l.filter(r => sitAud(r).k === k).length, dias = Array.from(new Set(l.map(r => r.audData).filter(Boolean))).sort().map(d => br(d).slice(0, 5)), falta = aPagar(l), pg = n('pago');
-      const e = [[pg, pg === 1 ? 'pago' : 'pagos', 'g'], [falta.length, 'a pagar', 'a'], [n('conc'), n('conc') === 1 ? 'concluso' : 'conclusos', 'b'], [n('lancar'), 'sem resultado', 'n'], [n('faltou'), n('faltou') === 1 ? 'faltou' : 'faltaram', 'r']].filter(x => x[0]);
-      return '<button type="button" class="aud" data-ac="aud" data-v="' + m + '"><b>' + nomeAud(m) + '</b><strong>' + l.length + '</strong><span>' + (l.length === 1 ? 'cliente' : 'clientes') + (dias.length ? ' · ' + (dias.length === 1 ? 'dia ' + dias[0] : dias.length + ' dias (' + dias[0] + ' a ' + dias[dias.length - 1] + ')') : '') + '</span><small>' + e.map(x => '<em class="' + x[2] + '">' + x[0] + ' ' + x[1] + '</em>').join('') + '</small><i aria-hidden="true"><u style="width:' + (pg * 100 / l.length).toFixed(1) + '%"></u></i><span class="pe">' + (falta.length ? 'Falta pagar ' + brl(somaCli(falta)) : 'Nada a pagar') + '<em>Abrir ›</em></span></button>';
+      const l = v.auds[m], dias = Array.from(new Set(l.map(r => r.audData).filter(Boolean))).sort().map(d => br(d).slice(0, 5));
+      return '<button type="button" class="aud" data-ac="aud" data-v="' + m + '"><b>' + nomeAud(m) + '</b><strong>' + l.length + '</strong><span>' + (l.length === 1 ? 'cliente' : 'clientes') + (dias.length ? ' · ' + (dias.length === 1 ? 'dia ' + dias[0] : dias.length + ' dias (' + dias[0] + ' a ' + dias[dias.length - 1] + ')') : '') + '</span><small>' + v.pn.marcas(l).map(x => '<em class="' + x[2] + '">' + x[0] + ' ' + x[1] + '</em>').join('') + '</small><i aria-hidden="true"><u style="width:' + (feitosDe(v.pn, l) * 100 / l.length).toFixed(1) + '%"></u></i><span class="pe">' + v.pn.pe(l) + '<em>Abrir ›</em></span></button>';
     };
     const lk = (ac, t, x) => '<button type="button" class="lk" data-ac="' + ac + '"' + (x || '') + '>' + t + '</button>', mostra = E.enc || !v.ab.length;
     return (v.ab.length ? '<div class="auds">' + v.ab.map(cartao).join('') + '</div>' : '') +
       (v.enc.length || v.ab.length > 1 ? '<div class="audl">' + (v.ab.length > 1 ? lk('aud', 'Ver todas juntas', ' data-v="*"') : '') + (v.enc.length ? lk('encerradas', 'Encerradas (' + v.enc.length + ')', ' aria-expanded="' + !!mostra + '"') : '') + '</div>' : '') +
       (v.enc.length && mostra ? '<div class="auds">' + v.enc.map(cartao).join('') + '</div>' : '');
   }
-  // Pagamento, dentro da audiência: painel com o gráfico e as situações; a lista ao lado é a da situação escolhida
+  // dentro da audiência: painel com o gráfico e as situações; a lista ao lado é a da situação escolhida
   function painelHtml(v){
-    const tot = v.base.length, n = k => v.base.filter(r => grupoDe(r) === k).length, vis = GRUPOS.filter(g => g[4] || n(g[0]) || E.grupo === g[0]);
-    let ini = 25; const arco = GRUPOS.slice(-1).concat(GRUPOS.slice(0, -1)).filter(g => n(g[0])).map(g => { const p = n(g[0]) * 100 / tot, h = '<circle cx="21" cy="21" r="15.9" style="stroke:' + g[2] + '" stroke-dasharray="' + p.toFixed(2) + ' ' + (100 - p).toFixed(2) + '" stroke-dashoffset="' + ini.toFixed(2) + '"/>'; ini -= p; return h; }).join('');
-    return '<aside class="painel"><b class="mesn">' + nomeAud(v.mes) + '</b><div class="rosca"><svg viewBox="0 0 42 42" aria-hidden="true">' + arco + '</svg><p><b>' + Math.floor(n('pago') * 100 / tot) + '%</b>pagos</p></div>' +
+    const G = v.pn.grupos, tot = v.vis.length || 1, n = k => conta(v.vis, r => v.pn.de(r) === k), vis = G.filter(g => g[4] || n(g[0]) || E.grupo === g[0]), pe = v.pn.rodape(v.vis);
+    let ini = 25; const arco = G.slice(-1).concat(G.slice(0, -1)).filter(g => n(g[0])).map(g => { const p = n(g[0]) * 100 / tot, h = '<circle cx="21" cy="21" r="15.9" style="stroke:' + g[2] + '" stroke-dasharray="' + p.toFixed(2) + ' ' + (100 - p).toFixed(2) + '" stroke-dashoffset="' + ini.toFixed(2) + '"/>'; ini -= p; return h; }).join('');
+    return '<aside class="painel"><b class="mesn">' + nomeAud(v.mes) + '</b><div class="rosca"><svg viewBox="0 0 42 42" aria-hidden="true">' + arco + '</svg><p><b>' + Math.floor(feitosDe(v.pn, v.vis) * 100 / tot) + '%</b>' + v.pn.pct + '</p></div>' +
       '<nav aria-label="Situação dos clientes">' + vis.map(g => '<button type="button" data-ac="grupo" data-v="' + g[0] + '" aria-pressed="' + (E.grupo === g[0]) + '"><i style="background:' + g[2] + '" aria-hidden="true"></i>' + g[1] + '<b>' + n(g[0]) + '</b></button>').join('') + '</nav>' +
-      '<div class="din"><p>Pago <b>' + brl(somaCli(v.base.filter(pago))) + '</b></p><p>Falta pagar <b class="a">' + brl(somaCli(aPagar(v.base))) + '</b></p></div></aside>';
+      (pe ? '<div class="din">' + pe + '</div>' : '') + '</aside>';
   }
   function desenhar(){
     if (!E.pronto) return;
@@ -484,7 +509,7 @@
       h += '<div class="meses" role="group" aria-label="Mês da audiência">' + ult.map(m => '<button type="button" data-ac="mes" data-v="' + m + '" aria-pressed="' + (m === v.mes) + '">' + (m === '*' ? 'Todos' : mesTxt(m, anos)) + '</button>').join('') + '</div>';
       if (v.meses.length > 4) h += '<select class="btn" id="mes-sel" aria-label="Outro mês">' + v.meses.concat(v.mes === '*' ? '*' : []).reverse().map(m => '<option value="' + m + '"' + (m === v.mes ? ' selected' : '') + '>' + mesTxt(m, 1) + '</option>').join('') + '</select>';
     }
-    if (d.fases) h += '<div class="meses fases" role="group" aria-label="Fase do protocolo">' + Object.keys(d.fases).map(k => '<button type="button" data-ac="fase" data-v="' + k + '" aria-pressed="' + (k === E.fase) + '">' + d.fases[k].r + '<span>' + lista(v.et).filter(d.fases[k].de).length + '</span></button>').join('') + '</div>';
+    if (d.fases) h += '<div class="meses fases" role="group" aria-label="Fase da etapa">' + Object.keys(d.fases).map(k => '<button type="button" data-ac="fase" data-v="' + k + '" aria-pressed="' + (k === E.fase) + '">' + d.fases[k].r + '<span>' + lista(v.et).filter(r => d.fases[k].de(r) && !sit(r, v.et).fim).length + '</span></button>').join('') + '</div>';
     h += (d.abas.length ? filtroHtml(v) : '') + (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('');
     // redesenho no meio do uso não fecha o filtro nem perde a rolagem e o foco
     const aberto = document.querySelector('.filtro[open]'), foco = aberto && aberto.contains(document.activeElement) ? document.activeElement.dataset : null, rola = {};
@@ -496,13 +521,13 @@
     }
     if (v.et === 'dashboard'){ $('tela').innerHTML = dashboardHtml(); return pintarCard(); }
     const dentro = v.auds && v.mes;
-    h = (v.ver ? '<div class="volta"><a class="lk" href="#dashboard">‹ Dashboard</a><span>' + plural(v.linhas.length, 'cliente', 'clientes') + '</span></div>' : dentro ? '<div><button type="button" class="lk" data-ac="sairAud">‹ Todas as audiências</button></div><div class="lado">' + painelHtml(v) : ativosHtml(v)) + '<section class="quadro">' + (dentro ? '<header class="gt"><b>' + GRUPOS.filter(g => g[0] === E.grupo)[0][1] + '</b>' + plural(v.linhas.length, 'cliente', 'clientes') + '</header>' : '');
-    const lote = (d.lote || []).filter(x => x[0] === v.aba)[0];
+    h = (v.ver ? '<div class="volta"><a class="lk" href="#dashboard">‹ Dashboard</a><span>' + plural(v.linhas.length, 'cliente', 'clientes') + '</span></div>' : dentro ? (v.so ? '' : '<div><button type="button" class="lk" data-ac="sairAud">‹ Todas as audiências</button></div>') + (v.fil ? ativosHtml(v) : '') + '<div class="lado">' + painelHtml(v) : ativosHtml(v)) + '<section class="quadro">' + (dentro ? '<header class="gt"><b>' + v.pn.grupos.filter(g => g[0] === E.grupo)[0][1] + '</b>' + plural(v.linhas.length, 'cliente', 'clientes') + '</header>' : '');
+    const lote = (d.lote || []).filter(x => x[0] === (v.pn ? E.grupo : v.aba))[0];
     if (lote && v.linhas.length > 1) h += '<div class="lote"><span>' + plural(v.linhas.length, 'cliente', 'clientes') + ' nesta lista</span><button type="button" class="btn" data-ac="' + lote[1] + '">' + lote[2] + '</button></div>';
     if (!v.linhas.length) h += '<p class="vazio">' + (E.busca.trim() ? 'Nenhum cliente encontrado com "' + esc(E.busca.trim()) + '".' : filMarcados(v).length ? 'Nenhum cliente com esses filtros.' : v.auds ? 'Nenhum cliente aqui agora.' : 'Nenhum cliente nesta situação.') + '</p>';
     else {
       h += cabeca(d) +
-        v.linhas.slice(0, E.max).map(r => linha(r, d, v.et === 'todos' ? {} : v.auds ? sitAud(r) : sit(r, v.et))).join('') + '</tbody></table></div>' + (v.linhas.length > E.max ? '<button type="button" class="btn mais" data-ac="mais">Mostrar mais (' + (v.linhas.length - E.max) + ')</button>' : '');
+        v.linhas.slice(0, E.max).map(r => linha(r, d, v.et === 'todos' ? {} : v.pn ? v.pn.sit(r) : sit(r, v.et))).join('') + '</tbody></table></div>' + (v.linhas.length > E.max ? '<button type="button" class="btn mais" data-ac="mais">Mostrar mais (' + (v.linhas.length - E.max) + ')</button>' : '');
     }
     const rolagem = document.querySelector('.rolar'), x = rolagem ? rolagem.scrollLeft : 0;
     $('tela').innerHTML = v.auds && !v.mes ? audienciasHtml(v) : h + '</section>' + (dentro ? '</div>' : '');
@@ -866,9 +891,9 @@
     fil: (r, b) => { const f = E.fil[filDe()] = E.fil[filDe()] || {}, g = b.dataset.g, k = b.dataset.v, l = f[g] || []; f[g] = l.indexOf(k) >= 0 ? l.filter(x => x !== k) : l.concat(k); E.max = 150; desenhar(); },
     aba: (r, b) => A.fil(r, b), filLimpa: () => { E.fil[filDe()] = {}; E.max = 150; desenhar(); }, filFecha: () => { fecharFiltro(); },
     mes: (r, b) => { E.mes[E.etapa] = b.dataset.v; E.max = 150; desenhar(); }, mais: () => { E.max += 300; desenhar(); },
-    aud: (r, b) => { E.mes.pagamento = b.dataset.v; E.grupo = ''; E.max = 150; desenhar(); scrollTo(0, 0); }, sairAud: () => { E.mes.pagamento = ''; desenhar(); scrollTo(0, 0); }, encerradas: () => { E.enc = !E.enc; desenhar(); },
+    aud: (r, b) => { E.mes[filDe()] = b.dataset.v; E.grupo = ''; E.max = 150; desenhar(); scrollTo(0, 0); }, sairAud: () => { E.mes[filDe()] = ''; E.grupo = ''; desenhar(); scrollTo(0, 0); }, encerradas: () => { E.enc = !E.enc; desenhar(); },
     grupo: (r, b) => { const k = b.dataset.v; E.grupo = k; E.max = 150; desenhar(); document.querySelector('.painel [data-v="' + k + '"]').focus({ preventScroll: true }); if (innerWidth <= 900) document.querySelector('.gt').scrollIntoView(); else if (scrollY > 200) scrollTo(0, 0); },
-    todos: () => { location.hash = 'todos'; }, fase: (r, b) => { location.hash = b.dataset.v === 'feito' ? 'protocolados' : 'protocolo'; },
+    todos: () => { location.hash = 'todos'; }, fase: (r, b) => { location.hash = { fazer: 'protocolo', feito: 'protocolados' }[b.dataset.v] || b.dataset.v; },
     copiar: async (r, b) => { try { await navigator.clipboard.writeText(b.dataset.v); toast('Copiado: ' + b.dataset.v); } catch(e){ toast('Não consegui copiar.'); } },
     conversar: r => abrirWa(r),
 
@@ -1090,7 +1115,7 @@
     pautar: r => janela({ t: r.audData ? 'Alterar audiência' : 'Lançar audiência', s: r.nome, ok: 'Salvar', c: '<div class="cps">' + cp('Dia', 'd', r.audData, { tipo: 'date' }) + cp('Hora', 'h', r.audHora, { tipo: 'time' }) + '</div>' + (r.audData ? '<label class="ck"><input type="checkbox" name="sem">Foi adiada e ainda não tem data nova</label><p class="dica">Se mudar, o cliente volta para "Falta avisar" e o resultado lançado é limpo. Sem data nova, ele volta para "Esperando a pauta".</p>' : ''),
       fn: async f => {
         if (f.elements.sem && f.elements.sem.checked) return salvar(r, Object.assign(pautaCampos('', ''), { listaEnviadaEm: hoje() }), 'Voltou para "Esperando a pauta" · ' + r.nome);
-        const d = val(f, 'd'), h = val(f, 'h'); if (!d) falha('Informe o dia.', 'd'); if (!h) falha('Informe a hora.', 'h'); if (d === r.audData && h === r.audHora) return; E.mes.audiencia = d.slice(0, 7); await salvar(r, pautaCampos(d, h), 'Audiência em ' + br(d) + ', ' + h + ' · ' + r.nome); } }),
+        const d = val(f, 'd'), h = val(f, 'h'); if (!d) falha('Informe o dia.', 'd'); if (!h) falha('Informe a hora.', 'h'); if (d === r.audData && h === r.audHora) return; E.mes['audiencia-avisos'] = d.slice(0, 7); await salvar(r, pautaCampos(d, h), 'Audiência em ' + br(d) + ', ' + h + ' · ' + r.nome); } }),
     pauta: () => {
       const l = lista('protocolo').filter(proc).sort(ET.protocolo.ord); if (!l.length) return toast('Nenhum processo esperando pauta.');
       janela({ g: 1, t: 'Lançar pauta recebida', s: plural(l.length, 'processo esperando', 'processos esperando') + ' audiência', ok: 'Salvar pauta',
@@ -1108,7 +1133,7 @@
           const dg = val(f, 'dg'), c = {}, s = [];
           f.querySelectorAll('[data-r]').forEach(x => { const i = x.querySelectorAll('input'); if (i[1].value){ const d = i[0].value || dg; if (!d) falha('Informe o dia da audiência.', 'dg'); c[x.dataset.r] = pautaCampos(d, i[1].value); s.push(porId[x.dataset.r]); } else if (i[0].value) falha('Falta a hora de ' + porId[x.dataset.r].nome + '.'); });
           if (!s.length) falha('Preencha a hora de pelo menos um cliente.');
-          E.mes.audiencia = c[s[0].id].audData.slice(0, 7); await salvar(s, r => c[r.id], plural(s.length, 'audiência lançada', 'audiências lançadas') + '. Agora é avisar os clientes.');
+          E.mes['audiencia-avisos'] = c[s[0].id].audData.slice(0, 7); await salvar(s, r => c[r.id], plural(s.length, 'audiência lançada', 'audiências lançadas') + '. Agora é avisar os clientes.');
         } });
     },
 
@@ -1121,14 +1146,14 @@
       const w = f.querySelector('[data-wa]'); if (w) w.addEventListener('click', () => abrirWa(r, m));
     },
     avisarLote: () => {
-      const l = V.base.filter(r => !ganhou(r) && !passou(r) && !avisado(r)).sort(ET.audiencia.ord), c = l.filter(temTel), sem = l.length - c.length;
+      const l = V.vis.filter(r => !ganhou(r) && !passou(r) && !avisado(r)).sort(ET.audiencia.ord), c = l.filter(temTel), sem = l.length - c.length;
       if (!l.length) return toast('Não há audiência futura sem aviso aqui.');
       if (!c.length) return toast('Os ' + sem + ' que faltam avisar estão sem número. Use Imprimir convites.');
       listaWa({ t: 'Avisar no WhatsApp', s: plural(c.length, 'cliente com número', 'clientes com número') + (sem ? ' · ' + sem + ' sem número (use o convite)' : ''), msg: msgAviso, feito: 'Avisado', campos: () => campoAviso('whatsapp'),
         dica: 'Abra a conversa, envie e marque como avisado. A mensagem já vai com o nome, o dia e a hora de cada um.', sub: r => br(r.audData) + ', ' + (r.audHora || '') }, c);
     },
     convites: () => {
-      const l = V.base.filter(r => !ganhou(r) && !passou(r) && !avisado(r)), s = l.filter(r => !temTel(r));
+      const l = V.vis.filter(r => !ganhou(r) && !passou(r) && !avisado(r)), s = l.filter(r => !temTel(r));
       if (!l.length) return toast('Não há audiência futura sem aviso aqui.');
       janela({ t: 'Imprimir convites', s: '8 convites por folha A4', ok: 'Baixar PDF', c: ops('q', [['sem', 'Só quem não tem número (' + s.length + ')'], ['todos', 'Todos sem aviso (' + l.length + ')']], s.length ? 'sem' : 'todos') + '<label class="ck"><input type="checkbox" name="m">Já marcar como avisados por convite</label>',
         fn: async f => { const x = val(f, 'q') === 'sem' ? s : l; if (!x.length) falha('Todos têm número. Escolha a outra opção.'); baixar('Convites audiência ' + hoje() + '.pdf', window.NovoConvites.pdf(await pdfLib(), x, CONV).output('blob')); if (f.elements.m.checked) await salvar(x, campoAviso('convite'), plural(x.length, 'avisado', 'avisados') + ' por convite'); else toast(plural(x.length, 'convite gerado', 'convites gerados') + '.'); } });
@@ -1273,9 +1298,9 @@
   document.addEventListener('change', e => { if (e.target.id === 'obs') guardarObs(); if (e.target.id === 'mes-sel'){ E.mes[E.etapa] = e.target.value; desenhar(); } });
   let buscaT = 0;
   $('busca').addEventListener('input', e => { clearTimeout(buscaT); buscaT = setTimeout(() => { E.busca = e.target.value; E.max = 150; desenhar(); }, 120); });
-  function rota(){ const h = location.hash.slice(1); E.ver = h.indexOf('ver/') === 0 ? verDe(h) : null; E.fase = h === 'protocolados' ? 'feito' : 'fazer'; E.etapa = h === 'protocolados' ? 'protocolo' : ET[h] || h === 'todos' ? h : E.ver ? 'ver' : 'dashboard'; E.busca = ''; $('busca').value = ''; E.max = 150; fecharFiltro(); if (E.card) fecharCard(); desenhar(); scrollTo(0, 0); }
+  function rota(){ const h = location.hash.slice(1); E.ver = h.indexOf('ver/') === 0 ? verDe(h) : null; const an = filDe(), fs = { protocolo: ['protocolo', 'fazer'], protocolados: ['protocolo', 'feito'], avisos: ['audiencia', 'avisos'], resultados: ['audiencia', 'resultados'] }[h]; E.fase = fs ? fs[1] : ''; E.etapa = fs ? fs[0] : ET[h] || h === 'todos' ? h : E.ver ? 'ver' : 'dashboard'; E.busca = ''; $('busca').value = ''; E.max = 150; if (filDe() !== an) E.grupo = ''; fecharFiltro(); if (E.card) fecharCard(); desenhar(); scrollTo(0, 0); }
   window.addEventListener('hashchange', rota);
-  $('etapas').addEventListener('click', e => { if (e.target.closest('[href="#pagamento"]') && E.etapa === 'pagamento' && E.mes.pagamento) A.sairAud(); });   // clicar de novo em Pagamento volta para as audiências
+  $('etapas').addEventListener('click', e => { const a = e.target.closest('a'); if (a && PAINEL[filDe()] && a.hash === '#' + E.etapa && E.mes[filDe()]) A.sairAud(); });   // clicar de novo na etapa volta para as audiências
   $('etapas').addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.hash === location.hash && E.busca){ e.preventDefault(); rota(); } });
 
   (async function(){
