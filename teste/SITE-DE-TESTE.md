@@ -79,3 +79,8 @@
 - Avisos mostra foto, nome e CPF, WhatsApp, endereço (só a rua), bairro (chip colorido, cor fixa por bairro) e data com horário da audiência (chip colorido, uma cor por dia).
 - O convite em PDF leva a foto do cliente ao lado do nome, já recortada no rosto (`fotosProntas` no novo.js espera os recortes). Quem não tem foto sai com o convite de antes.
 - As "fotos" dos clientes fictícios de março de 2027 são desenhos.
+
+## Execução: Em andamento e Finalizados (25/12)
+
+- Cliente já pago sai de "Em andamento" e vai para "Finalizados" (`execFim` no novo.js), mesmo sem as datas de execução, alvará e recebimento. É só leitura: nada é gravado, e desfazer o pagamento devolve o cliente.
+- Exceção: se a execução foi iniciada no sistema e o cliente foi pago antes, fica em andamento até lançar o "Recebido".

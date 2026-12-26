@@ -86,6 +86,8 @@
   const faltou = r => r.comparecimento === 'faltou' || r.resultado === 'ausente';
   const concl = r => !ganhou(r) && (r.resultado === 'aguardando' || !!r.concluso);
   const pago = r => !!(r.repasse && r.repasse.data) || r.pagamento === 'pago';
+  // cliente pago encerra a execução, mesmo sem as datas (Thiago, 25/12); se a execução foi iniciada aqui, espera o dinheiro do escritório entrar
+  const execFim = r => !!r.recebidoEm || (pago(r) && !r.execucaoEm && !r.alvaraEm);
   const passou = r => { const h = hoje(); if (r.audData !== h) return r.audData < h; const n = new Date(); return !!r.audHora && r.audHora <= p2(n.getHours()) + ':' + p2(n.getMinutes()); };
   const valorCli = r => Math.round((Number(r.valorCondenacao) > 0 ? Number(r.valorCondenacao) : 2000) * 50) / 100;   // metade da condenação (padrão: R$ 1.000)
   const pixErrado = r => r.formaReceber !== 'dinheiro' && !!r.pixErrado && !!r.pixChave && String(r.pixErradoChave || '') === String(r.pixChave);
@@ -213,7 +215,7 @@
       return avisado(r) ? { k: 'marcada', t: 'Marcada', c: 'b', f: 'Esperar a audiência de ' + br(r.audData) } : { k: 'marcada', t: 'Falta avisar', c: 'a', ac: 'avisar', bt: 'Avisar', pri: 1, f: 'Avisar o cliente da audiência' };
     }
     if (et === 'execucao'){
-      if (r.recebidoEm) return { k: 'rec', t: 'Recebido', c: 'g', fim: 1 };
+      if (execFim(r)) return { k: 'rec', t: r.recebidoEm ? 'Recebido' : 'Finalizado', c: 'g', fim: 1 };
       if (r.alvaraEm) return { k: 'alv', t: 'Alvará expedido', c: 'b', ac: 'recebido', bt: 'Recebido', f: 'Conferir se o dinheiro caiu' };
       if (r.execucaoEm) return { k: 'amb', t: 'Esperando a Âmbar', c: 'n', ac: 'alvara', bt: 'Alvará saiu', f: 'Esperar o alvará' };
       return { k: 'nao', t: 'Não iniciada', c: 'a', ac: 'executar', bt: 'Iniciar', pri: 1, f: 'Iniciar a execução' };
@@ -278,8 +280,11 @@
       ord: (a, b) => (sit(a, 'audiencia').fim || 0) - (sit(b, 'audiencia').fim || 0) || String(a.audData + (a.audHora || '')).localeCompare(b.audData + (b.audHora || '')) || porNome(a, b) },
     execucao: { n: 'Execução', mes: 1, sub: r => r.cpf,
       cols: [col('Audiência', 9, r => br(r.audData)), col('Execução iniciada', 12, r => br(r.execucaoEm)), col('Alvará expedido', 12, r => br(r.alvaraEm)), col('Recebido em', 10, r => br(r.recebidoEm)), col('Valor recebido', 11, r => r.valorRecebido ? brl(r.valorRecebido) : ''), cSit('execucao', 14)],
-      abas: [['', 'Todos'], ['nao', 'Não iniciadas'], ['amb', 'Esperando a Âmbar'], ['alv', 'Alvará expedido'], ['rec', 'Recebidos']],
-      lote: [['nao', 'loteExec', 'Iniciar todas']],
+      abas: [], fases: {
+        andamento: { r: 'Em andamento', de: r => !execFim(r), abas: [['', 'Todos'], ['nao', 'Não iniciadas'], ['amb', 'Esperando a Âmbar'], ['alv', 'Alvará expedido']], lote: [['nao', 'loteExec', 'Iniciar todas']] },
+        finalizados: { r: 'Finalizados', tudo: 1, de: execFim,
+          cols: [col('Audiência', 11, r => br(r.audData)), col('Pago ao cliente', 13, r => br(r.repasse && r.repasse.data)), col('Valor pago', 11, r => pago(r) ? brl(r.repasse && r.repasse.valor || valorCli(r)) : ''), col('Recebido em', 12, r => br(r.recebidoEm)), col('Valor recebido', 12, r => r.valorRecebido ? brl(r.valorRecebido) : ''), cSit('execucao', 13)] }
+      },
       ord: (a, b) => (sit(a, 'execucao').fim || 0) - (sit(b, 'execucao').fim || 0) || porNome(a, b) },
     pagamento: { n: 'Pagamento', sub: r => r.cpf, cols: [], abas: [],   // desenho próprio: escolhe a audiência e depois a situação (GRUPOS)
       ord: (a, b) => (sitAud(a).o ?? 9) - (sitAud(b).o ?? 9) || String(a.audData || '').localeCompare(String(b.audData || '')) || porNome(a, b) }
@@ -371,9 +376,9 @@
       return { et, def: Object.assign({}, def, { cols: g.filter(x => x[0] === E.grupo)[0][3] }), pn, ms, base, vis, fil, auds, ab, enc, mes, aba: '', linhas: vis.filter(r => pn.de(r) === E.grupo).sort(def.ord) };
     }
     if (def.mes){
-      ms = meses(base); mes = E.mes[et];
+      ms = meses(base); mes = E.mes[ch];
       if (mes !== '*' && ms.indexOf(mes) < 0) mes = ms.slice().reverse().filter(m => base.some(r => r.audData.slice(0, 7) === m && !sit(r, et).fim))[0] || ms[ms.length - 1] || '';
-      E.mes[et] = mes;   // não pula de mês sozinho quando a última pendência termina
+      E.mes[ch] = mes;   // não pula de mês sozinho quando a última pendência termina
       if (mes !== '*') base = base.filter(r => String(r.audData || '').slice(0, 7) === mes);
     }
     const fil = E.fil[filDe()] || {}, sel = fil.aba || [];
@@ -516,7 +521,7 @@
       h += '<div class="meses" role="group" aria-label="Mês da audiência">' + ult.map(m => '<button type="button" data-ac="mes" data-v="' + m + '" aria-pressed="' + (m === v.mes) + '">' + (m === '*' ? 'Todos' : mesTxt(m, anos)) + '</button>').join('') + '</div>';
       if (v.meses.length > 4) h += '<select class="btn" id="mes-sel" aria-label="Outro mês">' + v.meses.concat(v.mes === '*' ? '*' : []).reverse().map(m => '<option value="' + m + '"' + (m === v.mes ? ' selected' : '') + '>' + mesTxt(m, 1) + '</option>').join('') + '</select>';
     }
-    if (d.fases) h += '<div class="meses fases" role="group" aria-label="Fase da etapa">' + Object.keys(d.fases).map(k => '<button type="button" data-ac="fase" data-v="' + k + '" aria-pressed="' + (k === E.fase) + '">' + d.fases[k].r + '<span>' + lista(v.et).filter(r => d.fases[k].de(r) && !sit(r, v.et).fim).length + '</span></button>').join('') + '</div>';
+    if (d.fases) h += '<div class="meses fases" role="group" aria-label="Fase da etapa">' + Object.keys(d.fases).map(k => '<button type="button" data-ac="fase" data-v="' + k + '" aria-pressed="' + (k === E.fase) + '">' + d.fases[k].r + '<span>' + lista(v.et).filter(r => d.fases[k].de(r) && (d.fases[k].tudo || !sit(r, v.et).fim)).length + '</span></button>').join('') + '</div>';
     h += (d.abas.length ? filtroHtml(v) : '') + (d.topo || []).map(t => '<button type="button" class="btn' + (t[2] ? ' pri' : '') + '" data-ac="' + t[0] + '">' + t[1] + '</button>').join('');
     // redesenho no meio do uso não fecha o filtro nem perde a rolagem e o foco
     const aberto = document.querySelector('.filtro[open]'), foco = aberto && aberto.contains(document.activeElement) ? document.activeElement.dataset : null, rola = {};
@@ -631,9 +636,9 @@
   const lkUrl = (t, u) => url(u) ? '<a class="lk" target="_blank" rel="noopener" href="' + esc(url(u)) + '">' + t + '</a>' : '';
   function trilha(r){
     const at = etapaDe(r), ix = KS.indexOf(at);
-    const d = { cadastro: br(r.criadoEm).slice(0, 5), protocolo: br(r.protocolo).slice(0, 5), audiencia: br(r.audData).slice(0, 5), execucao: ganhou(r) ? (r.recebidoEm ? 'Recebido' : r.alvaraEm ? 'Alvará' : r.execucaoEm ? br(r.execucaoEm).slice(0, 5) : 'Não iniciada') : '', pagamento: pago(r) ? 'Pago ' + br(r.repasse && r.repasse.data).slice(0, 5) : ganhou(r) ? 'A pagar' : '' };
+    const d = { cadastro: br(r.criadoEm).slice(0, 5), protocolo: br(r.protocolo).slice(0, 5), audiencia: br(r.audData).slice(0, 5), execucao: ganhou(r) ? (r.recebidoEm ? 'Recebido' : execFim(r) ? 'Finalizada' : r.alvaraEm ? 'Alvará' : r.execucaoEm ? br(r.execucaoEm).slice(0, 5) : 'Não iniciada') : '', pagamento: pago(r) ? 'Pago ' + br(r.repasse && r.repasse.data).slice(0, 5) : ganhou(r) ? 'A pagar' : '' };
     return '<ol class="trilha" aria-label="Etapas da ação">' + KS.map((k, i) => {
-      const ok = k === 'execucao' ? !!r.recebidoEm : k === 'pagamento' ? pago(r) : i < ix;
+      const ok = k === 'execucao' ? execFim(r) : k === 'pagamento' ? pago(r) : i < ix;
       return '<li class="' + (ok ? 'ok' : i === ix ? 'on' : '') + '"' + (i === ix ? ' aria-current="step"' : '') + '>' + ET[k].n + '<small>' + (d[k] || '–') + '</small></li>';
     }).join('') + '</ol>';
   }
@@ -903,10 +908,10 @@
     desfazer: async () => { const f = desfaz; $('toast').hidden = true; desfaz = null; if (f) await f(); },
     fil: (r, b) => { const f = E.fil[filDe()] = E.fil[filDe()] || {}, g = b.dataset.g, k = b.dataset.v, l = f[g] || []; f[g] = l.indexOf(k) >= 0 ? l.filter(x => x !== k) : l.concat(k); E.max = 150; desenhar(); },
     aba: (r, b) => A.fil(r, b), filLimpa: () => { E.fil[filDe()] = {}; E.max = 150; desenhar(); }, filFecha: () => { fecharFiltro(); },
-    mes: (r, b) => { E.mes[E.etapa] = b.dataset.v; E.max = 150; desenhar(); }, mais: () => { E.max += 300; desenhar(); },
+    mes: (r, b) => { E.mes[filDe()] = b.dataset.v; E.max = 150; desenhar(); }, mais: () => { E.max += 300; desenhar(); },
     aud: (r, b) => { E.mes[filDe()] = b.dataset.v; E.grupo = ''; E.max = 150; desenhar(); scrollTo(0, 0); }, sairAud: () => { E.mes[filDe()] = ''; E.grupo = ''; desenhar(); scrollTo(0, 0); }, encerradas: () => { E.enc = !E.enc; desenhar(); },
     grupo: (r, b) => { const k = b.dataset.v; E.grupo = k; E.max = 150; desenhar(); document.querySelector('.painel [data-v="' + k + '"]').focus({ preventScroll: true }); if (innerWidth <= 900) document.querySelector('.gt').scrollIntoView(); else if (scrollY > 200) scrollTo(0, 0); },
-    todos: () => { location.hash = 'todos'; }, fase: (r, b) => { location.hash = { fazer: 'protocolo', feito: 'protocolados' }[b.dataset.v] || b.dataset.v; },
+    todos: () => { location.hash = 'todos'; }, fase: (r, b) => { location.hash = { fazer: 'protocolo', feito: 'protocolados', andamento: 'execucao' }[b.dataset.v] || b.dataset.v; },
     copiar: async (r, b) => { try { await navigator.clipboard.writeText(b.dataset.v); toast('Copiado: ' + b.dataset.v); } catch(e){ toast('Não consegui copiar.'); } },
     conversar: r => abrirWa(r),
 
@@ -1308,10 +1313,10 @@
   });
   $('veu').addEventListener('click', fecharCard);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.filtro[open]')){ const f = document.querySelector('.filtro[open]'); f.open = false; return f.querySelector('summary').focus(); } if (e.key === 'Escape' && !$('dlg').open && E.card) fecharCard(); });
-  document.addEventListener('change', e => { if (e.target.id === 'obs') guardarObs(); if (e.target.id === 'mes-sel'){ E.mes[E.etapa] = e.target.value; desenhar(); } if (e.target.id === 'aud-sel'){ E.mes[filDe()] = e.target.value; E.grupo = ''; E.max = 150; desenhar(); $('aud-sel').focus({ preventScroll: true }); } });
+  document.addEventListener('change', e => { if (e.target.id === 'obs') guardarObs(); if (e.target.id === 'mes-sel'){ E.mes[filDe()] = e.target.value; desenhar(); } if (e.target.id === 'aud-sel'){ E.mes[filDe()] = e.target.value; E.grupo = ''; E.max = 150; desenhar(); $('aud-sel').focus({ preventScroll: true }); } });
   let buscaT = 0;
   $('busca').addEventListener('input', e => { clearTimeout(buscaT); buscaT = setTimeout(() => { E.busca = e.target.value; E.max = 150; desenhar(); }, 120); });
-  function rota(){ const h = location.hash.slice(1); E.ver = h.indexOf('ver/') === 0 ? verDe(h) : null; const an = filDe(), fs = { protocolo: ['protocolo', 'fazer'], protocolados: ['protocolo', 'feito'], avisos: ['audiencia', 'avisos'], resultados: ['audiencia', 'resultados'] }[h]; E.fase = fs ? fs[1] : ''; E.etapa = fs ? fs[0] : ET[h] || h === 'todos' ? h : E.ver ? 'ver' : 'dashboard'; E.busca = ''; $('busca').value = ''; E.max = 150; if (filDe() !== an) E.grupo = ''; fecharFiltro(); if (E.card) fecharCard(); desenhar(); scrollTo(0, 0); }
+  function rota(){ const h = location.hash.slice(1); E.ver = h.indexOf('ver/') === 0 ? verDe(h) : null; const an = filDe(), fs = { protocolo: ['protocolo', 'fazer'], protocolados: ['protocolo', 'feito'], avisos: ['audiencia', 'avisos'], resultados: ['audiencia', 'resultados'], execucao: ['execucao', 'andamento'], finalizados: ['execucao', 'finalizados'] }[h]; E.fase = fs ? fs[1] : ''; E.etapa = fs ? fs[0] : ET[h] || h === 'todos' ? h : E.ver ? 'ver' : 'dashboard'; E.busca = ''; $('busca').value = ''; E.max = 150; if (filDe() !== an) E.grupo = ''; fecharFiltro(); if (E.card) fecharCard(); desenhar(); scrollTo(0, 0); }
   window.addEventListener('hashchange', rota);
   $('etapas').addEventListener('click', e => { const a = e.target.closest('a'); if (a && PAINEL[filDe()] && !PAINEL[filDe()].direto && a.hash === '#' + E.etapa && E.mes[filDe()]) A.sairAud(); });   // clicar de novo na etapa volta para as audiências
   $('etapas').addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.hash === location.hash && E.busca){ e.preventDefault(); rota(); } });
