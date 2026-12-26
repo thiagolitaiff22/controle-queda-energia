@@ -60,6 +60,13 @@ main{padding:1.125rem 2rem 4.375rem;display:flex;flex-direction:column;gap:0.875
 .painel nav button:hover{background:var(--bg)}.painel nav button[aria-pressed=true]{background:var(--sf);font-weight:600}
 .painel nav i{flex:none;width:.5625rem;height:.5625rem;border-radius:3px}.painel nav b{margin-left:auto}
 .din{margin:.625rem .625rem 0;padding-top:.625rem;border-top:1px solid var(--ln);color:var(--i3);font-size:.875rem}.din p{margin:.125rem 0}.din b{color:var(--ink)}.din b.a{color:var(--a)}
+.painel.fila{padding:.75rem .625rem}.painel.fila #aud-sel{margin-bottom:.5rem}
+.est{margin:0 .625rem .625rem;color:var(--i3);font-size:.8438rem}.est.ok{color:var(--g);font-weight:600}
+.painel.fila nav>button{font-weight:600}.painel.fila nav>button.zero,.painel.fila nav>button.zero b{color:var(--i3);font-weight:500}.painel hr{width:calc(100% - 1.25rem);margin:.5rem auto;border:0;border-top:1px solid var(--ln)}
+.subs{margin:.125rem 0 .375rem .875rem;border-left:2px solid var(--ln);padding-left:.25rem}.painel .subs button{width:100%;min-height:2rem;font-size:.8438rem;font-weight:500;color:var(--i3)}.painel .subs button[aria-pressed=true]{color:var(--ink);font-weight:600}
+.fila .din p{display:flex;justify-content:space-between;gap:.5rem;font-size:.8125rem;margin:.25rem 0}
+.gt>div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem;margin:-.375rem 0 -.375rem auto}
+.recl{max-height:22rem;overflow-y:auto;border-top:1px solid var(--ln)}.recl>div{display:flex;align-items:center;justify-content:space-between;gap:.75rem;border-bottom:1px solid var(--ln)}.recl .nm{padding:.375rem 0}.recl .nm small{display:block;font-weight:400;color:var(--i3);font-size:.7812rem}.recl .cv{flex:none;width:7rem;height:2.25rem;border:1px solid var(--bd);border-radius:.5625rem;padding:0 .625rem;text-align:right}
 .gt{display:flex;align-items:baseline;gap:.625rem;padding:.75rem 1rem;border-bottom:1px solid var(--ln);color:var(--i3)}.gt b{font-size:1rem;color:var(--ink)}
 .lote{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.5rem .875rem;border-bottom:1px solid var(--ln);color:var(--i3)}
 .filtro{position:relative}

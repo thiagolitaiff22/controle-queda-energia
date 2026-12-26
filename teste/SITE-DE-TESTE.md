@@ -84,3 +84,12 @@
 
 - Cliente já pago sai de "Em andamento" e vai para "Finalizados" (`execFim` no novo.js), mesmo sem as datas de execução, alvará e recebimento. É só leitura: nada é gravado, e desfazer o pagamento devolve o cliente.
 - Exceção: se a execução foi iniciada no sistema e o cliente foi pago antes, fica em andamento até lançar o "Recebido".
+
+## Audiências: um lugar só (25/12, substitui as abas Audiência, Execução e Pagamento)
+
+- Topo: Dashboard, Cadastro, Protocolo, Audiências. Ao lançar a pauta, o cliente entra na audiência do mês dele.
+- Cada cliente fica em UMA etapa (`filaDe` no novo.js): Avisos > Resultados > Execução (até lançar o dinheiro recebido) > Pagamento > Finalizados.
+- Fora da fila, sem segurar a finalização: Conclusos (com a sentença voltam para a Execução), Ausências e Improcedentes.
+- A audiência fica "Finalizada" sozinha quando não sobra ninguém nas quatro etapas. Nada é gravado para isso.
+- `FILA` define colunas, situações e botões de cada etapa. "Lançar dinheiro recebido" grava `recebidoEm` e `valorRecebido` de vários clientes.
+- Endereços: #audiencias, #avisos, #resultados, #execucao, #pagamento, #conclusos, #ausencias, #finalizados.
